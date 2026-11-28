@@ -39,8 +39,9 @@ void fragment() {
 	vec3 night_col = mix(mono, col * 1.15, keep_signal * 0.92);
 	col = mix(col, night_col, night_amount);
 
-	// Grain pellicule 16mm 1982
-	float n = hash12(uv * vec2(1280.0, 720.0) + floor(TIME * 18.0) * 13.7);
+	// Grain pellicule 16mm 1982 (indépendant de la résolution / HiDPI)
+	vec2 screen_res = 1.0 / max(SCREEN_PIXEL_SIZE, vec2(0.0001));
+	float n = hash12(uv * screen_res + floor(TIME * 18.0) * 13.7);
 	float grain = (n - 0.5) * (grain_strength + night_amount * 0.02 + low_moral_amount * 0.025);
 	col += vec3(grain);
 

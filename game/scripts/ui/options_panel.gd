@@ -25,6 +25,10 @@ func _ready() -> void:
 	SettingsManager.settings_changed.connect(_sync_from_settings)
 	visible = false
 
+func _exit_tree() -> void:
+	if SettingsManager != null and SettingsManager.settings_changed.is_connected(_sync_from_settings):
+		SettingsManager.settings_changed.disconnect(_sync_from_settings)
+
 func _make_style(bg: Color, border: Color, border_w: int = 2, pad: int = 20) -> StyleBoxFlat:
 	var sb: StyleBoxFlat = StyleBoxFlat.new()
 	sb.bg_color = bg

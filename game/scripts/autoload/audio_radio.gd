@@ -37,6 +37,31 @@ func _ready() -> void:
 	SettingsManager.settings_changed.connect(_apply_audio_settings)
 	_apply_audio_settings()
 
+## Libère explicitement AudioStreamGeneratorPlayback et les lecteurs à la fermeture pour éviter toute fuite ObjectDB.
+func _exit_tree() -> void:
+	set_process(false)
+	if SettingsManager != null and SettingsManager.settings_changed.is_connected(_apply_audio_settings):
+		SettingsManager.settings_changed.disconnect(_apply_audio_settings)
+	_playback = null
+	if _player != null:
+		_player.stop()
+		_player.stream = null
+		remove_child(_player)
+		_player.free()
+		_player = null
+	if _music_player != null:
+		_music_player.stop()
+		_music_player.stream = null
+		remove_child(_music_player)
+		_music_player.free()
+		_music_player = null
+	if _sfx_player != null:
+		_sfx_player.stop()
+		_sfx_player.stream = null
+		remove_child(_sfx_player)
+		_sfx_player.free()
+		_sfx_player = null
+
 ## Applique l'état muted et le volume général issus de SettingsManager sur le lecteur audio.
 func _apply_audio_settings() -> void:
 	_muted = SettingsManager.muted

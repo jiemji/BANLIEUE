@@ -10,6 +10,10 @@ signal charge_window_started(charge_data: Dictionary)
 signal charge_window_ticked(time_left: float, time_max: float)
 signal charge_window_ended(outcome: String, summary: String)
 
+const CombatGridMathScript: GDScript = preload("res://scripts/systems/combat_grid_math.gd")
+const CombatEffectVMScript: GDScript = preload("res://scripts/systems/combat_effect_vm.gd")
+const CombatChargeControllerScript: GDScript = preload("res://scripts/systems/combat_charge_controller.gd")
+
 const COMBAT_GRID_W: int = 8
 const COMBAT_GRID_H: int = 8
 const CHARGE_WINDOW_SECONDS: float = 10.0
@@ -365,14 +369,7 @@ func is_charge_window_active() -> bool:
 
 ## Calcule la durée (s) du bandeau d'alerte de Charge selon ruleset.json ("fixed" par défaut ou "energy_diff").
 func compute_charge_window_seconds(attacker_stat: int, defender_stat: int) -> float:
-	var cw_v: Variant = DataLoader.get_ruleset_value("charge_window", {})
-	var cw: Dictionary = cw_v as Dictionary if (cw_v is Dictionary) else {}
-	var mode: String = str(cw.get("mode", "fixed"))
-	var min_sec: float = maxf(1.0, float(cw.get("min_seconds", 5.0)))
-	var base_sec: float = float(cw.get("base_seconds", CHARGE_WINDOW_SECONDS if mode == "fixed" else 5.0))
-	if mode == "energy_diff":
-		return maxf(min_sec, base_sec + float(defender_stat) + float(defender_stat - attacker_stat))
-	return maxf(1.0, base_sec)
+	return CombatChargeControllerScript.compute_window_seconds(attacker_stat, defender_stat, CHARGE_WINDOW_SECONDS)
 
 ## Calcule le budget de points de mouvement d'un PJ par tour selon ruleset.movement (Corps & Esquive par défaut).
 func compute_ally_move_points(char_id: String) -> int:
@@ -390,7 +387,7 @@ func compute_ally_move_points(char_id: String) -> int:
 
 ## Distance de grille en cases (norme de Chebyshev : diagonale = 1 case).
 func grid_distance(ax: int, ay: int, bx: int, by: int) -> int:
-	return maxi(absi(ax - bx), absi(ay - by))
+	return CombatGridMathScript.grid_distance(ax, ay, bx, by)
 
 ## Retourne la case entière occupée par un pion PJ ou PNJ sur la grille 8x8.
 func get_entity_grid_pos(kind: String, entity_id: String) -> Vector2i:
@@ -414,25 +411,7 @@ func get_distance_between(kind_a: String, id_a: String, kind_b: String, id_b: St
 
 ## Indique si une case entière de la grille 8x8 est libre et praticable.
 func is_combat_cell_walkable(gx: int, gy: int, ignore_kind: String = "", ignore_id: String = "") -> bool:
-	if gx < 0 or gx >= COMBAT_GRID_W or gy < 1 or gy >= COMBAT_GRID_H:
-		return false
-	if _combat_blocked_cells.has("%d,%d" % [gx, gy]):
-		return false
-	for a in allies:
-		if not bool(a.get("present", false)):
-			continue
-		if ignore_kind == "ally" and str(a.get("char_id", "")) == ignore_id:
-			continue
-		if int(a.get("grid_x", -1)) == gx and int(a.get("grid_y", -1)) == gy:
-			return false
-	for e in enemies:
-		if bool(e.get("defeated", false)):
-			continue
-		if ignore_kind == "enemy" and str(e.get("id", "")) == ignore_id:
-			continue
-		if int(e.get("grid_x", -1)) == gx and int(e.get("grid_y", -1)) == gy:
-			return false
-	return true
+	return CombatGridMathScript.is_cell_walkable(gx, gy, COMBAT_GRID_W, COMBAT_GRID_H, _combat_blocked_cells, allies, enemies, ignore_kind, ignore_id)
 
 ## Retourne les cases atteignables ("x,y" -> coût PM) du PJ actif par BFS 4 directions.
 func get_reachable_cells_for_active_ally() -> Dictionary:
@@ -443,34 +422,9 @@ func get_reachable_cells_for_active_ally() -> Dictionary:
 		return {}
 	var cid: String = str(actor.get("char_id", ""))
 	var mp_left: int = int(actor.get("move_points_left", 0))
-	if mp_left <= 0:
-		return {}
 	var sx: int = int(actor.get("grid_x", -1))
 	var sy: int = int(actor.get("grid_y", -1))
-	if sx < 0 or sy < 1:
-		return {}
-	var out: Dictionary = {}
-	var visited: Dictionary = {"%d,%d" % [sx, sy]: 0}
-	var queue: Array[Vector3i] = [Vector3i(sx, sy, 0)]
-	var dirs: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
-	while not queue.is_empty():
-		var cur: Vector3i = queue[0]
-		queue.remove_at(0)
-		if cur.z >= mp_left:
-			continue
-		for dv in dirs:
-			var nx: int = cur.x + dv.x
-			var ny: int = cur.y + dv.y
-			var nk: String = "%d,%d" % [nx, ny]
-			var nc: int = cur.z + 1
-			if visited.has(nk) and int(visited.get(nk, 999)) <= nc:
-				continue
-			if not is_combat_cell_walkable(nx, ny, "ally", cid):
-				continue
-			visited[nk] = nc
-			out[nk] = nc
-			queue.append(Vector3i(nx, ny, nc))
-	return out
+	return CombatGridMathScript.compute_reachable_cells(sx, sy, mp_left, COMBAT_GRID_W, COMBAT_GRID_H, _combat_blocked_cells, allies, enemies, cid)
 
 ## Déplace le PJ actif vers une case bleue accessible sans consommer son action du tour.
 func move_active_ally_to(gx: int, gy: int) -> bool:
@@ -499,29 +453,7 @@ func move_active_ally_to(gx: int, gy: int) -> bool:
 
 ## Retourne le meilleur couvert tactique actif sur une case donnée (couvert bas sur place ou obstacle adjacent).
 func get_cover_at_cell(gx: int, gy: int) -> Dictionary:
-	var best: Dictionary = {"in_cover": false, "label": "", "defense_bonus": 0, "moral_absorb": 0}
-	if gx < 0 or gy < 1:
-		return best
-	var best_score: int = 0
-	for cov in cover_tiles:
-		var cx_c: int = int(cov.get("x", -1))
-		var cy_c: int = int(cov.get("y", -1))
-		var blocks_mv: bool = bool(cov.get("blocks_movement", false))
-		var applies: bool = (cx_c == gx and cy_c == gy and not blocks_mv) or (blocks_mv and grid_distance(gx, gy, cx_c, cy_c) == 1)
-		if not applies:
-			continue
-		var def_b: int = maxi(0, int(cov.get("defense_bonus", 1)))
-		var mor_a: int = maxi(0, int(cov.get("moral_absorb", 2)))
-		var sc: int = def_b * 10 + mor_a
-		if sc > best_score:
-			best_score = sc
-			best = {
-				"in_cover": true,
-				"label": str(cov.get("label", "Couvert")),
-				"defense_bonus": def_b,
-				"moral_absorb": mor_a
-			}
-	return best
+	return CombatGridMathScript.get_cover_at_cell(gx, gy, cover_tiles)
 
 ## Retourne les informations de couvert tactique applicables à un pion PJ ou PNJ.
 func get_entity_cover_info(kind: String, entity_id: String) -> Dictionary:
@@ -670,30 +602,10 @@ func end_active_ally_turn_wait() -> void:
 
 ## Retourne la case libre adjacente à (target_x, target_y) la plus proche de (from_x, from_y).
 func find_closest_adjacent_cell(from_x: int, from_y: int, target_x: int, target_y: int, ignore_kind: String = "", ignore_id: String = "") -> Vector2i:
-	var best_cell: Vector2i = Vector2i(-1, -1)
-	var best_score: int = 999999
-	for dy in [-1, 0, 1]:
-		for dx in [-1, 0, 1]:
-			if dx == 0 and dy == 0:
-				continue
-			var cx: int = target_x + dx
-			var cy: int = target_y + dy
-			if not is_combat_cell_walkable(cx, cy, ignore_kind, ignore_id):
-				continue
-			var md: int = absi(cx - from_x) + absi(cy - from_y)
-			var sq: int = (cx - from_x) * (cx - from_x) + (cy - from_y) * (cy - from_y)
-			var score: int = md * 100 + sq
-			if score < best_score:
-				best_score = score
-				best_cell = Vector2i(cx, cy)
-	return best_cell
+	return CombatGridMathScript.find_closest_adjacent_cell(from_x, from_y, target_x, target_y, COMBAT_GRID_W, COMBAT_GRID_H, _combat_blocked_cells, allies, enemies, ignore_kind, ignore_id)
 
 func _find_first_free_ally_spawn_cell() -> Vector2i:
-	for row_y in [6, 7, 5]:
-		for col_x in [5, 3, 1, 6, 2, 4, 0, 7]:
-			if is_combat_cell_walkable(col_x, row_y):
-				return Vector2i(col_x, row_y)
-	return Vector2i(3, 6)
+	return CombatGridMathScript.find_first_free_ally_spawn_cell(COMBAT_GRID_W, COMBAT_GRID_H, _combat_blocked_cells, allies, enemies)
 
 func _roll_2d6() -> Array[int]:
 	var d1: int = randi_range(1, 6)
@@ -838,234 +750,13 @@ func _compute_action_roll_params(adef: Dictionary, actor_id: String, target: Dic
 	}
 
 func _format_combat_log(tpl: String, ctx: Dictionary) -> String:
-	if tpl == "":
-		return ""
-	var s: String = tpl
-	s = s.replace("{actor}", str(ctx.get("actor", "")))
-	s = s.replace("{enemy}", str(ctx.get("enemy", "")))
-	s = s.replace("{target}", str(ctx.get("target", "")))
-	s = s.replace("{tool}", str(ctx.get("tool", "")))
-	s = s.replace("{dmg}", str(ctx.get("dmg", 0)))
-	s = s.replace("{push}", str(ctx.get("push", 0)))
-	s = s.replace("{clock}", str(ctx.get("clock", 0)))
-	s = s.replace("{clock_short}", get_escalation_short_label())
-	s = s.replace("{escape}", str(escape_progress))
-	s = s.replace("{escape_req}", str(get_escape_required_progress()))
-	s = s.replace("{moral}", str(ctx.get("moral", 0)))
-	s = s.replace("{absorb}", str(ctx.get("absorb", _interposition_absorb)))
-	s = s.replace("{cut_suffix}", str(ctx.get("cut_suffix", "")))
-	s = s.replace("{from_tick}", str(ctx.get("from_tick", 0)))
-	s = s.replace("{to_tick}", str(ctx.get("to_tick", 0)))
-	return s
+	return CombatEffectVMScript.format_combat_log(tpl, ctx, get_escalation_short_label(), escape_progress, get_escape_required_progress(), _interposition_absorb)
 
 func _execute_effect_bricks(effects_var: Variant, ctx: Dictionary) -> void:
-	if not (effects_var is Array):
-		return
-	var is_bril: bool = bool(ctx.get("is_brilliant", false))
-	var is_crit_s: bool = bool(ctx.get("is_crit_success", false))
-	var roll_bonus: int = int(ctx.get("roll_bonus", 0))
-	var scaled_active: bool = bool(ctx.get("scaled_active", false))
-	var actor_id: String = str(ctx.get("actor_id", ""))
-	var target_enemy: Dictionary = ctx.get("target_enemy", {}) as Dictionary if ctx.get("target_enemy", {}) is Dictionary else {}
-	var source_enemy: Dictionary = ctx.get("source_enemy", {}) as Dictionary if ctx.get("source_enemy", {}) is Dictionary else {}
-
-	for eff_v in (effects_var as Array):
-		if not (eff_v is Dictionary):
-			continue
-		var eff: Dictionary = eff_v as Dictionary
-		var op: String = str(eff.get("op", ""))
-
-		if op == "damage_resolve":
-			var base_d: int = int(eff.get("amount", 1))
-			if roll_bonus > 0 and eff.has("bonus_if_roll_bonus"):
-				base_d += int(eff.get("bonus_if_roll_bonus", 0))
-			if is_bril and eff.has("brilliant_amount"):
-				base_d = maxi(base_d, int(eff.get("brilliant_amount", base_d)))
-			if is_crit_s and eff.has("crit_bonus"):
-				base_d += int(eff.get("crit_bonus", 0))
-			if scaled_active and eff.has("scaled_bonus"):
-				base_d += int(eff.get("scaled_bonus", 0))
-			var scope: String = str(eff.get("scope", "target"))
-			if scope == "target":
-				if not target_enemy.is_empty():
-					_damage_enemy(target_enemy, base_d)
-					ctx["dmg"] = base_d
-			elif scope == "other_enemies":
-				var main_eid: String = str(target_enemy.get("id", ""))
-				for oe in enemies:
-					if str(oe.get("id", "")) != main_eid and not bool(oe.get("defeated", false)):
-						_damage_enemy(oe, base_d)
-			elif scope == "all_enemies":
-				for ae in enemies:
-					if not bool(ae.get("defeated", false)):
-						_damage_enemy(ae, base_d)
-
-		elif op == "push_ticks":
-			if bool(eff.get("only_if_brilliant", false)) and not is_bril:
-				continue
-			var push_c: int = int(eff.get("amount", 1))
-			if is_crit_s and eff.has("crit_amount"):
-				push_c = int(eff.get("crit_amount", push_c))
-			if scaled_active and eff.has("scaled_bonus"):
-				push_c += int(eff.get("scaled_bonus", 0))
-			if not target_enemy.is_empty():
-				target_enemy["next_tick"] = int(target_enemy.get("next_tick", 1)) + push_c
-				_remove_pending_enemy(str(target_enemy.get("id", "")))
-				ctx["push"] = push_c
-
-		elif op == "cut_counter":
-			if bool(eff.get("only_if_brilliant", false)) and not (is_bril or is_crit_s):
-				continue
-			if not target_enemy.is_empty() and bool(target_enemy.get("counter_ready", false)):
-				target_enemy["counter_ready"] = false
-				ctx["cut_suffix"] = " + garde coupée !"
-
-		elif op == "set_counter_ready":
-			var val_cr: bool = bool(eff.get("value", true))
-			if not source_enemy.is_empty():
-				source_enemy["counter_ready"] = val_cr
-			elif not target_enemy.is_empty():
-				target_enemy["counter_ready"] = val_cr
-
-		elif op == "modify_escalation_clock":
-			if not is_escalation_enabled():
-				continue
-			var c_amt: int = int(eff.get("amount", 0))
-			if is_bril and eff.has("brilliant_amount"):
-				c_amt = int(eff.get("brilliant_amount", c_amt))
-			if scaled_active and eff.has("scaled_bonus"):
-				c_amt += int(eff.get("scaled_bonus", 0))
-			if eff.has("min_val"):
-				crs_ticks = maxi(int(eff.get("min_val", 0)), crs_ticks + c_amt)
-			else:
-				crs_ticks += c_amt
-			ctx["clock"] = c_amt
-
-		elif op == "advance_escape":
-			var e_amt: int = int(eff.get("amount", 1))
-			escape_progress += e_amt
-
-		elif op == "add_shield":
-			var sh_amt: int = int(eff.get("amount", 1))
-			var abs_pow: int = int(ctx.get("absorb", int(eff.get("absorb", 6))))
-			_interposition_absorb = maxi(_interposition_absorb, abs_pow)
-			interposition_shield += sh_amt
-
-		elif op == "modify_moral":
-			var m_amt: int = int(eff.get("amount", 0))
-			if is_bril and eff.has("brilliant_amount"):
-				m_amt = int(eff.get("brilliant_amount", m_amt))
-			if scaled_active and eff.has("scaled_bonus"):
-				m_amt += int(eff.get("scaled_bonus", 0))
-			var use_sh: bool = bool(eff.get("use_shield", m_amt < 0))
-			var m_tgt: String = str(eff.get("target", "self"))
-			var resolved_cid: String = actor_id
-			if m_tgt == "all_allies" or m_tgt == "all":
-				resolved_cid = "all"
-			elif m_tgt == "ally_target":
-				resolved_cid = str(ctx.get("ally_target_id", actor_id))
-			elif m_tgt == "crisis_ally":
-				resolved_cid = str(ctx.get("crisis_ally_id", actor_id))
-			elif m_tgt == "target_ally":
-				resolved_cid = str(ctx.get("enemy_target_ally_id", actor_id))
-			elif m_tgt == "second_ally":
-				resolved_cid = _pick_secondary_present_ally_id(str(ctx.get("enemy_target_ally_id", "")))
-			if resolved_cid != "":
-				if use_sh and m_amt < 0:
-					_apply_moral_hit(resolved_cid, m_amt)
-				else:
-					GameState.modify_moral(resolved_cid, m_amt)
-				ctx["moral"] = m_amt
-
-		elif op == "delay_crises":
-			var d_amt: int = int(eff.get("amount", 1))
-			var d_tgt: String = str(eff.get("target", "all"))
-			if d_tgt == "all":
-				_delay_crises_by(d_amt)
-			elif d_tgt == "ally_target":
-				_delay_crisis_for(str(ctx.get("ally_target_id", actor_id)), d_amt)
-			else:
-				_delay_crisis_for(actor_id, d_amt)
-
-		elif op == "cancel_crisis":
-			var cr_cid: String = str(ctx.get("crisis_ally_id", ""))
-			if cr_cid != "":
-				for ci in range(crisis_queue.size() - 1, -1, -1):
-					if str((crisis_queue[ci] as Dictionary).get("char_id", "")) == cr_cid:
-						crisis_queue.remove_at(ci)
-				_remove_pending_crisis(cr_cid)
-
-		elif op == "advance_turn_counter":
-			turn_count += int(eff.get("amount", 1))
-			_check_timed_events()
-
-		elif op == "modify_notoriete":
-			GameState.notoriete = maxi(0, GameState.notoriete + int(eff.get("amount", 1)))
-
-		elif op == "set_flag":
-			var fl_n: String = str(eff.get("flag", ""))
-			if fl_n != "":
-				GameState.set_flag(fl_n, bool(eff.get("value", true)))
+	CombatEffectVMScript.execute_effects(self, effects_var, ctx)
 
 func _simulate_effect_bricks(effects_var: Variant, roll_bonus: int, scaled_active: bool) -> Dictionary:
-	var res: Dictionary = {
-		"resolve_delta": 0,
-		"push_delta": 0,
-		"crs_delta": 0,
-		"escape_delta": 0,
-		"shield_delta": 0,
-		"moral_delta": 0,
-		"cuts_counter": false,
-		"other_dmg": 0,
-		"notoriete_delta": 0,
-		"delays_crisis": false
-	}
-	if not (effects_var is Array):
-		return res
-	for eff_v in (effects_var as Array):
-		if not (eff_v is Dictionary):
-			continue
-		var eff: Dictionary = eff_v as Dictionary
-		var op: String = str(eff.get("op", ""))
-		if bool(eff.get("only_if_brilliant", false)):
-			continue
-		if op == "damage_resolve":
-			var d: int = int(eff.get("amount", 1))
-			if roll_bonus > 0 and eff.has("bonus_if_roll_bonus"):
-				d += int(eff.get("bonus_if_roll_bonus", 0))
-			if scaled_active and eff.has("scaled_bonus"):
-				d += int(eff.get("scaled_bonus", 0))
-			var sc: String = str(eff.get("scope", "target"))
-			if sc == "target":
-				res["resolve_delta"] = int(res["resolve_delta"]) - d
-			else:
-				res["other_dmg"] = int(res["other_dmg"]) + d
-		elif op == "push_ticks":
-			var p: int = int(eff.get("amount", 1))
-			if scaled_active and eff.has("scaled_bonus"):
-				p += int(eff.get("scaled_bonus", 0))
-			res["push_delta"] = int(res["push_delta"]) + p
-		elif op == "cut_counter":
-			res["cuts_counter"] = true
-		elif op == "modify_escalation_clock":
-			var c: int = int(eff.get("amount", 0))
-			if scaled_active and eff.has("scaled_bonus"):
-				c += int(eff.get("scaled_bonus", 0))
-			res["crs_delta"] = int(res["crs_delta"]) + c
-		elif op == "advance_escape":
-			res["escape_delta"] = int(res["escape_delta"]) + int(eff.get("amount", 1))
-		elif op == "add_shield":
-			res["shield_delta"] = int(res["shield_delta"]) + int(eff.get("amount", 1))
-		elif op == "modify_moral":
-			var m: int = int(eff.get("amount", 0))
-			if scaled_active and eff.has("scaled_bonus"):
-				m += int(eff.get("scaled_bonus", 0))
-			res["moral_delta"] = int(res["moral_delta"]) + m
-		elif op == "modify_notoriete":
-			res["notoriete_delta"] = int(res["notoriete_delta"]) + int(eff.get("amount", 1))
-		elif op == "delay_crises":
-			res["delays_crisis"] = true
-	return res
+	return CombatEffectVMScript.simulate_effects(effects_var, roll_bonus, scaled_active)
 
 ## Exécute une action tactique du tour actif (Jet de rue 2d6 + briques d'effets JSON) puis prépare le pas-à-pas suivant.
 func execute_player_action(action_id: String) -> void:
@@ -2270,31 +1961,10 @@ func _move_enemy_toward(enemy: Dictionary, target_x: int, target_y: int, max_ste
 	var eid: String = str(enemy.get("id", ""))
 	var cur_x: int = int(enemy.get("grid_x", 4))
 	var cur_y: int = int(enemy.get("grid_y", 2))
-	var moved_any: bool = false
-	for _s in range(max_steps):
-		if grid_distance(cur_x, cur_y, target_x, target_y) <= 1:
-			break
-		var best_x: int = cur_x
-		var best_y: int = cur_y
-		var best_md: int = absi(cur_x - target_x) + absi(cur_y - target_y)
-		for dv in [Vector2i(0, 1), Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, -1)]:
-			var nx: int = cur_x + dv.x
-			var ny: int = cur_y + dv.y
-			if not is_combat_cell_walkable(nx, ny, "enemy", eid):
-				continue
-			var md: int = absi(nx - target_x) + absi(ny - target_y)
-			if md < best_md:
-				best_md = md
-				best_x = nx
-				best_y = ny
-		if best_x == cur_x and best_y == cur_y:
-			break
-		cur_x = best_x
-		cur_y = best_y
-		moved_any = true
-	enemy["grid_x"] = cur_x
-	enemy["grid_y"] = cur_y
-	return moved_any
+	var dest: Vector2i = CombatGridMathScript.compute_move_toward(cur_x, cur_y, target_x, target_y, max_steps, COMBAT_GRID_W, COMBAT_GRID_H, _combat_blocked_cells, allies, enemies, "enemy", eid)
+	enemy["grid_x"] = dest.x
+	enemy["grid_y"] = dest.y
+	return dest.x != cur_x or dest.y != cur_y
 
 func _apply_enemy_attack_hit(eid: String, enemy: Dictionary, target_aid: String, target_aname: String, is_charge: bool) -> void:
 	var ename: String = str(enemy.get("name", eid))
@@ -2331,177 +2001,19 @@ func _apply_enemy_attack_hit(eid: String, enemy: Dictionary, target_aid: String,
 		_apply_moral_hit(target_aid, -7 if is_charge else -5)
 
 func _get_ally_charge_intercept_params(char_id: String, enemy: Dictionary) -> Dictionary:
-	var ally: Dictionary = _find_ally(char_id)
-	var spec_id: String = str(ally.get("specialty_id", ""))
-	var spec_def: Dictionary = DataLoader.get_specialty_def(spec_id)
-	var eid: String = str(enemy.get("id", ""))
-	var dc: int = int(enemy.get("dc_pression", 11))
-
-	var ic_v: Variant = DataLoader.get_ruleset_value("intercept", {})
-	var ic_d: Dictionary = ic_v as Dictionary if (ic_v is Dictionary) else {}
-	var sk_id: String = str(ic_d.get("default_skill_id", "baston_pression"))
-	var isk_var: Variant = spec_def.get("intercept_skills", [])
-	if isk_var is Array and not (isk_var as Array).is_empty():
-		var best_pct: int = -1
-		for sk_v in (isk_var as Array):
-			var cand_sk: String = str(sk_v)
-			if cand_sk == "":
-				continue
-			var pv_sk: Dictionary = GameState.preview_street_roll(char_id, cand_sk, dc, 0, "")
-			var pct_sk: int = int(pv_sk.get("chance_pct", 0))
-			if pct_sk > best_pct:
-				best_pct = pct_sk
-				sk_id = cand_sk
-
-	var tgt_aid: String = str(pending_enemy_charge.get("target_ally_id", ""))
-	var dist: int = get_distance_between("ally", char_id, "enemy", eid)
-	var bonus: int = 1 if (char_id == tgt_aid or (dist >= 0 and dist <= 3)) else 0
-	var blbl: String = "En ligne" if bonus > 0 else ""
-	return {
-		"skill_id": sk_id,
-		"dc": dc,
-		"bonus": bonus,
-		"bonus_label": blbl,
-		"is_target_ally": char_id == tgt_aid,
-		"distance": dist
-	}
+	return CombatChargeControllerScript.get_ally_intercept_params(self, char_id, enemy)
 
 ## Retourne la liste des PJ pouvant déclencher une Interception pendant la fenêtre 10 s de Charge PNJ.
 func get_charge_interceptor_candidates() -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
-	if not is_charge_window_active():
-		return out
-	var eid: String = str(pending_enemy_charge.get("enemy_id", ""))
-	var enemy: Dictionary = _find_enemy(eid)
-	if enemy.is_empty():
-		return out
-	var att_var: Variant = pending_enemy_charge.get("attempted_allies", [])
-	var attempted: Array = att_var as Array if att_var is Array else []
-	for a in allies:
-		if not bool(a.get("present", false)) or bool(a.get("stunned", false)) or not bool(a.get("reaction_ready", false)):
-			continue
-		var cid: String = str(a.get("char_id", ""))
-		if attempted.has(cid):
-			continue
-		var prm: Dictionary = _get_ally_charge_intercept_params(cid, enemy)
-		var rp: Dictionary = GameState.preview_street_roll(cid, str(prm.get("skill_id", "baston_pression")), int(prm.get("dc", 11)), int(prm.get("bonus", 0)), str(prm.get("bonus_label", "")))
-		out.append({
-			"char_id": cid,
-			"name": str(a.get("name", cid)).split(" ")[0],
-			"skill_id": str(prm.get("skill_id", "")),
-			"skill_name": str(rp.get("skill_name", "")),
-			"dc": int(prm.get("dc", 11)),
-			"bonus": int(prm.get("bonus", 0)),
-			"bonus_label": str(prm.get("bonus_label", "")),
-			"chance_pct": int(rp.get("chance_pct", 50)),
-			"is_flaw": bool(rp.get("is_flaw", false)),
-			"is_target_ally": bool(prm.get("is_target_ally", false)),
-			"distance": int(prm.get("distance", -1))
-		})
-	return out
+	return CombatChargeControllerScript.get_interceptor_candidates(self)
 
 ## Tente une Interception depuis un PJ contre le PNJ qui charge pendant la fenêtre de 10 s.
 func trigger_charge_interception(ally_id: String) -> Dictionary:
-	if not is_charge_window_active():
-		return {"executed": false}
-	var ally: Dictionary = _find_ally(ally_id)
-	if ally.is_empty() or not bool(ally.get("present", false)) or bool(ally.get("stunned", false)) or not bool(ally.get("reaction_ready", false)):
-		return {"executed": false}
-	var eid: String = str(pending_enemy_charge.get("enemy_id", ""))
-	var enemy: Dictionary = _find_enemy(eid)
-	if enemy.is_empty():
-		pending_enemy_charge.clear()
-		_sync_step_state()
-		timeline_updated.emit()
-		return {"executed": false}
-	var att_var: Variant = pending_enemy_charge.get("attempted_allies", [])
-	var attempted: Array = att_var as Array if att_var is Array else []
-	if attempted.has(ally_id):
-		return {"executed": false}
-
-	attempted.append(ally_id)
-	pending_enemy_charge["attempted_allies"] = attempted
-	ally["reaction_ready"] = false
-
-	var prm: Dictionary = _get_ally_charge_intercept_params(ally_id, enemy)
-	var roll_res: Dictionary = GameState.perform_street_roll(
-		ally_id,
-		str(prm.get("skill_id", "baston_pression")),
-		int(prm.get("dc", 11)),
-		int(prm.get("bonus", 0)),
-		str(prm.get("bonus_label", ""))
-	)
-	var ok: bool = bool(roll_res.get("success", false))
-	var is_bril: bool = bool(roll_res.get("is_brilliant", false))
-	var cname: String = str(ally.get("name", ally_id))
-	var ename: String = str(enemy.get("name", eid))
-	_push_log(str(roll_res.get("roll_summary", "")))
-
-	if ok:
-		pending_enemy_charge.clear()
-		var pen_ticks: int = int(enemy.get("speed", 2)) + CHARGE_STUN_RANK_PENALTY
-		enemy["stunned"] = true
-		enemy["counter_ready"] = false
-		enemy["next_tick"] = pen_ticks
-		if is_bril:
-			_damage_enemy(enemy, 1)
-		var win_msg: String = "🛑 INTERCEPTION ! %s stoppe la charge de %s : %s est ASSOMMÉ et perd 2 rangs (+%d crans)%s !" % [
-			cname, ename, ename, pen_ticks, (" (-1 Résol.)" if is_bril else "")
-		]
-		_push_log(win_msg)
-		AudioRadio.play_interrupt_hit()
-		_emit_feedback("interrupt", ally_id, cname, win_msg, true)
-		charge_window_ended.emit("intercepted", win_msg)
-		if _all_enemies_defeated():
-			_finish("social_win", _get_win_summary())
-			return {"executed": true, "success": true}
-		_ensure_valid_target()
-		_check_crisis_triggers()
-		_sync_step_state()
-		timeline_updated.emit()
-		return {"executed": true, "success": true, "summary": win_msg}
-
-	var fail_msg: String = "❌ Interception de %s ratée face à la charge de %s !" % [cname, ename]
-	_push_log(fail_msg)
-	_emit_feedback("ally_flaw", ally_id, cname, fail_msg, false)
-	if get_charge_interceptor_candidates().is_empty():
-		resolve_pending_enemy_charge()
-	else:
-		timeline_updated.emit()
-	return {"executed": true, "success": false, "summary": fail_msg}
+	return CombatChargeControllerScript.trigger_interception(self, ally_id, CHARGE_STUN_RANK_PENALTY)
 
 ## Clôt la fenêtre 10 s et fait aboutir la Charge PNJ (impact au corps à corps).
 func resolve_pending_enemy_charge() -> void:
-	if not is_charge_window_active():
-		return
-	var ch: Dictionary = pending_enemy_charge.duplicate(true)
-	pending_enemy_charge.clear()
-	var eid: String = str(ch.get("enemy_id", ""))
-	var enemy: Dictionary = _find_enemy(eid)
-	if not enemy.is_empty() and not bool(enemy.get("defeated", false)):
-		var lx: int = int(ch.get("to_x", int(enemy.get("grid_x", 4))))
-		var ly: int = int(ch.get("to_y", int(enemy.get("grid_y", 2))))
-		var tgt_aid: String = str(ch.get("target_ally_id", DataLoader.get_leader_char_id()))
-		var tgt_aname: String = str(ch.get("target_ally_name", tgt_aid))
-		if not is_combat_cell_walkable(lx, ly, "enemy", eid):
-			var fb: Vector2i = find_closest_adjacent_cell(int(enemy.get("grid_x", 4)), int(enemy.get("grid_y", 2)), int(ch.get("target_x", 3)), int(ch.get("target_y", 6)), "enemy", eid)
-			if fb.x >= 0:
-				lx = fb.x
-				ly = fb.y
-		if is_combat_cell_walkable(lx, ly, "enemy", eid):
-			enemy["grid_x"] = lx
-			enemy["grid_y"] = ly
-		_apply_enemy_attack_hit(eid, enemy, tgt_aid, tgt_aname, true)
-		enemy["next_tick"] = int(enemy.get("speed", 2))
-		var imp_msg: String = "💥 CHARGE SUBIE : %s bondit sur (%d,%d) et percute %s !" % [str(enemy.get("name", eid)), lx, ly, tgt_aname]
-		_push_log(imp_msg)
-		AudioRadio.play_interrupt_hit()
-		_emit_feedback("enemy", eid, str(enemy.get("name", eid)), imp_msg, true)
-		charge_window_ended.emit("impacted", imp_msg)
-	_ensure_valid_target()
-	_check_crisis_triggers()
-	_sync_step_state()
-	timeline_updated.emit()
+	CombatChargeControllerScript.resolve_pending_charge(self)
 
 func _apply_moral_hit(char_id: String, delta: int) -> void:
 	var final_delta: int = delta

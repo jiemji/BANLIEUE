@@ -79,21 +79,23 @@ func bind_timeline(tl: Node) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible or input_blocked or _timeline == null or not bool(_timeline.get("active")):
 		return
-	if event is InputEventKey:
-		var kev: InputEventKey = event as InputEventKey
-		if kev.pressed and not kev.echo:
-			var is_waiting: bool = bool(_timeline.get("awaiting_step"))
-			var is_charge_win: bool = bool(_timeline.call("is_charge_window_active"))
-			if kev.keycode == KEY_SPACE or kev.keycode == KEY_ENTER or kev.keycode == KEY_KP_ENTER:
-				if is_waiting and not is_charge_win and _pending_kind == "":
-					_timeline.call("step_next_beat")
+	if event.is_echo():
+		return
+	var is_waiting: bool = bool(_timeline.get("awaiting_step"))
+	var is_charge_win: bool = bool(_timeline.call("is_charge_window_active"))
+	if event.is_action_pressed(&"combat_step"):
+		if is_waiting and not is_charge_win and _pending_kind == "":
+			_timeline.call("step_next_beat")
+			get_viewport().set_input_as_handled()
+		return
+	if not is_waiting and not is_charge_win:
+		for idx in range(1, 10):
+			if event.is_action_pressed(StringName("combat_action_%d" % idx)):
+				var act_idx: int = idx - 1
+				if act_idx < _current_action_ids.size():
+					select_action(_current_action_ids[act_idx])
 					get_viewport().set_input_as_handled()
-			elif kev.keycode >= KEY_1 and kev.keycode <= KEY_9:
-				if not is_waiting and not is_charge_win:
-					var idx: int = int(kev.keycode - KEY_1)
-					if idx >= 0 and idx < _current_action_ids.size():
-						select_action(_current_action_ids[idx])
-						get_viewport().set_input_as_handled()
+				return
 
 func _build_ui() -> void:
 	# 1. FRISE CHRONOLOGIQUE EN HAUT (x=10..1270, y=8..126)

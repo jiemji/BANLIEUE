@@ -1,11 +1,10 @@
 extends Node2D
 
-const OutlineShader: Shader = preload("res://shaders/pawn_outline.gdshader")
+const SharedOutlineMaterial: ShaderMaterial = preload("res://shaders/pawn_outline_material.tres")
 const DEFAULT_SHADOW_DIR: Vector2 = Vector2(0.8660254, 0.5) # Orientation 4h (+30 deg)
 
 var _shadow_sprite: Sprite2D = null
 var _body_sprite: Sprite2D = null
-var _body_mat: ShaderMaterial = null
 var _name_panel: PanelContainer = null
 var _name_style: StyleBoxFlat = null
 var _name_label: Label = null
@@ -31,10 +30,8 @@ func _ready() -> void:
 
 	_body_sprite = Sprite2D.new()
 	_body_sprite.centered = false
-	_body_mat = ShaderMaterial.new()
-	_body_mat.shader = OutlineShader
-	_body_mat.set_shader_parameter("outline_px", 2.0)
-	_body_sprite.material = _body_mat
+	_body_sprite.material = SharedOutlineMaterial
+	_body_sprite.set_instance_shader_parameter(&"outline_px", 2.0)
 	add_child(_body_sprite)
 
 	_name_panel = PanelContainer.new()
@@ -80,7 +77,7 @@ func setup_character(tex: Texture2D, short_name: String, char_color: Color, targ
 		var char_px_h: float = maxf(_tex_size.y - 26.0, 1.0)
 		var s: float = target_h / char_px_h
 		_body_sprite.scale = Vector2(s, s)
-		_body_mat.set_shader_parameter("render_size", Vector2(_tex_size.x * s, _tex_size.y * s))
+		_body_sprite.set_instance_shader_parameter(&"render_size", Vector2(_tex_size.x * s, _tex_size.y * s))
 		queue_redraw()
 	elif was_standee:
 		queue_redraw()
@@ -115,22 +112,22 @@ func set_combat_highlight(is_active: bool, is_targetable: bool, is_hovered: bool
 	else:
 		modulate = Color.WHITE
 
-	if not _is_standee and _body_mat != null:
+	if not _is_standee and _body_sprite != null:
 		if is_charging:
-			_body_mat.set_shader_parameter("outline_px", 4.0)
-			_body_mat.set_shader_parameter("outline_color", Color(1.0, 0.22, 0.22, 1.0))
+			_body_sprite.set_instance_shader_parameter(&"outline_px", 4.0)
+			_body_sprite.set_instance_shader_parameter(&"outline_color", Color(1.0, 0.22, 0.22, 1.0))
 		elif is_hovered:
-			_body_mat.set_shader_parameter("outline_px", 3.6)
-			_body_mat.set_shader_parameter("outline_color", Color(1.0, 0.94, 0.56, 1.0))
+			_body_sprite.set_instance_shader_parameter(&"outline_px", 3.6)
+			_body_sprite.set_instance_shader_parameter(&"outline_color", Color(1.0, 0.94, 0.56, 1.0))
 		elif is_active:
-			_body_mat.set_shader_parameter("outline_px", 3.4)
-			_body_mat.set_shader_parameter("outline_color", Color(1.0, 0.84, 0.24, 1.0))
+			_body_sprite.set_instance_shader_parameter(&"outline_px", 3.4)
+			_body_sprite.set_instance_shader_parameter(&"outline_color", Color(1.0, 0.84, 0.24, 1.0))
 		elif is_targetable:
-			_body_mat.set_shader_parameter("outline_px", 3.0)
-			_body_mat.set_shader_parameter("outline_color", Color(0.98, 0.28, 0.28, 1.0) if target_kind == "enemy" else Color(0.32, 0.88, 0.96, 1.0))
+			_body_sprite.set_instance_shader_parameter(&"outline_px", 3.0)
+			_body_sprite.set_instance_shader_parameter(&"outline_color", Color(0.98, 0.28, 0.28, 1.0) if target_kind == "enemy" else Color(0.32, 0.88, 0.96, 1.0))
 		elif is_stunned:
-			_body_mat.set_shader_parameter("outline_px", 2.8)
-			_body_mat.set_shader_parameter("outline_color", Color(0.76, 0.52, 0.98, 1.0))
+			_body_sprite.set_instance_shader_parameter(&"outline_px", 2.8)
+			_body_sprite.set_instance_shader_parameter(&"outline_color", Color(0.76, 0.52, 0.98, 1.0))
 
 	if _name_style != null:
 		if is_charging:
@@ -217,11 +214,11 @@ func _draw() -> void:
 
 func update_state(action_state: String, is_night: bool, low_moral: bool, lights: Array) -> void:
 	var outline_col: Color = _color_for_action(action_state)
-	_body_mat.set_shader_parameter("outline_color", outline_col)
-	_body_mat.set_shader_parameter("outline_px", 2.0)
+	_body_sprite.set_instance_shader_parameter(&"outline_color", outline_col)
+	_body_sprite.set_instance_shader_parameter(&"outline_px", 2.0)
 
 	var body_tint: Color = Color(0.84, 0.87, 0.94, 1.0) if is_night else Color.WHITE
-	_body_mat.set_shader_parameter("tint_color", body_tint)
+	_body_sprite.set_instance_shader_parameter(&"tint_color", body_tint)
 
 	_name_style.border_color = outline_col if action_state != "idle" else _char_color
 	update_shadow(lights, is_night, low_moral)

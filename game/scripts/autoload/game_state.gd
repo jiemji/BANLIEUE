@@ -558,13 +558,7 @@ func get_character_pawn_texture(char_id: String) -> Texture2D:
 	)
 
 func _sum_equipment_stat_mod(char_id: String, stat_key: String) -> int:
-	var total: int = 0
-	for iid in _get_equipped_item_ids(char_id):
-		var idef: Dictionary = DataLoader.get_equipment_def(iid)
-		var sm_var: Variant = idef.get("stat_mods", {})
-		if sm_var is Dictionary:
-			total += int((sm_var as Dictionary).get(stat_key, 0))
-	return total
+	return ProgressionServiceScript.sum_equipment_stat_mod(_get_equipped_item_ids(char_id), stat_key)
 
 ## Calcule la caractéristique effective (1..5) d'un PJ en cumulant base et bonus d'équipement.
 func get_effective_characteristic(char_id: String, charac_id: String) -> int:
@@ -585,13 +579,7 @@ func get_base_skill(char_id: String, skill_id: String) -> int:
 
 ## Somme les modificateurs de compétence apportés par les objets équipés du PJ.
 func get_equipment_skill_bonus(char_id: String, skill_id: String) -> int:
-	var bonus: int = 0
-	for iid in _get_equipped_item_ids(char_id):
-		var idef: Dictionary = DataLoader.get_equipment_def(iid)
-		var mods_var: Variant = idef.get("skill_mods", {})
-		if mods_var is Dictionary:
-			bonus += int((mods_var as Dictionary).get(skill_id, 0))
-	return bonus
+	return ProgressionServiceScript.get_equipment_skill_bonus(_get_equipped_item_ids(char_id), skill_id)
 
 ## Calcule la compétence effective (-3..+5) incluant base, bonus d'équipement et déblocage minimal à +1.
 func get_effective_skill(char_id: String, skill_id: String) -> int:
@@ -645,20 +633,7 @@ func get_effective_stress_threshold(char_id: String) -> int:
 
 ## Liste les actions spéciales débloquées par les équipements portés par un PJ (dédupliquées).
 func get_unlocked_equipment_actions(char_id: String) -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
-	var seen: Dictionary = {}
-	for iid in _get_equipped_item_ids(char_id):
-		var idef: Dictionary = DataLoader.get_equipment_def(iid)
-		var acts_var: Variant = idef.get("unlocks_actions", [])
-		if acts_var is Array:
-			for av in (acts_var as Array):
-				if av is Dictionary:
-					var ad: Dictionary = av as Dictionary
-					var aid: String = str(ad.get("id", ""))
-					if aid != "" and not seen.has(aid):
-						seen[aid] = true
-						out.append(ad.duplicate(true))
-	return out
+	return ProgressionServiceScript.get_unlocked_equipment_actions(_get_equipped_item_ids(char_id))
 
 ## Enfile un lancer 2d6 déterministe (utilisé par les tests automatisés).
 func enqueue_forced_roll(d1: int, d2: int) -> void:
@@ -699,39 +674,7 @@ func get_equipped_action_item_name(char_id: String, action_id: String) -> String
 
 ## Analyse les équipements portés par un PJ et retourne ses capacités de tir et bonus de lancer.
 func get_ranged_combat_profile(char_id: String) -> Dictionary:
-	var has_ranged: bool = false
-	var ranged_bonus: int = 0
-	var ranged_label: String = ""
-	var item_id: String = ""
-	var item_name: String = ""
-	var throw_bonus: int = 0
-	var throw_label: String = ""
-	for iid in _get_equipped_item_ids(char_id):
-		var idef: Dictionary = DataLoader.get_equipment_def(iid)
-		var ct_v: Variant = idef.get("combat_tags", [])
-		if ct_v is Array:
-			var ct_arr: Array = ct_v as Array
-			if ct_arr.has("ranged_shoot"):
-				has_ranged = true
-				var rb: int = int(idef.get("ranged_bonus", 0))
-				if rb >= ranged_bonus:
-					ranged_bonus = rb
-					ranged_label = str(idef.get("ranged_label", idef.get("name", iid)))
-					item_id = iid
-					item_name = str(idef.get("name", iid))
-			if ct_arr.has("throw_bonus"):
-				var tb: int = int(idef.get("throw_bonus", 1))
-				throw_bonus += tb
-				throw_label = str(idef.get("ranged_label", idef.get("name", iid)))
-	return {
-		"has_ranged": has_ranged,
-		"ranged_bonus": ranged_bonus,
-		"ranged_label": ranged_label,
-		"item_id": item_id,
-		"item_name": item_name,
-		"throw_bonus": throw_bonus,
-		"throw_label": throw_label
-	}
+	return ProgressionServiceScript.get_ranged_combat_profile(_get_equipped_item_ids(char_id))
 
 ## Retourne l'identifiant de caractéristique rattaché à une compétence (esprit, corps ou energie).
 func get_skill_charac_id(skill_id: String) -> String:
@@ -755,55 +698,16 @@ func get_best_active_group_roller(skill_id: String, specific_char_id: String = "
 		candidates = get_active_group_members()
 		if candidates.is_empty():
 			candidates = [leader_cid]
-
-	var best_cid: String = candidates[0]
-	var best_total: int = -999
-	var best_sk: int = -999
-	for cid in candidates:
-		var c_val: int = get_effective_characteristic(cid, charac_id)
-		var s_val: int = get_effective_skill(cid, skill_id)
-		var t_val: int = c_val + s_val
-		var is_better: bool = false
-		if t_val > best_total:
-			is_better = true
-		elif t_val == best_total:
-			if s_val > best_sk:
-				is_better = true
-			elif s_val == best_sk and cid == leader_cid and best_cid != leader_cid:
-				is_better = true
-		if is_better:
-			best_total = t_val
-			best_sk = s_val
-			best_cid = cid
-
-	var chosen_charac: int = get_effective_characteristic(best_cid, charac_id)
-	var chosen_sk: int = get_effective_skill(best_cid, skill_id)
-	var cname: String = str(DataLoader.get_character(best_cid).get("name", best_cid))
-	return {
-		"char_id": best_cid,
-		"char_name": cname,
-		"charac_id": charac_id,
-		"charac_label": charac_lbl,
-		"charac_val": chosen_charac,
-		"skill_id": skill_id,
-		"skill_name": sk_name,
-		"skill_val": chosen_sk,
-		"mod": chosen_charac + chosen_sk,
-		"is_flaw": chosen_sk < 0
-	}
+	return StreetRollEngineScript.pick_best_roller(
+		candidates, skill_id, leader_cid, charac_id, charac_lbl, sk_name,
+		Callable(self, "get_effective_characteristic"),
+		Callable(self, "get_effective_skill"),
+		func(cid: String) -> String: return str(DataLoader.get_character(cid).get("name", cid))
+	)
 
 ## Calcule la probabilité exacte (3..97 %) de réussir 2d6 + mod >= dc (double 1 = échec, double 6 = succès).
 func compute_street_roll_chance(mod: int, dc: int) -> int:
-	var wins: int = 0
-	for d1 in range(1, 7):
-		for d2 in range(1, 7):
-			if d1 == 1 and d2 == 1:
-				continue
-			if d1 == 6 and d2 == 6:
-				wins += 1
-			elif d1 + d2 + mod >= dc:
-				wins += 1
-	return clampi(int(round(float(wins) * 100.0 / 36.0)), 3, 97)
+	return StreetRollEngineScript.compute_chance(mod, dc)
 
 ## Prévisualise sans lancer les dés un Jet de rue (chance_pct, formule, modificateurs et état Faille).
 func preview_street_roll(char_id: String, skill_id: String, dc: int, bonus: int = 0, bonus_label: String = "") -> Dictionary:
@@ -813,114 +717,17 @@ func preview_street_roll(char_id: String, skill_id: String, dc: int, bonus: int 
 	var sk_def: Dictionary = DataLoader.get_skill_def(skill_id)
 	var sk_name: String = str(sk_def.get("name", skill_id))
 	var sk_val: int = get_effective_skill(char_id, skill_id)
-	var cdef: Dictionary = DataLoader.get_character(char_id)
-	var cname: String = str(cdef.get("name", char_id))
-	var mod: int = charac_val + sk_val + bonus
-	var chance_pct: int = compute_street_roll_chance(mod, dc)
-	var is_flaw: bool = sk_val < 0
-
-	var sk_sign: String = "+" if sk_val >= 0 else "-"
-	var sk_abs: int = abs(sk_val)
-	var bonus_part: String = ""
-	if bonus != 0:
-		var b_sign: String = "+" if bonus > 0 else ""
-		bonus_part = " (%s%d%s)" % [b_sign, bonus, (" " + bonus_label) if bonus_label != "" else ""]
-	var formula: String = "2d6 + %s %d %s %s %d%s vs DD %d" % [charac_lbl, charac_val, sk_sign, sk_name, sk_abs, bonus_part, dc]
-
-	return {
-		"char_id": char_id,
-		"char_name": cname,
-		"charac_id": charac_id,
-		"charac_label": charac_lbl,
-		"charac_val": charac_val,
-		"skill_id": skill_id,
-		"skill_name": sk_name,
-		"skill_val": sk_val,
-		"bonus": bonus,
-		"bonus_label": bonus_label,
-		"mod": mod,
-		"dc": dc,
-		"chance_pct": chance_pct,
-		"is_flaw": is_flaw,
-		"formula": formula
-	}
+	var cname: String = str(DataLoader.get_character(char_id).get("name", char_id))
+	return StreetRollEngineScript.build_preview(char_id, cname, charac_id, charac_lbl, charac_val, skill_id, sk_name, sk_val, dc, bonus, bonus_label)
 
 ## Exécute un Jet de rue 2d6 + Carac + Comp (ou consomme forced_roll_queue) et produit le verdict complet.
 func perform_street_roll(char_id: String, skill_id: String, dc: int, bonus: int = 0, bonus_label: String = "") -> Dictionary:
-	var res: Dictionary = preview_street_roll(char_id, skill_id, dc, bonus, bonus_label)
-	var d1: int = randi_range(1, 6)
-	var d2: int = randi_range(1, 6)
-	if not forced_roll_queue.is_empty():
-		var f_var: Variant = forced_roll_queue[0]
-		forced_roll_queue.remove_at(0)
-		if f_var is Array and (f_var as Array).size() >= 2:
-			var f_arr: Array = f_var as Array
-			d1 = clampi(int(f_arr[0]), 1, 6)
-			d2 = clampi(int(f_arr[1]), 1, 6)
-
-	var is_crit_fail: bool = (d1 == 1 and d2 == 1)
-	var is_crit_success: bool = (d1 == 6 and d2 == 6)
-	var dice_sum: int = d1 + d2
-	var mod: int = int(res.get("mod", 0))
-	var total: int = dice_sum + mod
-	var success: bool = is_crit_success or (not is_crit_fail and total >= dc)
-	var margin: int = total - dc
-	var is_brilliant: bool = is_crit_success or (success and margin >= 3)
-	var is_flaw: bool = bool(res.get("is_flaw", false))
-	var is_flaw_blunder: bool = (not success) and (is_crit_fail or is_flaw)
-
-	var verdict_label: String = "RATÉ"
-	if is_crit_success:
-		verdict_label = "COUP D'ÉCLAT (DOUBLE 6) !"
-	elif is_brilliant:
-		verdict_label = "COUP D'ÉCLAT !"
-	elif success:
-		verdict_label = "RÉUSSITE"
-	elif is_flaw_blunder and is_flaw:
-		verdict_label = "FAILLE QUI CRAQUE !"
-	elif is_crit_fail:
-		verdict_label = "ÉCHEC CRITIQUE !"
-
-	var cname: String = str(res.get("char_name", char_id))
-	var charac_lbl: String = str(res.get("charac_label", "Esprit"))
-	var charac_val: int = int(res.get("charac_val", 3))
-	var sk_name: String = str(res.get("skill_name", skill_id))
-	var sk_val: int = int(res.get("skill_val", 0))
-	var sk_str: String = "%+d" % sk_val
-	var b_str: String = (" %+d" % bonus) if bonus != 0 else ""
-	var roll_summary: String = "%s 🎲 %d+%d + %s %d (%s %s%s) = %d / DD %d → %s" % [
-		cname, d1, d2, charac_lbl, charac_val, sk_name, sk_str, b_str, total, dc, verdict_label
-	]
-
-	res["d1"] = d1
-	res["d2"] = d2
-	res["dice_sum"] = dice_sum
-	res["total"] = total
-	res["margin"] = margin
-	res["success"] = success
-	res["is_crit_success"] = is_crit_success
-	res["is_crit_fail"] = is_crit_fail
-	res["is_brilliant"] = is_brilliant
-	res["is_flaw_blunder"] = is_flaw_blunder
-	res["verdict_label"] = verdict_label
-	res["roll_summary"] = roll_summary
-	return res
+	var pv: Dictionary = preview_street_roll(char_id, skill_id, dc, bonus, bonus_label)
+	return StreetRollEngineScript.resolve_roll(pv, forced_roll_queue)
 
 ## Retourne le coût en XP du prochain rang de compétence (-1 si plafond +5 atteint).
 func get_skill_upgrade_cost(current_val: int, is_new_learn: bool = false) -> int:
-	if current_val >= 5:
-		return -1
-	if current_val < 0:
-		return 30
-	if current_val == 0:
-		return 50 if is_new_learn else 40
-	if current_val == 1:
-		return 60
-	if current_val == 2:
-		return 90
-	if current_val == 3:
-		return 130
-	return 180
+	return ProgressionServiceScript.get_skill_upgrade_cost(current_val, is_new_learn)
 
 ## Attribue de l'XP à un PJ ou à l'ensemble de la bande ("all").
 func add_xp(char_id: String, amount: int) -> void:
@@ -939,47 +746,11 @@ func add_xp(char_id: String, amount: int) -> void:
 
 ## Dépense l'XP d'un PJ pour monter d'un cran une compétence (-3..+5) si le budget le permet.
 func upgrade_member_skill(char_id: String, skill_id: String) -> bool:
-	var prog: Dictionary = get_member_progression(char_id)
-	var sk_var: Variant = prog.get("skills", {})
-	var sk_d: Dictionary = sk_var as Dictionary if sk_var is Dictionary else {}
-	var cur_val: int = clampi(int(sk_d.get(skill_id, 0)), -3, 5)
-	if cur_val >= 5:
-		return false
-	var cdef: Dictionary = DataLoader.get_character(char_id)
-	var profile_sk_var: Variant = cdef.get("skills", {})
-	var in_profile: bool = (profile_sk_var is Dictionary) and (profile_sk_var as Dictionary).has(skill_id)
-	var is_new_learn: bool = (cur_val == 0) and (not in_profile) and (not sk_d.has(skill_id))
-	var cost: int = get_skill_upgrade_cost(cur_val, is_new_learn)
-	var xp_avail: int = int(prog.get("xp", 0))
-	if cost < 0 or xp_avail < cost:
-		return false
-	prog["xp"] = xp_avail - cost
-	sk_d[skill_id] = cur_val + 1
-	prog["skills"] = sk_d
-	member_progression[char_id] = prog
-	var sname: String = str(DataLoader.get_skill_def(skill_id).get("name", skill_id))
-	var cname: String = str(cdef.get("name", char_id))
-	add_log("%s progresse en %s (%+d)" % [cname, sname, cur_val + 1])
-	state_changed.emit()
-	return true
+	return ProgressionServiceScript.upgrade_member_skill(self, char_id, skill_id)
 
 ## Inscrit un Trait narratif permanent sur la fiche d'un PJ s'il ne le possède pas encore.
 func add_trait(char_id: String, trait_label: String) -> void:
-	if trait_label == "":
-		return
-	var prog: Dictionary = get_member_progression(char_id)
-	var tr_var: Variant = prog.get("traits", [])
-	var tr_list: Array[String] = []
-	if tr_var is Array:
-		for tv in (tr_var as Array):
-			tr_list.append(str(tv))
-	if not tr_list.has(trait_label):
-		tr_list.append(trait_label)
-		prog["traits"] = tr_list
-		member_progression[char_id] = prog
-		var cname: String = str(DataLoader.get_character(char_id).get("name", char_id))
-		add_log("Trait acquis (%s) : %s" % [cname, trait_label])
-		state_changed.emit()
+	ProgressionServiceScript.add_trait(self, char_id, trait_label)
 
 ## Ajoute un équipement connu au coffre partagé de la bande sans doublon.
 func add_to_box_stash(item_id: String) -> void:
@@ -993,27 +764,7 @@ func add_to_box_stash(item_id: String) -> void:
 
 ## Retire un objet du coffre partagé ou de l'équipement porté par un membre de la bande.
 func remove_item_from_group_or_stash(item_id: String) -> bool:
-	if item_id == "":
-		return false
-	var st_idx: int = box_stash.find(item_id)
-	if st_idx >= 0:
-		box_stash.remove_at(st_idx)
-		state_changed.emit()
-		return true
-	for cid in squad_members:
-		var prog: Dictionary = get_member_progression(cid)
-		var eq_var: Variant = prog.get("equipment", {})
-		if eq_var is Dictionary:
-			var eq_d: Dictionary = (eq_var as Dictionary).duplicate(true)
-			for sl in DataLoader.get_equipment_slot_ids():
-				if str(eq_d.get(sl, "")) == item_id:
-					eq_d[sl] = ""
-					prog["equipment"] = eq_d
-					member_progression[cid] = prog
-					_sync_moral_bounds_for(cid)
-					state_changed.emit()
-					return true
-	return false
+	return ProgressionServiceScript.remove_item_from_group_or_stash(self, item_id)
 
 ## Vérifie si un objet est présent dans le coffre partagé ou porté dans le groupe actif.
 func has_item_in_active_group_or_stash(item_id: String) -> bool:
@@ -1026,51 +777,11 @@ func has_item_in_active_group_or_stash(item_id: String) -> bool:
 
 ## Équipe un objet depuis box_stash sur le PJ (en renvoyant l'éventuel objet remplacé au coffre).
 func equip_item(char_id: String, item_id: String) -> bool:
-	var idef: Dictionary = DataLoader.get_equipment_def(item_id)
-	if idef.is_empty() or not box_stash.has(item_id):
-		return false
-	var slot_name: String = str(idef.get("slot", ""))
-	var slot_ids: Array[String] = DataLoader.get_equipment_slot_ids()
-	if not slot_ids.has(slot_name):
-		return false
-	var prog: Dictionary = get_member_progression(char_id)
-	var eq_var: Variant = prog.get("equipment", {})
-	var eq_d: Dictionary = (eq_var as Dictionary).duplicate(true) if eq_var is Dictionary else {}
-	for sl_init in slot_ids:
-		if not eq_d.has(sl_init):
-			eq_d[sl_init] = ""
-	var idx: int = box_stash.find(item_id)
-	if idx >= 0:
-		box_stash.remove_at(idx)
-	var prev_id: String = str(eq_d.get(slot_name, ""))
-	if prev_id != "":
-		box_stash.append(prev_id)
-	eq_d[slot_name] = item_id
-	prog["equipment"] = eq_d
-	member_progression[char_id] = prog
-	_sync_moral_bounds_for(char_id)
-	var cname: String = str(DataLoader.get_character(char_id).get("name", char_id))
-	add_log("%s équipe : %s" % [cname, str(idef.get("name", item_id))])
-	state_changed.emit()
-	return true
+	return ProgressionServiceScript.equip_item(self, char_id, item_id)
 
 ## Retire l'objet porté sur l'emplacement donné et le replace dans le coffre partagé.
 func unequip_slot(char_id: String, slot_name: String) -> bool:
-	var prog: Dictionary = get_member_progression(char_id)
-	var eq_var: Variant = prog.get("equipment", {})
-	if not (eq_var is Dictionary):
-		return false
-	var eq_d: Dictionary = (eq_var as Dictionary).duplicate(true)
-	var cur_id: String = str(eq_d.get(slot_name, ""))
-	if cur_id == "":
-		return false
-	eq_d[slot_name] = ""
-	prog["equipment"] = eq_d
-	member_progression[char_id] = prog
-	box_stash.append(cur_id)
-	_sync_moral_bounds_for(char_id)
-	state_changed.emit()
-	return true
+	return ProgressionServiceScript.unequip_slot(self, char_id, slot_name)
 
 func _sync_moral_bounds_for(char_id: String) -> void:
 	if not member_states.has(char_id):

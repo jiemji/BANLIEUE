@@ -23,6 +23,10 @@ func _ready() -> void:
 	_apply_text_size()
 	visible = false
 
+func _exit_tree() -> void:
+	if SettingsManager != null and SettingsManager.settings_changed.is_connected(_apply_text_size):
+		SettingsManager.settings_changed.disconnect(_apply_text_size)
+
 ## Synchronise la taille de police du dialogue avec SettingsManager (Normale ou Grande).
 func _apply_text_size() -> void:
 	if _lbl_text != null:

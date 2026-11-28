@@ -45,9 +45,21 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_build_ui()
 	GameState.state_changed.connect(refresh)
-	GameState.phase_changed.connect(func(_p: String) -> void: refresh())
+	GameState.phase_changed.connect(_on_phase_changed)
 	SettingsManager.settings_changed.connect(_sync_mute_button)
 	_sync_mute_button()
+	refresh()
+
+func _exit_tree() -> void:
+	if GameState != null:
+		if GameState.state_changed.is_connected(refresh):
+			GameState.state_changed.disconnect(refresh)
+		if GameState.phase_changed.is_connected(_on_phase_changed):
+			GameState.phase_changed.disconnect(_on_phase_changed)
+	if SettingsManager != null and SettingsManager.settings_changed.is_connected(_sync_mute_button):
+		SettingsManager.settings_changed.disconnect(_sync_mute_button)
+
+func _on_phase_changed(_p: String) -> void:
 	refresh()
 
 func _make_panel_style(bg: Color, border: Color, border_w: int = 2) -> StyleBoxFlat:

@@ -137,6 +137,19 @@ func _ready() -> void:
 	# 7. Entrée sur l'Écran d'accueil & Menu Principal unifié
 	_enter_title_menu()
 
+func _exit_tree() -> void:
+	if SettingsManager != null and SettingsManager.settings_changed.is_connected(_apply_shader_settings):
+		SettingsManager.settings_changed.disconnect(_apply_shader_settings)
+	if GameState != null:
+		if GameState.active_group_changed.is_connected(_on_active_group_changed):
+			GameState.active_group_changed.disconnect(_on_active_group_changed)
+		if GameState.zoom_changed.is_connected(_on_zoom_changed):
+			GameState.zoom_changed.disconnect(_on_zoom_changed)
+		if GameState.state_changed.is_connected(_on_state_changed):
+			GameState.state_changed.disconnect(_on_state_changed)
+		if GameState.phase_changed.is_connected(_on_phase_changed):
+			GameState.phase_changed.disconnect(_on_phase_changed)
+
 func _build_sas_overlay(parent_layer: CanvasLayer) -> void:
 	_sas_overlay = ColorRect.new()
 	_sas_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -301,6 +314,7 @@ func _wire_signals() -> void:
 		_hud.visible = false
 		_timeline.call("start_encounter", eid)
 		_iso_view.call("set_combat_stage_mode", true)
+		AudioRadio.sync_music_for_context("combat")
 		_update_input_lock()
 	)
 	if _dialogue_runner.has_signal("ending_requested"):
@@ -337,8 +351,15 @@ func _wire_signals() -> void:
 	_options_panel.closed.connect(func() -> void: _title_menu.call("refresh_state"))
 
 	GameState.active_group_changed.connect(_on_active_group_changed)
-	GameState.zoom_changed.connect(func(_lvl: int, _mid: String) -> void: _sync_active_view())
+	GameState.zoom_changed.connect(_on_zoom_changed)
 	GameState.state_changed.connect(_on_state_changed)
+	GameState.phase_changed.connect(_on_phase_changed)
+
+func _on_zoom_changed(_lvl: int, _mid: String) -> void:
+	_sync_active_view()
+
+func _on_phase_changed(new_phase: String) -> void:
+	AudioRadio.sync_music_for_context(new_phase)
 
 func _get_title_backdrop_config() -> Dictionary:
 	var tb_v: Variant = DataLoader.scenario_manifest.get("title_backdrop", {})
@@ -392,6 +413,7 @@ func _enter_title_menu() -> void:
 	_iso_view.call("set_title_backdrop_mode", true, Vector2.ZERO)
 
 	AudioRadio.title_mode = true
+	AudioRadio.sync_music_for_context("title")
 	_title_cycle_time = 0.0
 	_shader_mat.set_shader_parameter("night_amount", 0.0)
 	_shader_mat.set_shader_parameter("low_moral_amount", 0.0)
@@ -465,6 +487,7 @@ func _start_new_game(profile: Dictionary) -> void:
 	GameState.has_active_session = true
 	_app_state = AppState.IN_GAME
 	_hud.visible = true
+	AudioRadio.sync_music_for_context(GameState.phase)
 
 	var start_loc: String = GameState.get_active_location_id()
 	_iso_view.call("set_location", start_loc)
@@ -500,6 +523,7 @@ func _on_slot_loaded(slot_idx: int) -> void:
 	AudioRadio.title_mode = false
 	_app_state = AppState.IN_GAME
 	_hud.visible = true
+	AudioRadio.sync_music_for_context(GameState.phase)
 
 	_sync_world_location()
 	_sync_active_view()
@@ -558,88 +582,79 @@ func _process(delta: float) -> void:
 	_update_input_lock()
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey:
-		var kev: InputEventKey = event as InputEventKey
-		if kev.pressed and not kev.echo and kev.keycode == KEY_ESCAPE:
-			if _save_load_panel.visible:
-				if bool(_save_load_panel.call("has_confirm_open")):
-					_save_load_panel.call("close_confirm")
-				else:
-					_save_load_panel.call("close_panel")
-					_title_menu.call("refresh_state")
-				get_viewport().set_input_as_handled()
-				return
-			if _options_panel.visible:
-				_options_panel.call("close_panel")
+	if event.is_echo():
+		return
+	if event.is_action_pressed(&"ui_cancel"):
+		if _save_load_panel.visible:
+			if bool(_save_load_panel.call("has_confirm_open")):
+				_save_load_panel.call("close_confirm")
+			else:
+				_save_load_panel.call("close_panel")
 				_title_menu.call("refresh_state")
-				get_viewport().set_input_as_handled()
-				return
-			if _new_game_panel.visible:
-				_on_new_game_cancelled()
-				get_viewport().set_input_as_handled()
-				return
-			if _char_sheet_panel.visible:
-				_char_sheet_panel.call("close_panel")
-				get_viewport().set_input_as_handled()
-				return
-			if _tl_panel.visible and bool(_tl_panel.call("has_pending_targeting")):
-				_tl_panel.call("cancel_targeting")
-				get_viewport().set_input_as_handled()
-				return
-			if _app_state == AppState.PAUSE_MENU:
-				if bool(_title_menu.call("has_confirm_open")):
-					_title_menu.call("close_confirm")
-				else:
-					_close_pause_menu()
-				get_viewport().set_input_as_handled()
-				return
-			if _app_state == AppState.IN_GAME and not _sas_active:
-				_open_pause_menu()
-				get_viewport().set_input_as_handled()
-				return
+			get_viewport().set_input_as_handled()
+			return
+		if _options_panel.visible:
+			_options_panel.call("close_panel")
+			_title_menu.call("refresh_state")
+			get_viewport().set_input_as_handled()
+			return
+		if _new_game_panel.visible:
+			_on_new_game_cancelled()
+			get_viewport().set_input_as_handled()
+			return
+		if _char_sheet_panel.visible:
+			_char_sheet_panel.call("close_panel")
+			get_viewport().set_input_as_handled()
+			return
+		if _tl_panel.visible and bool(_tl_panel.call("has_pending_targeting")):
+			_tl_panel.call("cancel_targeting")
+			get_viewport().set_input_as_handled()
+			return
+		if _app_state == AppState.PAUSE_MENU:
+			if bool(_title_menu.call("has_confirm_open")):
+				_title_menu.call("close_confirm")
+			else:
+				_close_pause_menu()
+			get_viewport().set_input_as_handled()
+			return
+		if _app_state == AppState.IN_GAME and not _sas_active:
+			_open_pause_menu()
+			get_viewport().set_input_as_handled()
+			return
 
 	if _app_state != AppState.IN_GAME or _sas_active or _end_overlay.visible or _tl_panel.visible or _dlg_panel.visible or _new_game_panel.visible or _save_load_panel.visible or _options_panel.visible:
 		return
 
-	if event is InputEventKey:
-		var kev_f: InputEventKey = event as InputEventKey
-		if kev_f.pressed and not kev_f.echo and kev_f.keycode == KEY_F:
-			_toggle_character_sheet()
-			get_viewport().set_input_as_handled()
-			return
+	if event.is_action_pressed(&"toggle_character_sheet"):
+		_toggle_character_sheet()
+		get_viewport().set_input_as_handled()
+		return
 
 	if _char_sheet_panel.visible:
 		return
 
-	if event is InputEventKey:
-		var kev2: InputEventKey = event as InputEventKey
-		if kev2.pressed and not kev2.echo:
-			if kev2.keycode == KEY_1:
-				_squad.call("switch_to_group", 0)
-			elif kev2.keycode == KEY_2:
-				_squad.call("switch_to_group", 1)
-			elif kev2.keycode == KEY_3:
-				_squad.call("switch_to_group", 2)
-			elif kev2.keycode == KEY_4:
-				_squad.call("switch_to_group", 3)
-			elif kev2.keycode == KEY_5:
-				_squad.call("switch_to_group", 4)
-			elif kev2.keycode == KEY_6:
-				_squad.call("switch_to_group", 5)
-			elif kev2.keycode == KEY_BACKSPACE:
-				_zoom_out_one_level()
-			elif kev2.keycode == KEY_M:
-				if GameState.current_zoom_level == 4:
-					var m_lvls: Array[int] = DataLoader.get_map_levels()
-					var prev_lvl: int = -1
-					for ml in m_lvls:
-						if ml < 4:
-							prev_lvl = ml
-					if prev_lvl >= 1:
-						var target_mid: String = GameState.current_city_id if prev_lvl == 3 else (GameState.current_department_id if prev_lvl == 2 else GameState.current_region_id)
-						GameState.set_zoom_view(prev_lvl, target_mid)
-				else:
-					GameState.set_zoom_view(4, GameState.get_active_location_id())
+	for g_idx in range(1, 7):
+		if event.is_action_pressed(StringName("squad_group_%d" % g_idx)):
+			_squad.call("switch_to_group", g_idx - 1)
+			get_viewport().set_input_as_handled()
+			return
+
+	if event.is_action_pressed(&"zoom_out"):
+		_zoom_out_one_level()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed(&"toggle_map"):
+		if GameState.current_zoom_level == 4:
+			var m_lvls: Array[int] = DataLoader.get_map_levels()
+			var prev_lvl: int = -1
+			for ml in m_lvls:
+				if ml < 4:
+					prev_lvl = ml
+			if prev_lvl >= 1:
+				var target_mid: String = GameState.current_city_id if prev_lvl == 3 else (GameState.current_department_id if prev_lvl == 2 else GameState.current_region_id)
+				GameState.set_zoom_view(prev_lvl, target_mid)
+		else:
+			GameState.set_zoom_view(4, GameState.get_active_location_id())
+		get_viewport().set_input_as_handled()
 
 func _zoom_out_one_level() -> void:
 	var lvls: Array[int] = DataLoader.get_map_levels()
@@ -715,6 +730,7 @@ func _on_encounter_finished(outcome_id: String, _summary: String) -> void:
 	_combat_shake_timer = 0.0
 	_iso_view.call("set_combat_stage_mode", false)
 	_hud.visible = (_app_state == AppState.IN_GAME)
+	AudioRadio.sync_music_for_context(GameState.phase)
 
 	var enc_id: String = str(_timeline.get("encounter_id"))
 	if enc_id == "":
@@ -791,17 +807,24 @@ func _show_end_summary(_ending_id: String = "") -> void:
 	var footer_txt: String = str(end_cfg.get("footer_text", ""))
 	var footer_block: String = ("\n\n" + footer_txt) if footer_txt != "" else ""
 
+	var res_parts: Array[String] = []
+	for rdef in DataLoader.get_resources_catalog():
+		var rid: String = str(rdef.get("id", ""))
+		if rid == "":
+			continue
+		var rlbl: String = str(rdef.get("label", rid))
+		res_parts.append("%d %s" % [GameState.get_resource(rid, 0), rlbl])
+	res_parts.append("Aura %d" % GameState.get_total_aura())
+	var res_line: String = "  |  ".join(res_parts)
+
 	_end_summary_lbl.text = (
 		"Issue principale : %s\n%s" +
-		"Ressources finales : %d Francs  |  %d Faveurs  |  Notoriété %d  |  Aura %d\n\n" +
-		"État de la bande (%d membres) :\n%s%s"
+		"Ressources finales : %s\n\n" +
+		"État de l'équipe (%d membres) :\n%s%s"
 	) % [
 		outcome_label,
 		notes_block,
-		GameState.francs,
-		GameState.faveurs,
-		GameState.notoriete,
-		GameState.get_total_aura(),
+		res_line,
 		GameState.squad_members.size(),
 		"\n".join(moral_lines),
 		footer_block

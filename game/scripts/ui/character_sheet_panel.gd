@@ -29,11 +29,17 @@ func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_build_ui()
-	GameState.state_changed.connect(func() -> void:
-		if visible:
-			refresh()
-	)
+	if not GameState.state_changed.is_connected(_on_game_state_changed):
+		GameState.state_changed.connect(_on_game_state_changed)
 	visible = false
+
+func _exit_tree() -> void:
+	if GameState != null and GameState.state_changed.is_connected(_on_game_state_changed):
+		GameState.state_changed.disconnect(_on_game_state_changed)
+
+func _on_game_state_changed() -> void:
+	if visible:
+		refresh()
 
 ## Ouvre le Carnet de Bande sur le personnage demandé (ou le premier disponible).
 func open_panel(char_id: String = "") -> void:
@@ -52,17 +58,14 @@ func close_panel() -> void:
 	closed.emit()
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not visible:
+	if not visible or event.is_echo():
 		return
-	if event is InputEventKey:
-		var kev: InputEventKey = event as InputEventKey
-		if kev.pressed and not kev.echo:
-			if kev.keycode == KEY_LEFT:
-				_cycle_member(-1)
-				get_viewport().set_input_as_handled()
-			elif kev.keycode == KEY_RIGHT:
-				_cycle_member(1)
-				get_viewport().set_input_as_handled()
+	if event.is_action_pressed(&"ui_left"):
+		_cycle_member(-1)
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed(&"ui_right"):
+		_cycle_member(1)
+		get_viewport().set_input_as_handled()
 
 func _cycle_member(step: int) -> void:
 	if GameState.squad_members.is_empty():
