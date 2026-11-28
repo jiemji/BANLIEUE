@@ -2,6 +2,9 @@
 ## Pilote le lancement d'un pack scénario isolé (neuf ou avec import de cassette Option 3A), les stats, l'équipement et les Jets de rue 2d6.
 extends Node
 
+const StreetRollEngineScript: GDScript = preload("res://scripts/systems/street_roll_engine.gd")
+const ProgressionServiceScript: GDScript = preload("res://scripts/systems/progression_service.gd")
+
 signal state_changed
 signal phase_changed(new_phase: String)
 signal active_group_changed(group_id: int)

@@ -756,6 +756,46 @@ func _run_unit_checks() -> void:
 	gs.call("reset_new_slice", {})
 	gs.set("has_active_session", false)
 
+	# Vérifications durcissement architectural (Options A, B, C)
+	for act_name in ["camera_left", "camera_right", "camera_up", "camera_down", "toggle_character_sheet", "toggle_map", "zoom_out", "combat_step", "squad_group_1", "combat_action_1"]:
+		_assert(InputMap.has_action(StringName(act_name)), "InputMap defines action %s" % act_name)
+
+	var sr_script: GDScript = load("res://scripts/systems/street_roll_engine.gd") as GDScript
+	var gm_script: GDScript = load("res://scripts/systems/combat_grid_math.gd") as GDScript
+	var vm_script: GDScript = load("res://scripts/systems/combat_effect_vm.gd") as GDScript
+	_assert(sr_script != null and int(sr_script.call("compute_chance", 4, 11)) == 58, "StreetRollEngine.compute_chance(4, 11) == 58")
+	_assert(gm_script != null and int(gm_script.call("grid_distance", 1, 2, 4, 6)) == 4, "CombatGridMath.grid_distance(1,2 -> 4,6) == 4")
+	var sim_d: Dictionary = vm_script.call("simulate_effects", [{"op": "damage_resolve", "amount": 2, "scope": "target"}], 0, false) as Dictionary
+	_assert(int(sim_d.get("resolve_delta", 0)) == -2, "CombatEffectVM.simulate_effects computes resolve_delta=-2")
+
+	var tf_script: GDScript = load("res://scripts/ui/ui_theme_factory.gd") as GDScript
+	var th1: Theme = tf_script.call("get_active_theme") as Theme
+	var th2: Theme = tf_script.call("get_active_theme") as Theme
+	_assert(th1 != null and th1 == th2 and th1.get_type_variation_base(&"PanelPrimary") == &"PanelContainer", "UiThemeFactory caches Theme with PanelPrimary variation")
+	dl.set("ui_theme", {"colors": {"border_primary": "#38bdf8"}})
+	var th3: Theme = tf_script.call("get_active_theme") as Theme
+	_assert(th3 != null and th3 != th1, "UiThemeFactory invalidates cache when ui_theme changes")
+	dl.call("load_all", "couvre_feu_galaxian")
+
+	var ui_scenes: Array[String] = [
+		"res://scenes/ui/hud_overlay.tscn",
+		"res://scenes/ui/title_menu_panel.tscn",
+		"res://scenes/ui/new_game_panel.tscn",
+		"res://scenes/ui/save_load_panel.tscn",
+		"res://scenes/ui/options_panel.tscn",
+		"res://scenes/ui/dialogue_panel.tscn",
+		"res://scenes/ui/timeline_panel.tscn",
+		"res://scenes/ui/character_sheet_panel.tscn"
+	]
+	for sc_p in ui_scenes:
+		var ps: PackedScene = load(sc_p) as PackedScene
+		_assert(ps != null, "UI scene loads cleanly: %s" % sc_p)
+		if ps != null:
+			var inst: Node = ps.instantiate()
+			_assert(inst != null, "UI scene instantiates cleanly: %s" % sc_p)
+			if inst != null:
+				inst.free()
+
 func _run_ui_pre_new_game_checks() -> void:
 	if _main_node == null:
 		return
@@ -780,7 +820,8 @@ func _run_ui_checks() -> void:
 	var design_sz: Vector2 = Vector2(1280.0, 720.0)
 	var ng_min: Vector2 = ng_main.get_combined_minimum_size() if ng_main != null else Vector2(9999, 9999)
 	_assert(ng_main != null and ng_min.x <= design_sz.x and ng_min.y <= design_sz.y, "NewGamePanel min size fits inside 1280x720 (%s <= %s)" % [str(ng_min), str(design_sz)])
-	_assert(ng_main != null and ng_main.size.x <= design_sz.x and ng_main.size.y <= design_sz.y, "NewGamePanel actual size fits inside 1280x720 (%s <= %s)" % [str(ng_main.size) if ng_main != null else "null", str(design_sz)])
+	var ng_vp: Vector2 = ng.get_viewport_rect().size if ng != null else design_sz
+	_assert(ng_main != null and ng_main.size.x <= ng_vp.x and ng_main.size.y <= ng_vp.y, "NewGamePanel actual size fits inside viewport (%s <= %s)" % [str(ng_main.size) if ng_main != null else "null", str(ng_vp)])
 	_main_node.call("_start_new_game", {"name": "Sacha", "archetype_id": "enfant_dalle", "portrait_id": "player_04"})
 	_assert(not ng.visible and not tm.visible and hud.visible, "In-game HUD visible after starting new game")
 	var dlg_r: Node = _main_node.get("_dialogue_runner") as Node

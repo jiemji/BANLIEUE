@@ -8,37 +8,26 @@ enum AppState {
 	PAUSE_MENU
 }
 
-const SquadManagerScript: GDScript = preload("res://scripts/systems/squad_manager.gd")
-const TensionTimelineScript: GDScript = preload("res://scripts/systems/tension_timeline.gd")
-const DialogueRunnerScript: GDScript = preload("res://scripts/systems/dialogue_runner.gd")
-const WorldMapViewScript: GDScript = preload("res://scripts/world/world_map_view.gd")
-const IsoDistrictViewScript: GDScript = preload("res://scripts/world/iso_district_view.gd")
-const HudOverlayScript: GDScript = preload("res://scripts/ui/hud_overlay.gd")
-const DialoguePanelScript: GDScript = preload("res://scripts/ui/dialogue_panel.gd")
-const TimelinePanelScript: GDScript = preload("res://scripts/ui/timeline_panel.gd")
-const CharacterSheetPanelScript: GDScript = preload("res://scripts/ui/character_sheet_panel.gd")
-const TitleMenuPanelScript: GDScript = preload("res://scripts/ui/title_menu_panel.gd")
-const SaveLoadPanelScript: GDScript = preload("res://scripts/ui/save_load_panel.gd")
-const OptionsPanelScript: GDScript = preload("res://scripts/ui/options_panel.gd")
-const NewGamePanelScript: GDScript = preload("res://scripts/ui/new_game_panel.gd")
-const FilmShader: Shader = preload("res://shaders/film_1982_post.gdshader")
+const UiThemeFactoryScript: GDScript = preload("res://scripts/ui/ui_theme_factory.gd")
 
-var _squad: Node = null
-var _timeline: Node = null
-var _dialogue_runner: Node = null
+@onready var _squad: Node = %SquadManager
+@onready var _timeline: Node = %TensionTimeline
+@onready var _dialogue_runner: Node = %DialogueRunner
 
-var _world_map_view: Node2D = null
-var _iso_view: Node2D = null
-var _hud: Control = null
-var _dlg_panel: Control = null
-var _tl_panel: Control = null
-var _char_sheet_panel: Control = null
+@onready var _world_map_view: Node2D = %WorldMapView
+@onready var _iso_view: Node2D = %IsoDistrictView
+@onready var _hud: Control = %HudOverlay
+@onready var _dlg_panel: Control = %DialoguePanel
+@onready var _tl_panel: Control = %TimelinePanel
+@onready var _char_sheet_panel: Control = %CharacterSheetPanel
 
-var _title_menu: Control = null
-var _new_game_panel: Control = null
-var _save_load_panel: Control = null
-var _options_panel: Control = null
+@onready var _title_menu: Control = %TitleMenuPanel
+@onready var _new_game_panel: Control = %NewGamePanel
+@onready var _save_load_panel: Control = %SaveLoadPanel
+@onready var _options_panel: Control = %OptionsPanel
 
+@onready var _film_rect: ColorRect = %FilmPostRect
+@onready var _ui_layer: CanvasLayer = %UILayer
 var _shader_mat: ShaderMaterial = null
 var _sas_overlay: ColorRect = null
 var _sas_label: Label = null
@@ -56,85 +45,30 @@ var _combat_shake_timer: float = 0.0
 var _last_encounter_id: String = ""
 
 func _ready() -> void:
-	# 1. Systèmes métiers
-	_squad = SquadManagerScript.new()
-	add_child(_squad)
-
-	_timeline = TensionTimelineScript.new()
+	# 1. Liaison des systèmes métiers & vues (instanciés dans main.tscn)
 	_timeline.call("set_squad_manager", _squad)
-	add_child(_timeline)
 
-	_dialogue_runner = DialogueRunnerScript.new()
-	add_child(_dialogue_runner)
+	# 2. Matériau Post-Process 1982 (grain + bascule N&B/4 couleurs-signaux)
+	if _film_rect != null:
+		_shader_mat = _film_rect.material as ShaderMaterial
+	if _shader_mat != null:
+		_shader_mat.set_shader_parameter("night_amount", 0.0)
+		_shader_mat.set_shader_parameter("grain_strength", SettingsManager.get_grain_strength())
+		_shader_mat.set_shader_parameter("low_moral_amount", 0.0)
+		_shader_mat.set_shader_parameter("shake_amount", 0.0)
 
-	# 2. Vues du monde (Atlas N1-N3 + Intérieurs isométriques N4)
-	_world_map_view = WorldMapViewScript.new()
-	add_child(_world_map_view)
-
-	_iso_view = IsoDistrictViewScript.new()
-	add_child(_iso_view)
-
-	# 3. Calque Post-Process 1982 (grain + bascule N&B/4 couleurs-signaux)
-	var fx_layer: CanvasLayer = CanvasLayer.new()
-	fx_layer.layer = 5
-	add_child(fx_layer)
-
-	var fx_rect: ColorRect = ColorRect.new()
-	fx_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
-	fx_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_shader_mat = ShaderMaterial.new()
-	_shader_mat.shader = FilmShader
-	_shader_mat.set_shader_parameter("night_amount", 0.0)
-	_shader_mat.set_shader_parameter("grain_strength", SettingsManager.get_grain_strength())
-	_shader_mat.set_shader_parameter("low_moral_amount", 0.0)
-	_shader_mat.set_shader_parameter("shake_amount", 0.0)
-	fx_rect.material = _shader_mat
-	fx_layer.add_child(fx_rect)
-
-	# 4. Calque UI en jeu
-	var ui_layer: CanvasLayer = CanvasLayer.new()
-	ui_layer.layer = 10
-	add_child(ui_layer)
-
-	_hud = HudOverlayScript.new()
-	ui_layer.add_child(_hud)
-
-	_dlg_panel = DialoguePanelScript.new()
-	ui_layer.add_child(_dlg_panel)
-
-	_tl_panel = TimelinePanelScript.new()
+	# 3. Liaison UI & Overlays (instanciés dans main.tscn)
 	_tl_panel.call("bind_timeline", _timeline)
-	ui_layer.add_child(_tl_panel)
+	_build_sas_overlay(_ui_layer)
+	_build_end_overlay(_ui_layer)
 
-	_char_sheet_panel = CharacterSheetPanelScript.new()
-	ui_layer.add_child(_char_sheet_panel)
-
-	_build_sas_overlay(ui_layer)
-	_build_end_overlay(ui_layer)
-
-	# 5. Calque Menus (Accueil, Pause, Nouvelle partie, Sauvegardes, Options)
-	var menu_layer: CanvasLayer = CanvasLayer.new()
-	menu_layer.layer = 20
-	add_child(menu_layer)
-
-	_title_menu = TitleMenuPanelScript.new()
-	menu_layer.add_child(_title_menu)
-
-	_new_game_panel = NewGamePanelScript.new()
-	menu_layer.add_child(_new_game_panel)
-
-	_save_load_panel = SaveLoadPanelScript.new()
-	menu_layer.add_child(_save_load_panel)
-
-	_options_panel = OptionsPanelScript.new()
-	menu_layer.add_child(_options_panel)
-
-	# 6. Câblage des signaux
+	# 4. Câblage des signaux & Thème initial
 	_wire_signals()
 	SettingsManager.settings_changed.connect(_apply_shader_settings)
 	_apply_shader_settings()
+	_apply_active_ui_theme()
 
-	# 7. Entrée sur l'Écran d'accueil & Menu Principal unifié
+	# 5. Entrée sur l'Écran d'accueil & Menu Principal unifié
 	_enter_title_menu()
 
 func _exit_tree() -> void:
@@ -374,10 +308,17 @@ func _get_title_backdrop_location() -> String:
 		return lid
 	return DataLoader.get_start_location_id()
 
+func _apply_active_ui_theme() -> void:
+	var active_theme: Theme = UiThemeFactoryScript.get_active_theme()
+	for ctrl in [_hud, _dlg_panel, _tl_panel, _char_sheet_panel, _title_menu, _new_game_panel, _save_load_panel, _options_panel]:
+		if ctrl != null:
+			ctrl.theme = active_theme
+
 func _on_scenario_preview_changed(_scenario_id: String) -> void:
 	if _app_state == AppState.TITLE_MENU or _app_state == AppState.NEW_GAME_SETUP:
 		GameState.reset_new_slice({"scenario_id": DataLoader.active_scenario_id})
 		GameState.has_active_session = false
+		_apply_active_ui_theme()
 		_iso_view.call("set_location", _get_title_backdrop_location())
 		_title_menu.call("refresh_state")
 
@@ -422,6 +363,7 @@ func _enter_title_menu() -> void:
 	_new_game_panel.call("close_panel")
 	_save_load_panel.call("close_panel")
 	_options_panel.call("close_panel")
+	_apply_active_ui_theme()
 	_title_menu.call("open_menu", "title")
 	_update_input_lock()
 
@@ -487,6 +429,7 @@ func _start_new_game(profile: Dictionary) -> void:
 	GameState.has_active_session = true
 	_app_state = AppState.IN_GAME
 	_hud.visible = true
+	_apply_active_ui_theme()
 	AudioRadio.sync_music_for_context(GameState.phase)
 
 	var start_loc: String = GameState.get_active_location_id()
@@ -523,6 +466,7 @@ func _on_slot_loaded(slot_idx: int) -> void:
 	AudioRadio.title_mode = false
 	_app_state = AppState.IN_GAME
 	_hud.visible = true
+	_apply_active_ui_theme()
 	AudioRadio.sync_music_for_context(GameState.phase)
 
 	_sync_world_location()

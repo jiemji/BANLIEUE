@@ -6,6 +6,8 @@ signal start_game_requested(profile: Dictionary)
 signal cancelled
 signal scenario_preview_changed(scenario_id: String)
 
+const UiThemeFactoryScript: GDScript = preload("res://scripts/ui/ui_theme_factory.gd")
+
 var _main_panel: PanelContainer = null
 var _lbl_title: Label = null
 var _arch_card: PanelContainer = null
@@ -45,7 +47,11 @@ func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_build_ui()
-	visible = false
+	if get_tree().current_scene == self:
+		UiThemeFactoryScript.apply_to_control(self)
+		open_panel()
+	else:
+		visible = false
 
 func _make_style(bg: Color, border: Color, border_w: int = 2, pad: int = 12) -> StyleBoxFlat:
 	var sb: StyleBoxFlat = StyleBoxFlat.new()
@@ -68,7 +74,7 @@ func _build_ui() -> void:
 	_main_panel.offset_right = -28.0
 	_main_panel.offset_bottom = -14.0
 	_main_panel.clip_contents = true
-	_main_panel.add_theme_stylebox_override("panel", _make_style(Color(0.08, 0.08, 0.10, 0.97), Color(0.85, 0.17, 0.17), 3, 12))
+	_main_panel.theme_type_variation = &"PanelPrimary"
 	add_child(_main_panel)
 
 	var root_vb: VBoxContainer = VBoxContainer.new()
@@ -100,7 +106,7 @@ func _build_ui() -> void:
 	head_vb.add_child(_lbl_sub)
 
 	var scen_bar: PanelContainer = PanelContainer.new()
-	scen_bar.add_theme_stylebox_override("panel", _make_style(Color(0.11, 0.11, 0.14), Color(0.32, 0.34, 0.40), 1, 6))
+	scen_bar.theme_type_variation = &"PanelCard"
 	root_vb.add_child(scen_bar)
 
 	var scen_vb: VBoxContainer = VBoxContainer.new()
@@ -197,7 +203,7 @@ func _build_ui() -> void:
 
 	# Aperçu portrait + pion assorti
 	var prev_card: PanelContainer = PanelContainer.new()
-	prev_card.add_theme_stylebox_override("panel", _make_style(Color(0.10, 0.10, 0.13), Color(0.30, 0.32, 0.38), 1, 6))
+	prev_card.theme_type_variation = &"PanelCard"
 	left_col.add_child(prev_card)
 
 	var prev_hb: HBoxContainer = HBoxContainer.new()
@@ -256,7 +262,7 @@ func _build_ui() -> void:
 	# Fiche de l'archétype sélectionné
 	_arch_card = PanelContainer.new()
 	_arch_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_arch_card.add_theme_stylebox_override("panel", _make_style(Color(0.11, 0.11, 0.14), Color(0.95, 0.55, 0.16), 2, 10))
+	_arch_card.theme_type_variation = &"PanelCardAccent"
 	right_col.add_child(_arch_card)
 
 	var arch_scroll: ScrollContainer = ScrollContainer.new()
@@ -369,14 +375,11 @@ func select_scenario(scenario_id: String, emit_preview: bool = true) -> void:
 	if not bool(DataLoader.scenario_manifest.get("allow_import_cassette", true)):
 		_selected_import_slot = 0
 
-	var col_bg: Color = DataLoader.get_theme_color("bg_panel", Color(0.08, 0.08, 0.10, 0.97))
-	var col_border: Color = DataLoader.get_theme_color("border_primary", Color(0.85, 0.17, 0.17))
-	var col_card: Color = DataLoader.get_theme_color("bg_card", Color(0.11, 0.11, 0.14))
 	var col_accent: Color = DataLoader.get_theme_color("accent_primary", Color(0.95, 0.55, 0.16))
 	if _main_panel != null:
-		_main_panel.add_theme_stylebox_override("panel", _make_style(col_bg, col_border, 3, 12))
+		_main_panel.theme_type_variation = &"PanelPrimary"
 	if _arch_card != null:
-		_arch_card.add_theme_stylebox_override("panel", _make_style(col_card, col_accent, 2, 10))
+		_arch_card.theme_type_variation = &"PanelCardAccent"
 	if _lbl_title != null:
 		_lbl_title.text = DataLoader.get_ui_string("new_game_title", "NOUVELLE PARTIE — SCÉNARIO & CHEF DE BANDE")
 		_lbl_title.add_theme_color_override("font_color", col_accent)
@@ -421,7 +424,7 @@ func _rebuild_scenario_buttons() -> void:
 		btn.add_theme_font_size_override("font_size", 11)
 		if is_sel:
 			btn.add_theme_color_override("font_color", Color(1.0, 0.86, 0.34))
-			btn.add_theme_stylebox_override("normal", _make_style(Color(0.28, 0.14, 0.08), Color(0.98, 0.64, 0.22), 2, 5))
+			btn.theme_type_variation = &"ButtonAccent"
 		var sid_cap: String = sid
 		btn.pressed.connect(func() -> void:
 			AudioRadio.play_cassette_click()
@@ -473,7 +476,7 @@ func _rebuild_import_buttons() -> void:
 			b_imp.tooltip_text = DataLoader.get_ui_string("empty_slot_tooltip", "Cassette vide")
 		if _selected_import_slot == slot_i:
 			b_imp.add_theme_color_override("font_color", Color(0.56, 0.96, 0.68))
-			b_imp.add_theme_stylebox_override("normal", _make_style(Color(0.10, 0.24, 0.14), Color(0.46, 0.90, 0.56), 2, 5))
+			b_imp.theme_type_variation = &"ButtonPositive"
 		var s_cap: int = slot_i
 		b_imp.pressed.connect(func() -> void:
 			AudioRadio.play_cassette_click()
@@ -518,7 +521,7 @@ func _rebuild_portrait_cards() -> void:
 
 		var card: PanelContainer = PanelContainer.new()
 		card.custom_minimum_size = Vector2(102, 86)
-		card.add_theme_stylebox_override("panel", _make_style(Color(0.11, 0.11, 0.14), Color(0.30, 0.32, 0.38), 2, 4))
+		card.theme_type_variation = &"PanelCard"
 		_port_grid.add_child(card)
 		_portrait_cards[pid] = card
 
@@ -604,9 +607,7 @@ func _select_portrait(portrait_id: String, play_sfx: bool = true) -> void:
 		var pid: String = str(pid_var)
 		var card: PanelContainer = _portrait_cards[pid_var] as PanelContainer
 		var is_sel: bool = (pid == _selected_portrait_id)
-		var b_col: Color = Color(0.95, 0.55, 0.16) if is_sel else Color(0.28, 0.30, 0.36)
-		var bg_col: Color = Color(0.16, 0.14, 0.11) if is_sel else Color(0.11, 0.11, 0.14)
-		card.add_theme_stylebox_override("panel", _make_style(bg_col, b_col, 3 if is_sel else 1, 4))
+		card.theme_type_variation = &"PanelCardAccent" if is_sel else &"PanelCard"
 
 	_preview_portrait.texture = DataLoader.load_texture_safe(str(pdef.get("portrait", "")))
 	_preview_port_label.text = str(pdef.get("label", ""))

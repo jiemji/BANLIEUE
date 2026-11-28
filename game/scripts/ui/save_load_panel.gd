@@ -5,6 +5,8 @@ signal slot_saved(slot_idx: int)
 signal slot_loaded(slot_idx: int)
 signal closed
 
+const UiThemeFactoryScript: GDScript = preload("res://scripts/ui/ui_theme_factory.gd")
+
 var _mode: String = "load" # "load" | "save"
 var _panel: PanelContainer = null
 var _lbl_title: Label = null
@@ -21,7 +23,11 @@ func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_build_ui()
-	visible = false
+	if get_tree().current_scene == self:
+		UiThemeFactoryScript.apply_to_control(self)
+		open_panel("load")
+	else:
+		visible = false
 
 func _make_style(bg: Color, border: Color, border_w: int = 2, pad: int = 16) -> StyleBoxFlat:
 	var sb: StyleBoxFlat = StyleBoxFlat.new()
@@ -43,7 +49,7 @@ func _build_ui() -> void:
 
 	_panel = PanelContainer.new()
 	_panel.custom_minimum_size = Vector2(820, 560)
-	_panel.add_theme_stylebox_override("panel", _make_style(Color(0.08, 0.08, 0.10, 0.97), Color(0.85, 0.17, 0.17), 3, 22))
+	_panel.theme_type_variation = &"PanelPrimary"
 	center.add_child(_panel)
 
 	var vb: VBoxContainer = VBoxContainer.new()
@@ -100,7 +106,7 @@ func _build_ui() -> void:
 
 	var c_panel: PanelContainer = PanelContainer.new()
 	c_panel.custom_minimum_size = Vector2(460, 175)
-	c_panel.add_theme_stylebox_override("panel", _make_style(Color(0.09, 0.09, 0.12), Color(0.95, 0.55, 0.16), 3, 20))
+	c_panel.theme_type_variation = &"PanelConfirm"
 	c_center.add_child(c_panel)
 
 	var c_vb: VBoxContainer = VBoxContainer.new()
@@ -134,11 +140,9 @@ func _build_ui() -> void:
 ## Ouvre la modale des 3 cassettes en mode "load" ou "save" et reconstruit les cartes d'état.
 func open_panel(mode: String) -> void:
 	_mode = "save" if mode == "save" else "load"
-	var col_bg: Color = DataLoader.get_theme_color("bg_panel", Color(0.08, 0.08, 0.10, 0.97))
-	var col_border: Color = DataLoader.get_theme_color("border_primary", Color(0.85, 0.17, 0.17))
 	var col_accent: Color = DataLoader.get_theme_color("accent_primary", Color(0.95, 0.55, 0.16))
 	if _panel != null:
-		_panel.add_theme_stylebox_override("panel", _make_style(col_bg, col_border, 3, 22))
+		_panel.theme_type_variation = &"PanelPrimary"
 	_lbl_title.text = "SAUVEGARDER LA PARTIE" if _mode == "save" else "CHARGER UNE PARTIE"
 	_lbl_title.add_theme_color_override("font_color", col_accent)
 	if _lbl_sub != null:
@@ -175,8 +179,7 @@ func _rebuild_slots() -> void:
 
 		var card: PanelContainer = PanelContainer.new()
 		card.custom_minimum_size = Vector2(0, 114)
-		var border_col: Color = Color(0.95, 0.55, 0.16) if not is_empty else Color(0.28, 0.30, 0.35)
-		card.add_theme_stylebox_override("panel", _make_style(Color(0.11, 0.11, 0.14), border_col, 2, 12))
+		card.theme_type_variation = &"PanelCardAccent" if not is_empty else &"PanelCard"
 		_slots_box.add_child(card)
 
 		var hbox: HBoxContainer = HBoxContainer.new()
@@ -186,7 +189,7 @@ func _rebuild_slots() -> void:
 		# Portrait miniature
 		var thumb_frame: PanelContainer = PanelContainer.new()
 		thumb_frame.custom_minimum_size = Vector2(82, 82)
-		thumb_frame.add_theme_stylebox_override("panel", _make_style(Color(0.07, 0.07, 0.09), Color(0.32, 0.34, 0.38), 1, 2))
+		thumb_frame.theme_type_variation = &"PanelCard"
 		hbox.add_child(thumb_frame)
 
 		var port_path: String = str(meta.get("portrait_path", ""))

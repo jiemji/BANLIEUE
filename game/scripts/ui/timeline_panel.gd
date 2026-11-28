@@ -4,6 +4,8 @@ extends Control
 signal targeting_state_changed(target_kind: String, valid_ids: Array, action_id: String)
 signal frise_actor_hovered(kind: String, entity_id: String)
 
+const UiThemeFactoryScript: GDScript = preload("res://scripts/ui/ui_theme_factory.gd")
+
 var input_blocked: bool = false
 
 var _timeline: Node = null
@@ -60,7 +62,11 @@ func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_build_ui()
-	visible = false
+	if get_tree().current_scene == self:
+		UiThemeFactoryScript.apply_to_control(self)
+		visible = true
+	else:
+		visible = false
 
 ## Lie ce panneau à l'instance TensionTimeline active.
 func bind_timeline(tl: Node) -> void:

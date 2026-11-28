@@ -6,6 +6,7 @@ const MODULAR_CANVAS_H: int = 526
 const SCENARIOS_ROOT: String = "res://data/scenarios"
 const WORLDS_ROOT: String = "res://worlds"
 const SCENARIOS_INDEX_PATH: String = "res://data/scenarios_index.json"
+const UiThemeFactoryScript: GDScript = preload("res://scripts/ui/ui_theme_factory.gd")
 
 var scenarios_catalog: Array[Dictionary] = []
 var scenarios_by_id: Dictionary = {}
@@ -51,12 +52,13 @@ var _audio_cache: Dictionary = {}
 func _ready() -> void:
 	load_all()
 
-## Vide les caches mémoire des pièces modulaires et textures assemblées à la fermeture de l'arbre.
+## Vide les caches mémoire des pièces modulaires, textures assemblées et thèmes UI à la fermeture de l'arbre.
 func _exit_tree() -> void:
 	_part_image_cache.clear()
 	_modular_tex_cache.clear()
 	_texture_cache.clear()
 	_audio_cache.clear()
+	UiThemeFactoryScript.clear_cache()
 
 ## Découvre automatiquement tous les packs isolés sous res://data/scenarios/ et res://worlds/.
 func discover_scenarios() -> void:

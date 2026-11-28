@@ -4,6 +4,7 @@ extends Control
 signal closed
 
 const CharacterSheetPanelSlotOrder: Array[String] = ["look_top", "look_bottom", "tool", "fetish"]
+const UiThemeFactoryScript: GDScript = preload("res://scripts/ui/ui_theme_factory.gd")
 
 var _active_char_id: String = ""
 var _panel: PanelContainer = null
@@ -31,7 +32,11 @@ func _ready() -> void:
 	_build_ui()
 	if not GameState.state_changed.is_connected(_on_game_state_changed):
 		GameState.state_changed.connect(_on_game_state_changed)
-	visible = false
+	if get_tree().current_scene == self:
+		UiThemeFactoryScript.apply_to_control(self)
+		open_panel()
+	else:
+		visible = false
 
 func _exit_tree() -> void:
 	if GameState != null and GameState.state_changed.is_connected(_on_game_state_changed):
@@ -87,7 +92,7 @@ func _build_ui() -> void:
 	_panel = PanelContainer.new()
 	_panel.position = Vector2(110, 52)
 	_panel.size = Vector2(1060, 616)
-	_panel.add_theme_stylebox_override("panel", _make_box(Color(0.08, 0.08, 0.10, 0.98), Color(0.86, 0.20, 0.20), 3, 14))
+	_panel.theme_type_variation = &"PanelPrimary"
 	add_child(_panel)
 
 	var root_v: VBoxContainer = VBoxContainer.new()
@@ -139,7 +144,7 @@ func _build_ui() -> void:
 	var left_panel: PanelContainer = PanelContainer.new()
 	left_panel.custom_minimum_size = Vector2(448, 0)
 	left_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	left_panel.add_theme_stylebox_override("panel", _make_box(Color(0.10, 0.10, 0.13, 0.96), Color(0.28, 0.30, 0.36), 1, 10))
+	left_panel.theme_type_variation = &"PanelCard"
 	body_h.add_child(left_panel)
 
 	var left_scroll: ScrollContainer = ScrollContainer.new()
@@ -217,7 +222,7 @@ func _build_ui() -> void:
 	var right_panel: PanelContainer = PanelContainer.new()
 	right_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	right_panel.add_theme_stylebox_override("panel", _make_box(Color(0.10, 0.10, 0.13, 0.96), Color(0.28, 0.30, 0.36), 1, 10))
+	right_panel.theme_type_variation = &"PanelCard"
 	body_h.add_child(right_panel)
 
 	var right_scroll: ScrollContainer = ScrollContainer.new()
@@ -360,7 +365,7 @@ func _rebuild_tabs() -> void:
 		b.focus_mode = Control.FOCUS_NONE
 		b.add_theme_font_size_override("font_size", 12)
 		if is_sel:
-			b.add_theme_stylebox_override("normal", _make_box(Color(0.32, 0.16, 0.08), Color(0.98, 0.62, 0.22), 2, 5))
+			b.theme_type_variation = &"ButtonAccent"
 		var cid_cap: String = cid
 		b.pressed.connect(func() -> void:
 			AudioRadio.play_cassette_click()

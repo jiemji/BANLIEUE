@@ -15,6 +15,8 @@ signal restart_slice_requested
 signal menu_requested
 signal character_sheet_requested
 
+const UiThemeFactoryScript: GDScript = preload("res://scripts/ui/ui_theme_factory.gd")
+
 var _top_bar: PanelContainer = null
 var _side_panel: PanelContainer = null
 var _lbl_loc: Label = null
@@ -48,6 +50,8 @@ func _ready() -> void:
 	GameState.phase_changed.connect(_on_phase_changed)
 	SettingsManager.settings_changed.connect(_sync_mute_button)
 	_sync_mute_button()
+	if get_tree().current_scene == self:
+		UiThemeFactoryScript.apply_to_control(self)
 	refresh()
 
 func _exit_tree() -> void:
@@ -75,7 +79,7 @@ func _build_ui() -> void:
 	_top_bar = PanelContainer.new()
 	_top_bar.position = Vector2(10, 6)
 	_top_bar.size = Vector2(1260, 44)
-	_top_bar.add_theme_stylebox_override("panel", _make_panel_style(Color(0.08, 0.08, 0.10, 0.94), Color(0.85, 0.17, 0.17)))
+	_top_bar.theme_type_variation = &"PanelTopBar"
 	add_child(_top_bar)
 
 	var top_hbox: HBoxContainer = HBoxContainer.new()
@@ -138,7 +142,7 @@ func _build_ui() -> void:
 	_side_panel = PanelContainer.new()
 	_side_panel.position = Vector2(918, 56)
 	_side_panel.size = Vector2(352, 656)
-	_side_panel.add_theme_stylebox_override("panel", _make_panel_style(Color(0.09, 0.09, 0.11, 0.93), Color(0.22, 0.23, 0.27)))
+	_side_panel.theme_type_variation = &"PanelSide"
 	add_child(_side_panel)
 
 	var scroll: ScrollContainer = ScrollContainer.new()
@@ -269,16 +273,12 @@ func _on_zap_pressed() -> void:
 func refresh() -> void:
 	if _lbl_loc == null:
 		return
-	var col_bg_top: Color = DataLoader.get_theme_color("bg_panel", Color(0.08, 0.08, 0.10, 0.94))
-	var col_border_top: Color = DataLoader.get_theme_color("border_primary", Color(0.85, 0.17, 0.17))
-	var col_bg_side: Color = DataLoader.get_theme_color("bg_side", Color(0.09, 0.09, 0.11, 0.93))
-	var col_border_side: Color = DataLoader.get_theme_color("border_secondary", Color(0.22, 0.23, 0.27))
 	var col_accent: Color = DataLoader.get_theme_color("accent_primary", Color(0.95, 0.55, 0.16))
 	var col_accent2: Color = DataLoader.get_theme_color("accent_secondary", Color(0.32, 0.68, 0.95))
 	if _top_bar != null:
-		_top_bar.add_theme_stylebox_override("panel", _make_panel_style(col_bg_top, col_border_top))
+		_top_bar.theme_type_variation = &"PanelTopBar"
 	if _side_panel != null:
-		_side_panel.add_theme_stylebox_override("panel", _make_panel_style(col_bg_side, col_border_side))
+		_side_panel.theme_type_variation = &"PanelSide"
 	if _lbl_squad_head != null:
 		_lbl_squad_head.text = DataLoader.get_ui_string("squad_header", "BANDE MODULABLE (Touches 1–6)")
 		_lbl_squad_head.add_theme_color_override("font_color", col_accent)

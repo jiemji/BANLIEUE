@@ -1,6 +1,94 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
+[ext_resource type="Script" path="res://scripts/systems/squad_manager.gd" id="2_squad"]
+[ext_resource type="Script" path="res://scripts/systems/tension_timeline.gd" id="3_tl"]
+[ext_resource type="Script" path="res://scripts/systems/dialogue_runner.gd" id="4_dlg"]
+[ext_resource type="Script" path="res://scripts/world/world_map_view.gd" id="5_wmap"]
+[ext_resource type="Script" path="res://scripts/world/iso_district_view.gd" id="6_iso"]
+[ext_resource type="Shader" path="res://shaders/film_1982_post.gdshader" id="7_film"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud_overlay.tscn" id="8_hud"]
+[ext_resource type="PackedScene" path="res://scenes/ui/dialogue_panel.tscn" id="9_dlgp"]
+[ext_resource type="PackedScene" path="res://scenes/ui/timeline_panel.tscn" id="10_tlp"]
+[ext_resource type="PackedScene" path="res://scenes/ui/character_sheet_panel.tscn" id="11_csp"]
+[ext_resource type="PackedScene" path="res://scenes/ui/title_menu_panel.tscn" id="12_title"]
+[ext_resource type="PackedScene" path="res://scenes/ui/new_game_panel.tscn" id="13_ng"]
+[ext_resource type="PackedScene" path="res://scenes/ui/save_load_panel.tscn" id="14_sl"]
+[ext_resource type="PackedScene" path="res://scenes/ui/options_panel.tscn" id="15_opt"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_film"]
+shader = ExtResource("7_film")
+shader_parameter/night_amount = 0.0
+shader_parameter/grain_strength = 0.045
+shader_parameter/low_moral_amount = 0.0
+shader_parameter/shake_amount = 0.0
 
 [node name="Main" type="Node"]
 script = ExtResource("1_main")
+
+[node name="Systems" type="Node" parent="."]
+
+[node name="SquadManager" type="Node" parent="Systems"]
+unique_name_in_owner = true
+script = ExtResource("2_squad")
+
+[node name="TensionTimeline" type="Node" parent="Systems"]
+unique_name_in_owner = true
+script = ExtResource("3_tl")
+
+[node name="DialogueRunner" type="Node" parent="Systems"]
+unique_name_in_owner = true
+script = ExtResource("4_dlg")
+
+[node name="WorldMapView" type="Node2D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("5_wmap")
+
+[node name="IsoDistrictView" type="Node2D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("6_iso")
+
+[node name="FXLayer" type="CanvasLayer" parent="."]
+layer = 5
+
+[node name="FilmPostRect" type="ColorRect" parent="FXLayer"]
+unique_name_in_owner = true
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+material = SubResource("ShaderMaterial_film")
+
+[node name="UILayer" type="CanvasLayer" parent="."]
+unique_name_in_owner = true
+layer = 10
+
+[node name="HudOverlay" parent="UILayer" instance=ExtResource("8_hud")]
+unique_name_in_owner = true
+
+[node name="DialoguePanel" parent="UILayer" instance=ExtResource("9_dlgp")]
+unique_name_in_owner = true
+
+[node name="TimelinePanel" parent="UILayer" instance=ExtResource("10_tlp")]
+unique_name_in_owner = true
+
+[node name="CharacterSheetPanel" parent="UILayer" instance=ExtResource("11_csp")]
+unique_name_in_owner = true
+
+[node name="MenuLayer" type="CanvasLayer" parent="."]
+unique_name_in_owner = true
+layer = 20
+
+[node name="TitleMenuPanel" parent="MenuLayer" instance=ExtResource("12_title")]
+unique_name_in_owner = true
+
+[node name="NewGamePanel" parent="MenuLayer" instance=ExtResource("13_ng")]
+unique_name_in_owner = true
+
+[node name="SaveLoadPanel" parent="MenuLayer" instance=ExtResource("14_sl")]
+unique_name_in_owner = true
+
+[node name="OptionsPanel" parent="MenuLayer" instance=ExtResource("15_opt")]
+unique_name_in_owner = true

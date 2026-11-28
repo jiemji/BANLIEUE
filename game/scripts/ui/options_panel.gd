@@ -3,6 +3,8 @@ extends Control
 
 signal closed
 
+const UiThemeFactoryScript: GDScript = preload("res://scripts/ui/ui_theme_factory.gd")
+
 var _btn_windowed: Button = null
 var _btn_fullscreen: Button = null
 var _slider_volume: HSlider = null
@@ -23,7 +25,11 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_build_ui()
 	SettingsManager.settings_changed.connect(_sync_from_settings)
-	visible = false
+	if get_tree().current_scene == self:
+		UiThemeFactoryScript.apply_to_control(self)
+		open_panel()
+	else:
+		visible = false
 
 func _exit_tree() -> void:
 	if SettingsManager != null and SettingsManager.settings_changed.is_connected(_sync_from_settings):
@@ -49,7 +55,7 @@ func _build_ui() -> void:
 
 	var panel: PanelContainer = PanelContainer.new()
 	panel.custom_minimum_size = Vector2(700, 560)
-	panel.add_theme_stylebox_override("panel", _make_style(Color(0.08, 0.08, 0.10, 0.97), Color(0.85, 0.17, 0.17), 3, 22))
+	panel.theme_type_variation = &"PanelPrimary"
 	center.add_child(panel)
 
 	var vb: VBoxContainer = VBoxContainer.new()
@@ -187,7 +193,7 @@ func _build_ui() -> void:
 
 	# Rappel des commandes
 	var keys_box: PanelContainer = PanelContainer.new()
-	keys_box.add_theme_stylebox_override("panel", _make_style(Color(0.11, 0.11, 0.14), Color(0.28, 0.30, 0.36), 1, 10))
+	keys_box.theme_type_variation = &"PanelCard"
 	vb.add_child(keys_box)
 
 	var lbl_keys: Label = Label.new()

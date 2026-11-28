@@ -10,6 +10,7 @@ signal combat_cancel_requested
 
 const PawnActorScript: GDScript = preload("res://scripts/world/pawn_actor.gd")
 const IsoPropNodeScript: GDScript = preload("res://scripts/world/iso_prop_node.gd")
+const IsoCombatStageScript: GDScript = preload("res://scripts/world/iso_combat_stage.gd")
 
 var current_loc_id: String = ""
 var tile_w: float = 86.0
@@ -1089,10 +1090,10 @@ func _load_texture_safe(res_path: String) -> Texture2D:
 
 ## Gère survol et clic sur les pions et cases tactiques en mode combat isométrique.
 func _handle_combat_input(event: InputEvent) -> void:
-	IsoCombatStage.handle_combat_input(self, event)
+	IsoCombatStageScript.handle_combat_input(self, event)
 
 func _pick_combat_actor_at(world_pos: Vector2) -> Dictionary:
-	return IsoCombatStage.pick_combat_actor_at(_combat_hit_entries, world_pos)
+	return IsoCombatStageScript.pick_combat_actor_at(_combat_hit_entries, world_pos)
 
 func _is_combat_targetable(kind: String, eid: String) -> bool:
 	if _combat_target_kind == "":
@@ -1127,12 +1128,12 @@ func _draw_iso_arrow(from_sc: Vector2, to_sc: Vector2, col: Color, lw: float) ->
 	draw_colored_polygon(head_pts, col)
 
 func _step_combat_visual_interpolation(delta: float) -> void:
-	IsoCombatStage.step_visual_interpolation(_combat_timeline, _combat_visual_grid, delta)
+	IsoCombatStageScript.step_visual_interpolation(_combat_timeline, _combat_visual_grid, delta)
 
 ## Dessine le quadrillage isométrique 8x8, les cases de déplacement, les couronnes de portée et la flèche de Charge.
 func _draw_combat_iso_grid() -> void:
-	IsoCombatStage.draw_combat_iso_grid(self)
+	IsoCombatStageScript.draw_combat_iso_grid(self)
 
 ## Déploie les héros présents et les PNJ à leurs vraies coordonnées tactiques (grid_x, grid_y) avec interpolation visuelle.
 func _sync_combat_pawns() -> void:
-	IsoCombatStage.sync_combat_pawns(self)
+	IsoCombatStageScript.sync_combat_pawns(self)

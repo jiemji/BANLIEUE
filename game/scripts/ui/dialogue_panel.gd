@@ -3,6 +3,8 @@ extends Control
 
 signal choice_selected(choice_index: int)
 
+const UiThemeFactoryScript: GDScript = preload("res://scripts/ui/ui_theme_factory.gd")
+
 var _panel: PanelContainer = null
 var _lbl_speaker: Label = null
 var _roll_banner: PanelContainer = null
@@ -21,7 +23,11 @@ func _ready() -> void:
 	_build_ui()
 	SettingsManager.settings_changed.connect(_apply_text_size)
 	_apply_text_size()
-	visible = false
+	if get_tree().current_scene == self:
+		UiThemeFactoryScript.apply_to_control(self)
+		visible = true
+	else:
+		visible = false
 
 func _exit_tree() -> void:
 	if SettingsManager != null and SettingsManager.settings_changed.is_connected(_apply_text_size):
@@ -41,12 +47,7 @@ func _build_ui() -> void:
 	_panel.position = Vector2(18, 404)
 	_panel.size = Vector2(886, 304)
 	_panel.clip_contents = true
-	var sb: StyleBoxFlat = StyleBoxFlat.new()
-	sb.bg_color = Color(0.08, 0.08, 0.10, 0.96)
-	sb.border_color = Color(0.95, 0.55, 0.16)
-	sb.set_border_width_all(3)
-	sb.set_content_margin_all(12)
-	_panel.add_theme_stylebox_override("panel", sb)
+	_panel.theme_type_variation = &"PanelCardAccent"
 	add_child(_panel)
 
 	var main_hbox: HBoxContainer = HBoxContainer.new()

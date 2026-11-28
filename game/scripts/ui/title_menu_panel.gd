@@ -9,6 +9,8 @@ signal options_requested
 signal return_title_requested
 signal quit_requested
 
+const UiThemeFactoryScript: GDScript = preload("res://scripts/ui/ui_theme_factory.gd")
+
 var _mode: String = "title" # "title" | "pause"
 var _dimmer: ColorRect = null
 var _col_panel: PanelContainer = null
@@ -34,7 +36,11 @@ func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_build_ui()
-	visible = false
+	if get_tree().current_scene == self:
+		UiThemeFactoryScript.apply_to_control(self)
+		open_menu("title")
+	else:
+		visible = false
 
 func _make_style(bg: Color, border: Color, border_w: int = 3, pad: int = 22) -> StyleBoxFlat:
 	var sb: StyleBoxFlat = StyleBoxFlat.new()
@@ -55,7 +61,7 @@ func _build_ui() -> void:
 	_col_panel = PanelContainer.new()
 	_col_panel.position = Vector2(36, 36)
 	_col_panel.size = Vector2(380, 648)
-	_col_panel.add_theme_stylebox_override("panel", _make_style(Color(0.07, 0.07, 0.09, 0.94), Color(0.85, 0.17, 0.17), 3, 24))
+	_col_panel.theme_type_variation = &"PanelPrimary"
 	add_child(_col_panel)
 
 	var vb: VBoxContainer = VBoxContainer.new()
@@ -159,7 +165,7 @@ func _build_ui() -> void:
 
 	var c_panel: PanelContainer = PanelContainer.new()
 	c_panel.custom_minimum_size = Vector2(460, 180)
-	c_panel.add_theme_stylebox_override("panel", _make_style(Color(0.09, 0.09, 0.12), Color(0.95, 0.55, 0.16), 3, 20))
+	c_panel.theme_type_variation = &"PanelConfirm"
 	center.add_child(c_panel)
 
 	var c_vb: VBoxContainer = VBoxContainer.new()
@@ -217,11 +223,9 @@ func close_menu() -> void:
 func refresh_state() -> void:
 	var is_pause: bool = (_mode == "pause")
 	_dimmer.visible = is_pause
-	var col_bg: Color = DataLoader.get_theme_color("bg_panel", Color(0.07, 0.07, 0.09, 0.94))
-	var col_border: Color = DataLoader.get_theme_color("border_primary", Color(0.85, 0.17, 0.17))
 	var col_accent: Color = DataLoader.get_theme_color("accent_primary", Color(0.95, 0.55, 0.16))
 	if _col_panel != null:
-		_col_panel.add_theme_stylebox_override("panel", _make_style(col_bg, col_border, 3, 24))
+		_col_panel.theme_type_variation = &"PanelPrimary"
 	if _lbl_title != null:
 		_lbl_title.text = DataLoader.get_ui_string("game_title", "BANLIEUE")
 	var scen_sub: String = str(DataLoader.scenario_manifest.get("subtitle", ""))

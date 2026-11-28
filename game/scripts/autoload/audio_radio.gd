@@ -26,8 +26,9 @@ func _ready() -> void:
 	_player.stream = gen
 	_player.volume_db = -12.0
 	add_child(_player)
-	_player.play()
-	_playback = _player.get_stream_playback() as AudioStreamGeneratorPlayback
+	if DisplayServer.get_name() != "headless":
+		_player.play()
+		_playback = _player.get_stream_playback() as AudioStreamGeneratorPlayback
 	_music_player = AudioStreamPlayer.new()
 	_music_player.volume_db = -8.0
 	add_child(_music_player)
@@ -42,6 +43,7 @@ func _exit_tree() -> void:
 	set_process(false)
 	if SettingsManager != null and SettingsManager.settings_changed.is_connected(_apply_audio_settings):
 		SettingsManager.settings_changed.disconnect(_apply_audio_settings)
+	AudioServer.lock()
 	_playback = null
 	if _player != null:
 		_player.stop()
@@ -61,6 +63,7 @@ func _exit_tree() -> void:
 		remove_child(_sfx_player)
 		_sfx_player.free()
 		_sfx_player = null
+	AudioServer.unlock()
 
 ## Applique l'état muted et le volume général issus de SettingsManager sur le lecteur audio.
 func _apply_audio_settings() -> void:
