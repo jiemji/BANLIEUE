@@ -1,0 +1,18 @@
+{
+  "stations": [
+    {
+      "freq": "99.9 FM",
+      "name": "Radio Banc d'Essai",
+      "style": "Fréquence tactique",
+      "night_only": false,
+      "white_noise_ambience": false,
+      "base_tone_hz": 210.0,
+      "day_lines": [
+        "99.9 FM — « Simulation tactique active : tous artefacts chargés. »"
+      ],
+      "night_lines": [
+        "99.9 FM — « Test nocturne : couverts, décors ⚙ et Charges prêts. »"
+      ]
+    }
+  ]
+}

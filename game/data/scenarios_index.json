@@ -3,6 +3,7 @@
   "scenarios": [
     "couvre_feu_galaxian",
     "ronde_du_canal",
-    "greve_citroen_aulnay"
+    "greve_citroen_aulnay",
+    "arene_tactique_quai"
   ]
 }

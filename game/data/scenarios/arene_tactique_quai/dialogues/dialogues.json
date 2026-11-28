@@ -1,0 +1,48 @@
+{
+  "dialogues": {
+    "arene_briefing": {
+      "speaker_id": "karim",
+      "speaker_name": "Banc d'Essai Combat — Tous Artefacts",
+      "text": "Tu es sur la grille isométrique d'entraînement (sans fond dessiné).\n\n• 4 PJ prêts : Leader, Karim (proche du seuil de Crise 44/40 !), Nadia & Manu.\n• Arsenal ★ dans le coffre [F] : Perfecto, Parka, Parka brassard, Émetteur 98.4 FM, Pétards Mammouth.\n• Sur le plateau : 3 couverts 🛡 (dont Palettes lourdes protégeant le Vigile en (5,2)), 3 décors activables ⚙, Charge PNJ 10 s et Garde adverse ⚠.",
+      "choices": [
+        {
+          "label": "Lancer immédiatement la confrontation tactique !",
+          "tag": "Combat immédiat",
+          "effects": {
+            "start_encounter": "encounter_arene_tactique"
+          },
+          "next": ""
+        },
+        {
+          "label": "Équiper d'abord les objets ★ dans le Carnet [F]",
+          "tag": "Préparation (recliquer le point rouge ensuite)",
+          "effects": {},
+          "next": ""
+        }
+      ]
+    },
+    "arene_epilogue": {
+      "speaker_id": "nadia",
+      "speaker_name": "Nadia — Fin de la passe tactique",
+      "text": "Simulation terminée ! Veux-tu relancer immédiatement le combat pour tester d'autres combinaisons, ou boucler cette session d'essai ?",
+      "choices": [
+        {
+          "label": "Relancer immédiatement l'Arène Tactique !",
+          "tag": "Rejouer le combat",
+          "effects": {
+            "start_encounter": "encounter_arene_tactique"
+          },
+          "next": ""
+        },
+        {
+          "label": "Clore la session de banc d'essai",
+          "tag": "Fin",
+          "effects": {
+            "finish_slice": true
+          },
+          "next": ""
+        }
+      ]
+    }
+  }
+}

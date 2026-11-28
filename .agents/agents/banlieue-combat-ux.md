@@ -60,6 +60,6 @@ Avant de proposer une maquette ou de toucher au code, lis toujours selon ton bes
 ## 5. Validation Obligatoire Après Chaque Changement
 
 Exécute systématiquement et confirme `0 errors` :
-1. `python "e:\JDR\BANLIEUE\.agents\skills\banlieue-asset-pipeline\scripts\process_banlieue_assets.py" --mode validate --game-root "e:\JDR\BANLIEUE\game"`
-2. `& "g:\Programmes\Godot\Godot_v4.7.2-stable_win64_console.exe" --headless --path "e:\JDR\BANLIEUE\game" --script "C:\Users\jmjou\.gemini\antigravity\brain\23b0f781-d36a-455c-bc8a-bdd20bfd22a8\scratch\smoke_test_menus.gd"` *(complété par des assertions sur ciblage/séquençage/prévisualisation de `TensionTimeline`)*
-3. `& "g:\Programmes\Godot\Godot_v4.7.2-stable_win64_console.exe" --headless --path "e:\JDR\BANLIEUE\game" --quit-after 30`
+1. `python ".agents/skills/banlieue-asset-pipeline/scripts/process_banlieue_assets.py" --mode validate --game-root "game"`
+2. `godot --headless --path "game" --script ".agents/tests/smoke_test_menus.gd"` *(complété par des assertions sur ciblage/séquençage/prévisualisation de `TensionTimeline`)*
+3. `godot --headless --path "game" --quit-after 30`

@@ -6,6 +6,7 @@ signal start_game_requested(profile: Dictionary)
 signal cancelled
 signal scenario_preview_changed(scenario_id: String)
 
+var _main_panel: PanelContainer = null
 var _lbl_sub: Label = null
 var _scenarios_hbox: HBoxContainer = null
 var _lbl_scenario_synopsis: Label = null
@@ -58,18 +59,19 @@ func _build_ui() -> void:
 	shade.color = Color(0.03, 0.03, 0.05, 0.86)
 	add_child(shade)
 
-	var center: CenterContainer = CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(center)
-
-	var main_panel: PanelContainer = PanelContainer.new()
-	main_panel.custom_minimum_size = Vector2(1180, 684)
-	main_panel.add_theme_stylebox_override("panel", _make_style(Color(0.08, 0.08, 0.10, 0.97), Color(0.85, 0.17, 0.17), 3, 16))
-	center.add_child(main_panel)
+	_main_panel = PanelContainer.new()
+	_main_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_main_panel.offset_left = 28.0
+	_main_panel.offset_top = 14.0
+	_main_panel.offset_right = -28.0
+	_main_panel.offset_bottom = -14.0
+	_main_panel.clip_contents = true
+	_main_panel.add_theme_stylebox_override("panel", _make_style(Color(0.08, 0.08, 0.10, 0.97), Color(0.85, 0.17, 0.17), 3, 12))
+	add_child(_main_panel)
 
 	var root_vb: VBoxContainer = VBoxContainer.new()
-	root_vb.add_theme_constant_override("separation", 8)
-	main_panel.add_child(root_vb)
+	root_vb.add_theme_constant_override("separation", 6)
+	_main_panel.add_child(root_vb)
 
 	# En-tête + Sélecteur de Scénario + Mode Bande Neuve / Import Cassette
 	var head_row: HBoxContainer = HBoxContainer.new()
@@ -83,26 +85,28 @@ func _build_ui() -> void:
 
 	var lbl_title: Label = Label.new()
 	lbl_title.text = "NOUVELLE PARTIE — SCÉNARIO & CHEF DE BANDE"
-	lbl_title.add_theme_font_size_override("font_size", 20)
+	lbl_title.add_theme_font_size_override("font_size", 18)
 	lbl_title.add_theme_color_override("font_color", Color(0.95, 0.55, 0.16))
 	head_vb.add_child(lbl_title)
 
 	_lbl_sub = Label.new()
 	_lbl_sub.text = ""
+	_lbl_sub.clip_text = true
+	_lbl_sub.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_lbl_sub.add_theme_font_size_override("font_size", 11)
 	_lbl_sub.add_theme_color_override("font_color", Color(0.78, 0.81, 0.86))
 	head_vb.add_child(_lbl_sub)
 
 	var scen_bar: PanelContainer = PanelContainer.new()
-	scen_bar.add_theme_stylebox_override("panel", _make_style(Color(0.11, 0.11, 0.14), Color(0.32, 0.34, 0.40), 1, 8))
+	scen_bar.add_theme_stylebox_override("panel", _make_style(Color(0.11, 0.11, 0.14), Color(0.32, 0.34, 0.40), 1, 6))
 	root_vb.add_child(scen_bar)
 
 	var scen_vb: VBoxContainer = VBoxContainer.new()
-	scen_vb.add_theme_constant_override("separation", 5)
+	scen_vb.add_theme_constant_override("separation", 4)
 	scen_bar.add_child(scen_vb)
 
 	var top_scen_row: HBoxContainer = HBoxContainer.new()
-	top_scen_row.add_theme_constant_override("separation", 10)
+	top_scen_row.add_theme_constant_override("separation", 8)
 	scen_vb.add_child(top_scen_row)
 
 	var l_sc_tag: Label = Label.new()
@@ -111,14 +115,21 @@ func _build_ui() -> void:
 	l_sc_tag.add_theme_color_override("font_color", Color(0.95, 0.55, 0.16))
 	top_scen_row.add_child(l_sc_tag)
 
+	var scen_scroll: ScrollContainer = ScrollContainer.new()
+	scen_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scen_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	scen_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scen_scroll.custom_minimum_size = Vector2(0, 32)
+	top_scen_row.add_child(scen_scroll)
+
 	_scenarios_hbox = HBoxContainer.new()
 	_scenarios_hbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_scenarios_hbox.add_theme_constant_override("separation", 6)
-	top_scen_row.add_child(_scenarios_hbox)
+	scen_scroll.add_child(_scenarios_hbox)
 
 	_import_hbox = HBoxContainer.new()
 	_import_hbox.add_theme_constant_override("separation", 6)
-	top_scen_row.add_child(_import_hbox)
+	scen_vb.add_child(_import_hbox)
 
 	_lbl_scenario_synopsis = Label.new()
 	_lbl_scenario_synopsis.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -129,13 +140,13 @@ func _build_ui() -> void:
 	# Corps en 2 colonnes
 	var cols: HBoxContainer = HBoxContainer.new()
 	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	cols.add_theme_constant_override("separation", 16)
+	cols.add_theme_constant_override("separation", 14)
 	root_vb.add_child(cols)
 
 	# === COLONNE GAUCHE : Identité & Galerie de portraits libres ===
 	var left_col: VBoxContainer = VBoxContainer.new()
-	left_col.custom_minimum_size = Vector2(440, 0)
-	left_col.add_theme_constant_override("separation", 6)
+	left_col.custom_minimum_size = Vector2(448, 0)
+	left_col.add_theme_constant_override("separation", 5)
 	cols.add_child(left_col)
 
 	var lbl_id: Label = Label.new()
@@ -167,30 +178,38 @@ func _build_ui() -> void:
 	lbl_port.add_theme_color_override("font_color", Color(0.95, 0.55, 0.16))
 	left_col.add_child(lbl_port)
 
+	var port_scroll: ScrollContainer = ScrollContainer.new()
+	port_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	port_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	port_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	port_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	port_scroll.custom_minimum_size = Vector2(0, 180)
+	left_col.add_child(port_scroll)
+
 	_port_grid = GridContainer.new()
-	_port_grid.columns = 3
-	_port_grid.add_theme_constant_override("h_separation", 8)
+	_port_grid.columns = 4
+	_port_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_port_grid.add_theme_constant_override("h_separation", 6)
 	_port_grid.add_theme_constant_override("v_separation", 6)
-	left_col.add_child(_port_grid)
+	port_scroll.add_child(_port_grid)
 
 	# Aperçu portrait + pion assorti
 	var prev_card: PanelContainer = PanelContainer.new()
-	prev_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	prev_card.add_theme_stylebox_override("panel", _make_style(Color(0.10, 0.10, 0.13), Color(0.30, 0.32, 0.38), 1, 8))
+	prev_card.add_theme_stylebox_override("panel", _make_style(Color(0.10, 0.10, 0.13), Color(0.30, 0.32, 0.38), 1, 6))
 	left_col.add_child(prev_card)
 
 	var prev_hb: HBoxContainer = HBoxContainer.new()
-	prev_hb.add_theme_constant_override("separation", 12)
+	prev_hb.add_theme_constant_override("separation", 10)
 	prev_card.add_child(prev_hb)
 
 	_preview_portrait = TextureRect.new()
-	_preview_portrait.custom_minimum_size = Vector2(112, 112)
+	_preview_portrait.custom_minimum_size = Vector2(88, 88)
 	_preview_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_preview_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	prev_hb.add_child(_preview_portrait)
 
 	_preview_pawn = TextureRect.new()
-	_preview_pawn.custom_minimum_size = Vector2(72, 116)
+	_preview_pawn.custom_minimum_size = Vector2(56, 94)
 	_preview_pawn.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_preview_pawn.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	prev_hb.add_child(_preview_pawn)
@@ -217,7 +236,7 @@ func _build_ui() -> void:
 	# === COLONNE DROITE : Archétypes & Histoire personnelle ===
 	var right_col: VBoxContainer = VBoxContainer.new()
 	right_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right_col.add_theme_constant_override("separation", 8)
+	right_col.add_theme_constant_override("separation", 6)
 	cols.add_child(right_col)
 
 	var lbl_arch_head: Label = Label.new()
@@ -235,12 +254,20 @@ func _build_ui() -> void:
 	# Fiche de l'archétype sélectionné
 	var arch_card: PanelContainer = PanelContainer.new()
 	arch_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	arch_card.add_theme_stylebox_override("panel", _make_style(Color(0.11, 0.11, 0.14), Color(0.95, 0.55, 0.16), 2, 12))
+	arch_card.add_theme_stylebox_override("panel", _make_style(Color(0.11, 0.11, 0.14), Color(0.95, 0.55, 0.16), 2, 10))
 	right_col.add_child(arch_card)
 
+	var arch_scroll: ScrollContainer = ScrollContainer.new()
+	arch_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	arch_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	arch_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	arch_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	arch_card.add_child(arch_scroll)
+
 	var a_vb: VBoxContainer = VBoxContainer.new()
-	a_vb.add_theme_constant_override("separation", 6)
-	arch_card.add_child(a_vb)
+	a_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	a_vb.add_theme_constant_override("separation", 5)
+	arch_scroll.add_child(a_vb)
 
 	_lbl_arch_title = Label.new()
 	_lbl_arch_title.add_theme_font_size_override("font_size", 18)
@@ -256,7 +283,6 @@ func _build_ui() -> void:
 
 	_lbl_arch_story = Label.new()
 	_lbl_arch_story.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_lbl_arch_story.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_lbl_arch_story.add_theme_font_size_override("font_size", 13)
 	_lbl_arch_story.add_theme_color_override("font_color", Color(0.94, 0.92, 0.86))
 	a_vb.add_child(_lbl_arch_story)
@@ -301,7 +327,7 @@ func _build_ui() -> void:
 
 	var btn_back: Button = Button.new()
 	btn_back.text = "◄ Retour Menu"
-	btn_back.custom_minimum_size = Vector2(150, 38)
+	btn_back.custom_minimum_size = Vector2(144, 34)
 	btn_back.pressed.connect(func() -> void:
 		AudioRadio.play_cassette_click()
 		close_panel()
@@ -312,13 +338,15 @@ func _build_ui() -> void:
 	_lbl_summary = Label.new()
 	_lbl_summary.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_lbl_summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_lbl_summary.add_theme_font_size_override("font_size", 14)
+	_lbl_summary.clip_text = true
+	_lbl_summary.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_lbl_summary.add_theme_font_size_override("font_size", 13)
 	_lbl_summary.add_theme_color_override("font_color", Color(0.96, 0.94, 0.88))
 	footer.add_child(_lbl_summary)
 
 	var btn_launch: Button = Button.new()
 	btn_launch.text = "Lancer la partie ►"
-	btn_launch.custom_minimum_size = Vector2(200, 38)
+	btn_launch.custom_minimum_size = Vector2(190, 34)
 	btn_launch.add_theme_color_override("font_color", Color(0.98, 0.84, 0.28))
 	btn_launch.pressed.connect(_on_launch_pressed)
 	footer.add_child(btn_launch)
@@ -375,11 +403,11 @@ func _rebuild_scenario_buttons() -> void:
 		var btn: Button = Button.new()
 		var era: String = str(sc_def.get("era", ""))
 		btn.text = "%s%s" % [str(sc_def.get("title", sid)), (" · " + era) if era != "" else ""]
-		btn.custom_minimum_size = Vector2(0, 30)
-		btn.add_theme_font_size_override("font_size", 12)
+		btn.custom_minimum_size = Vector2(0, 26)
+		btn.add_theme_font_size_override("font_size", 11)
 		if is_sel:
 			btn.add_theme_color_override("font_color", Color(1.0, 0.86, 0.34))
-			btn.add_theme_stylebox_override("normal", _make_style(Color(0.28, 0.14, 0.08), Color(0.98, 0.64, 0.22), 2, 6))
+			btn.add_theme_stylebox_override("normal", _make_style(Color(0.28, 0.14, 0.08), Color(0.98, 0.64, 0.22), 2, 5))
 		var sid_cap: String = sid
 		btn.pressed.connect(func() -> void:
 			AudioRadio.play_cassette_click()
@@ -401,7 +429,7 @@ func _rebuild_import_buttons() -> void:
 
 	var btn_fresh: Button = Button.new()
 	btn_fresh.text = "Bande neuve"
-	btn_fresh.custom_minimum_size = Vector2(0, 28)
+	btn_fresh.custom_minimum_size = Vector2(0, 24)
 	btn_fresh.add_theme_font_size_override("font_size", 11)
 	if _selected_import_slot == 0:
 		btn_fresh.add_theme_color_override("font_color", Color(0.98, 0.86, 0.34))
@@ -417,7 +445,7 @@ func _rebuild_import_buttons() -> void:
 		var b_imp: Button = Button.new()
 		var badge_done: String = " ★" if bool(meta.get("scenario_completed", false)) else ""
 		b_imp.text = "Import %s%s" % [SaveManager.get_slot_label(slot_i), badge_done]
-		b_imp.custom_minimum_size = Vector2(0, 28)
+		b_imp.custom_minimum_size = Vector2(0, 24)
 		b_imp.add_theme_font_size_override("font_size", 11)
 		b_imp.disabled = not exists
 		if exists:
@@ -475,7 +503,7 @@ func _rebuild_portrait_cards() -> void:
 		var plabel: String = str(pv.get("label", pid))
 
 		var card: PanelContainer = PanelContainer.new()
-		card.custom_minimum_size = Vector2(138, 104)
+		card.custom_minimum_size = Vector2(102, 86)
 		card.add_theme_stylebox_override("panel", _make_style(Color(0.11, 0.11, 0.14), Color(0.30, 0.32, 0.38), 2, 4))
 		_port_grid.add_child(card)
 		_portrait_cards[pid] = card
@@ -498,7 +526,7 @@ func _rebuild_portrait_cards() -> void:
 		if p_tex != null:
 			var tr: TextureRect = TextureRect.new()
 			tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			tr.custom_minimum_size = Vector2(114, 74)
+			tr.custom_minimum_size = Vector2(84, 58)
 			tr.size_flags_vertical = Control.SIZE_EXPAND_FILL
 			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -507,7 +535,7 @@ func _rebuild_portrait_cards() -> void:
 		else:
 			var ph_lbl: Label = Label.new()
 			ph_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			ph_lbl.custom_minimum_size = Vector2(114, 74)
+			ph_lbl.custom_minimum_size = Vector2(84, 58)
 			ph_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
 			ph_lbl.text = "[Portrait]"
 			ph_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -519,7 +547,9 @@ func _rebuild_portrait_cards() -> void:
 		plbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		plbl.text = plabel
 		plbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		plbl.add_theme_font_size_override("font_size", 11)
+		plbl.clip_text = true
+		plbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		plbl.add_theme_font_size_override("font_size", 10)
 		plbl.add_theme_color_override("font_color", Color(0.88, 0.87, 0.82))
 		cvb.add_child(plbl)
 
@@ -532,7 +562,7 @@ func _rebuild_archetype_buttons() -> void:
 		var aid: String = str(av.get("id", ""))
 		var b_arch: Button = Button.new()
 		b_arch.text = str(av.get("title", aid))
-		b_arch.custom_minimum_size = Vector2(0, 36)
+		b_arch.custom_minimum_size = Vector2(0, 30)
 		b_arch.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var aid_cap: String = aid
 		b_arch.pressed.connect(func() -> void: _select_archetype(aid_cap))

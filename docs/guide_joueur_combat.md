@@ -20,7 +20,7 @@ Chaque combat oppose deux camps sur un souterrain de RER, un quai du canal ou un
 +-----------------------------------------------------------------------------+
 | [HAUT] FRISE CHRONOLOGIQUE — Tour · Horloge · Échappée · Cartes verticales  |
 +-----------------------------------------------------------------------------+
-|   [Alerte rouge 10,0 s si un adversaire lance une Charge sur ta bande !]    |
+|   [Alerte rouge (5 s+ selon l'Énergie) si un adversaire lance une Charge !]    |
 |                                                                             |
 |             [CENTRE] QUADRILLAGE ISOMÉTRIQUE 8×8                            |
 |   • Tes PJ (bas-gauche) face aux adversaires (haut-droite)                  |
@@ -87,18 +87,21 @@ Tu cliques sur **[5] Tchatche 🎯** : la fiche passe en mode **ciblage pion**, 
 
 ---
 
-### Scène 3 — Le pas-à-pas `[Espace]` et l'Alerte Charge `10 secondes` (`⚡`)
+### Scène 3 — Le pas-à-pas `[Espace]` et l'Alerte Charge dynamique (`⚡`)
 
 Dans les **Minutes du combat** (bas-centre), le gros bouton affiche **`[Espace] Action : Skin du Bourg ▶`**.
 
 > **Pourquoi `[Espace]` ?** Le jeu ne résout jamais 4 événements d'un coup en te perdant : **un appui sur `Espace` exécute un seul « beat »** (une action ennemie, une crise ou 1 cran d'horloge), pour que tu voies toujours ce qui arrive.
 
 Tu appuies sur `Espace`. Le **Skin du Bourg** initie une **Charge** contre toi !
-* Aussitôt, l'action s'arrête net : une **flèche rouge** apparaît entre le Skin et ta case d'atterrissage, la grille pulse en rouge et un **bandeau d'alerte chronométré à `10,0 s`** s'ouvre en haut de la scène !
-* Tu as **10 secondes** pour réagir avant qu'il ne te percute (`-8 Moral`) :
-  * Sur le bandeau (ou en cliquant directement sur le pion rouge du Skin), tu vois tes alliés qui ont leur **Réaction prête** (*Karim `72%`*, *Nadia `58%`*).
-  * **Tu cliques sur Karim** (ou sur le pion du Skin) : Karim lâche une vanne ou un pas de traverse !
-  * **Résultat symétrique d'une Charge interceptée** : l'interception réussit (`🎲`) → le Skin du Bourg s'arrête net sur place, inflige **`0` dégât**, reçoit le statut **💫 ASSOMMÉ** et **perd `2 rangs`** (il recule loin à droite sur la Frise) !
+* Aussitôt, l'action s'arrête net : une **flèche rouge** apparaît entre le Skin et ta case d'atterrissage, la grille pulse en rouge et un **bandeau d'alerte chronométré** s'ouvre en haut de la scène !
+* **Combien de temps as-tu pour réagir ?** La durée du bandeau dépend du différentiel d'**Énergie** entre ton personnage visé (**défenseur**) et l'adversaire qui charge (**attaquant**), avec un minimum de **5 secondes** :
+  * **Formule** : `max(5, 5 + Énergie défenseur + (Énergie défenseur - Énergie attaquant))` secondes.
+  * *Exemple 1 (adversaire plus vif)* : si tu as **`4` d'Énergie** face à un attaquant à **`6` d'Énergie**, le chrono ne t'accorde que `5 + 4 + (4 - 6)` = **`7 secondes`**.
+  * *Exemple 2 (avantage de vivacité)* : avec tes **`4` d'Énergie** face au Skin à **`3` d'Énergie**, tu disposes de `5 + 4 + (4 - 3)` = **`10 secondes`** avant qu'il ne te percute (`-8 Moral`) !
+* Sur le bandeau (ou en cliquant directement sur le pion rouge du Skin), tu vois tes alliés qui ont leur **Réaction prête** (*Karim `72%`*, *Nadia `58%`*).
+* **Tu cliques sur Karim** (ou sur le pion du Skin) : Karim lâche une vanne ou un pas de traverse !
+* **Résultat symétrique d'une Charge interceptée** : l'interception réussit (`🎲`) → le Skin du Bourg s'arrête net sur place, inflige **`0` dégât**, reçoit le statut **💫 ASSOMMÉ** et **perd `2 rangs`** (il recule loin à droite sur la Frise) !
 
 *(À l'inverse, si aucun PJ n'intercepte à temps ou si le chrono arrive à `0,0 s`, la charge aboutit et le Skin bondit au contact pour frapper.)*
 
@@ -186,5 +189,5 @@ Que se passe-t-il si un adversaire finit par encaisser un coup sur le Moral d'un
 1. **Regarde toujours la Fiche Survolée à droite avant de valider** : repère la distance exacte, les failles `⚠` et si l'ennemi a sa garde prête.
 2. **Ne charge jamais une garde `⚠` tête baissée** : coupe d'abord sa garde avec un **Tir** en Coup d'éclat, un objet du décor (`⚙`) ou une action d'équipement **`★`**.
 3. **Utilise tes `PM` pour finir sur un couvert `🛡`** : `-2` dégâts moraux par coup reçu fait souvent la différence entre tenir et partir en Crise.
-4. **Garde toujours au moins un pote avec sa Réaction prête (`⚡`)** pour pouvoir cliquer le bandeau rouge dans les **10 secondes** quand un gros bras charge.
+4. **Garde toujours au moins un pote avec sa Réaction prête (`⚡`)** et soigne ton **Énergie** pour disposer de plus de secondes sur le bandeau rouge quand un adversaire rapide lance une Charge.
 5. **N'oublie pas l'Échappée** : faire plier les ennemis rapporte un peu plus d'XP, mais décrocher proprement au bon moment garde toute la bande intacte pour la suite de la nuit.

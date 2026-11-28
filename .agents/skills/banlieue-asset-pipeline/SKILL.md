@@ -63,4 +63,4 @@ description: >-
   1. Inspecter chaque PNG final avec `read_file` (vérifier absence de halo, bottes/chaussures intactes, zéro speckle flottant).
   2. Câbler les pièces dans `game/data/characters.json` (`"appearance"` + `"default_equipment"`), `game/data/equipment.json` (`"slot": "look_top" | "look_bottom"` + `"sprite"`), `game/data/timeline_encounters.json` (`"appearance"` des ennemis) ou `"backdrop"` / `"hotspots"` / `"lights"` dans les JSON de `game/data/maps/interiors/`. Conserver `"portrait"` intact (`1024×1024`).
   3. Lancer :
-     `python ".agents/skills/banlieue-asset-pipeline/scripts/process_banlieue_assets.py" --mode validate --game-root "e:\JDR\BANLIEUE\game"`
+     `python ".agents/skills/banlieue-asset-pipeline/scripts/process_banlieue_assets.py" --mode validate --game-root "game"`

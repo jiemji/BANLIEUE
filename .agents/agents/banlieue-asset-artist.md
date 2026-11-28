@@ -42,4 +42,4 @@ Avant toute production, lis :
    Mets à jour `game/data/characters.json` (`"portrait"`, `"appearance"`), `game/data/equipment.json` (`"look_top"` / `"look_bottom"` avec `"sprite"`), `game/data/timeline_encounters.json` (`"appearance"` ennemis) ou les JSON de `game/data/maps/interiors/`. Ne casse jamais les chemins `res://`.
 
 5. **Validation finale** :
-   Exécute `python ".agents/skills/banlieue-asset-pipeline/scripts/process_banlieue_assets.py" --mode validate --game-root "e:\JDR\BANLIEUE\game"` et confirme `0 errors`.
+   Exécute `python ".agents/skills/banlieue-asset-pipeline/scripts/process_banlieue_assets.py" --mode validate --game-root "game"` et confirme `0 errors`.
