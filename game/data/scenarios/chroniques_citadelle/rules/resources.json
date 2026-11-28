@@ -1,0 +1,28 @@
+{
+  "resources": [
+    {
+      "id": "or",
+      "label": "Pièces d'Or",
+      "suffix": "Po",
+      "default": 40,
+      "min": 0,
+      "show_in_hud": true
+    },
+    {
+      "id": "honneur",
+      "label": "Honneur",
+      "suffix": "",
+      "default": 2,
+      "min": 0,
+      "show_in_hud": true
+    },
+    {
+      "id": "menace",
+      "label": "Menace",
+      "suffix": "",
+      "default": 1,
+      "min": 0,
+      "show_in_hud": true
+    }
+  ]
+}

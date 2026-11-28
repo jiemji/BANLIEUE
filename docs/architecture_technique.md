@@ -1,8 +1,8 @@
 # *Banlieue* — Architecture Technique Modulaire
 
-> **Version courante : 0.10.0** — Mise à jour : 2026-11-26
+> **Version courante : 0.11.0** — Mise à jour : 2026-11-28
 
-*Spécification technique de référence : Cœur générique 100 % découplé, Packs de Scénarios isolés (Option 1B), Moteur d'effets déclaratifs JSON + Hooks scriptés (Option 2A), Continuité Hybride par Import de Cassette (Option 3A) et Plateau Tactique `8×8` à Couverts & Interactifs.*
+*Spécification technique de référence : Moteur JDR tactique universel (thème, lexique, ressources, slots et ruleset pilotés par JSON), Packs de Scénarios isolés (Option 1B), Moteur d'effets déclaratifs + Hooks scriptés (Option 2A), Continuité Hybride (Option 3A) et Plateau Tactique `8×8` à Couverts & Interactifs.*
 
 ---
 
@@ -10,18 +10,20 @@
 
 * **Moteur & Langage** : **Godot Engine 4** (`config_version=5`, renderer `GL Compatibility` 4.4–4.7) + **GDScript 2.0** typé strict.
 * **Zéro identifiant métier en dur dans `game/scripts/`** : Le cœur du jeu ne connaît aucun nom de scénario, de commune, d'intérieur, de personnage, d'objet, d'action ni de spécialité spécifique. Le validateur (`process_banlieue_assets.py --mode validate`) vérifie automatiquement l'absence d'identifiants scénaristiques en dur dans tous les scripts `.gd` du moteur.
+* **Paramétrage Multi-Univers (`theme.json`, `strings.json`, `rules/{resources,slots,ruleset}.json`)** :
+  * Chaque pack peut redéfinir sa palette UI (`theme.json["colors"]`), ses fonctionnalités actives (`show_radio_widget`, `show_aura_in_hud`, `cold_wave_ambience`), tout son lexique diégétique (`strings.json` : titres, emplacements de sauvegarde, en-têtes), ses **ressources** (`rules/resources.json`), ses **emplacements d'équipement** (`rules/slots.json`) et son **ruleset** (`rules/ruleset.json` : caractéristiques libres, jauge vitale, règles `movement`/`intercept` et `charge_window` en mode `"fixed"` ou `"energy_diff"`).
 * **Option 1B — Packs de Scénarios 100 % isolés (`game/data/scenarios/<scenario_id>/`)** :
-  * Chaque scénario possède son propre dossier autonome contenant son manifeste `scenario.json`, ses règles (`rules/`), ses personnages et profils (`characters/`), ses équipements (`equipment/`), ses dialogues (`dialogues/`), ses rencontres tactiques (`encounters/`), sa bande FM (`radio_fm.json`), son atlas cartographique N1–N3 (`world/`) et ses intérieurs N4 (`maps/interiors/`), ainsi qu'éventuellement ses propres assets ou scripts locaux.
+  * Chaque scénario possède son propre dossier autonome contenant son manifeste `scenario.json`, ses éventuels `theme.json` & `strings.json`, ses règles (`rules/`), ses personnages et profils (`characters/`), ses équipements (`equipment/`), ses dialogues (`dialogues/`), ses rencontres tactiques (`encounters/`), sa bande sonore/FM optionnelle (`radio_fm.json`), son atlas cartographique N1–N3 (`world/`) et ses intérieurs N4 (`maps/interiors/`), ainsi qu'éventuellement ses propres assets ou scripts locaux.
   * `DataLoader.discover_scenarios()` détecte automatiquement tout dossier contenant un `scenario.json` (ordonné optionnellement via `data/scenarios_index.json`), en ignorant les dossiers gabarits préfixés par `_` ou `.` (tel `_template_scenario/`).
 * **Option 2A — Combat Tactique `8×8`, Briques JSON + Hooks `custom_script`** :
-  * `TensionTimeline` gère les déplacements (`PM 2–3`), portées (`1c / 2–4c / 2–6c`), Charges symétriques avec fenêtre temps réel `10 s`, **couverts/obstacles (`cover_tiles[]`)**, **éléments interactifs du décor (`combat_interactables[]`)** et exécute/prévisualise les briques d'effets déclaratives (`damage_resolve`, `push_ticks`, `cut_counter`, `set_counter_ready`, `modify_escalation_clock`, `advance_escape`, `add_shield`, `modify_moral`, `delay_crises`, `cancel_crisis`, `advance_turn_counter`, `modify_notoriete`, `set_flag`).
+  * `TensionTimeline` gère les déplacements (`PM` configurés par `ruleset.movement`), portées (`1c / 2–4c / 2–6c`), Charges symétriques avec fenêtre temps réel paramétrable (`fixed` ou `energy_diff`), **couverts/obstacles (`cover_tiles[]`)**, **éléments interactifs du décor (`combat_interactables[]`)** et exécute/prévisualise les briques d'effets déclaratives (`damage_resolve`, `push_ticks`, `cut_counter`, `set_counter_ready`, `modify_escalation_clock`, `advance_escape`, `add_shield`, `modify_moral`, `delay_crises`, `cancel_crisis`, `advance_turn_counter`, `modify_notoriete`, `set_flag`).
   * Tout bloc (rencontre, action, spécialité, crise, ennemi) peut déclarer `"custom_script": "scripts/mon_hook.gd"` (chemin relatif au pack ou `res://`) pour brancher un comportement boss/atypique sans modifier le cœur.
-* **Option 3A — Continuité Hybride (Bande neuve OU Import de Cassette A/B/C)** :
-  * L'écran `NewGamePanel` permet de choisir le **Scénario** à lancer ainsi que le **Mode de départ** : **Bande neuve** (archétype et casting définis par le pack) ou **Import d'une Cassette sauvegardée** (`SaveManager.read_slot_full`), qui transfère l'identité, l'XP, les compétences, les traits et l'équipement compatibles du Leader, les Francs/Faveurs/Notoriété acquis, le coffre compatible et les compagnons déjà recrutés présents dans le nouveau scénario.
-* **Rendu DA & Son 1980–1984** :
-  * **Atlas Spatial Multi-Zoom N1–N4** : Plans papier IGN/RATP 1982 aux niveaux N1–N3 (`WorldMapView`) + scènes intérieures isométriques `2:1` hybrides `backdrop` / `modular` au niveau N4 (`IsoDistrictView` + `IsoPropNode` piloté par `rules/props_catalog.json`, `occluders[]`, `ambient_fx[]` et `diegetic_signs[]`).
-  * **Pions modulaires 3 parties (`256×526` RGBA)** : Assemblage temps réel en 4 passes (`heads` + `tops` + `bottoms`) mis en cache par `DataLoader.assemble_modular_pawn()` pour tous les PJ et PNJ, couplé au shader de contour `2 px` et à l'ombre portée `4h` (`PawnActor`), tandis que les portraits BD `1024×1024` restent utilisés dans le HUD, la Frise, les dialogues et les fiches.
-  * **Audio procédural** : `AudioRadio` (`AudioStreamGenerator`) pilote les SFX cassette/interruption/alerte Charge 10 s, le grondement du Sas, la basse Cold Wave nocturne et le souffle FM déclaratif (`white_noise_ambience` dans `radio_fm.json`).
+* **Option 3A — Continuité Hybride (Bande neuve OU Import de Sauvegarde A/B/C)** :
+  * L'écran `NewGamePanel` permet de choisir le **Scénario** à lancer ainsi que le **Mode de départ** : **Bande neuve** (archétype et casting définis par le pack) ou **Import d'une sauvegarde** (`SaveManager.read_slot_full`), qui transfère l'identité, l'XP, les compétences, les traits, les ressources et l'équipement compatibles du Leader ainsi que les compagnons déjà recrutés présents dans le nouveau scénario.
+* **Rendu DA & Son** :
+  * **Atlas Spatial Multi-Zoom N1–N4** : Plans 2D aux niveaux N1–N3 (`WorldMapView`) + scènes intérieures isométriques `2:1` hybrides `backdrop` / `modular` au niveau N4 (`IsoDistrictView` + `IsoPropNode` piloté par `rules/props_catalog.json`, `occluders[]`, `ambient_fx[]` et `diegetic_signs[]`).
+  * **Pions modulaires 3 parties (`256×526` RGBA) ou Mono-Sprite (`"sprite"`)** : Composition temps réel en 4 passes (`heads` + `tops` + `bottoms`) ou chargement direct d'un sprite complet unique (`"sprite"`), couplé au shader de contour `2 px` et à l'ombre portée `4h` (`PawnActor`).
+  * **Audio procédural** : `AudioRadio` (`AudioStreamGenerator`) pilote les SFX tactiques/clics et conditionne le lit FM / Cold Wave sur `theme.features` (`cold_wave_ambience` / `show_radio_widget`).
 
 ---
 
@@ -29,10 +31,14 @@
 
 ```text
 BANLIEUE/
-├── .agents/                             # Agents dédiés & pipeline assets/validation Python
-│   ├── agents/                          # banlieue-asset-artist.md & banlieue-combat-ux.md
-│   └── skills/banlieue-asset-pipeline/  # SKILL.md + scripts/process_banlieue_assets.py (détourage, découpe 3 parties & validate multi-packs)
-├── docs/                                # Bible créative, UX combat, fiches PJ et architecture technique
+├── .agents/                             # Configuration multi-agents complète, skills, workflows & tests
+│   ├── README.md                        # Guide d'utilisation du studio & tests
+│   ├── rules/AGENTS.md                  # Collège des Agents & politique FinOps
+│   ├── agents/                          # 5 agents Studio + banlieue-asset-artist + banlieue-combat-ux
+│   ├── skills/                          # studio-creation-jeu & banlieue-asset-pipeline (scripts/process_banlieue_assets.py)
+│   ├── workflows/                       # analyse-code.md & doc-session.md
+│   └── tests/smoke_test_menus.gd        # Suite de tests headless Godot 4
+├── docs/                                # Bible créative, guide combat, UX, modding et architecture
 ├── Références/                          # Sources documentaires (hors indexation Godot)
 └── game/                                # Racine du projet Godot 4
     ├── project.godot                    # Configuration GL Compatibility & Autoloads
@@ -40,18 +46,21 @@ BANLIEUE/
     ├── data/
     │   ├── scenarios_index.json         # Ordre d'affichage optionnel & scénario par défaut
     │   └── scenarios/                   # Packs de scénarios 100 % isolés (Option 1B)
-    │       ├── couvre_feu_galaxian/     # Scénario principal : « Couvre-Feu au Galaxian » (11 intérieurs Cradon+Aulnay, 11 persos, 52 équipements)
+    │       ├── couvre_feu_galaxian/     # Scénario principal : « Couvre-Feu au Galaxian » (11 intérieurs, 11 persos, 52 équipements)
     │       │   ├── scenario.json        # Manifeste : départ, phases/sas, modificateurs de trajet, fins multiples
-    │       │   ├── rules/               # skills.json, combat_actions.json, specialties.json, props_catalog.json
-    │       │   ├── characters/          # characters.json (avec blocs crisis) & player_profiles.json (8 profils)
-    │       │   ├── equipment/           # equipment.json (4 slots + actions ★ dont inline combat_action)
-    │       │   ├── dialogues/           # dialogues.json (arbre narratif, conditions & Jets de rue 2d6)
-    │       │   ├── encounters/          # timeline_encounters.json (cover_tiles, combat_interactables, horloge, échappée, outcomes)
-    │       │   ├── radio_fm.json        # Stations FM du scénario (dont white_noise_ambience)
-    │       │   ├── world/               # idf.json, departments/*.json, cities/*.json
+    │       │   ├── theme.json / strings.json  # (Optionnel) Palette UI, features et lexique diégétique
+    │       │   ├── rules/               # skills, combat_actions, specialties, props_catalog, resources, slots, ruleset
+    │       │   ├── characters/          # characters.json (blocs crisis) & player_profiles.json
+    │       │   ├── equipment/           # equipment.json (slots paramétrables + actions ★ inline)
+    │       │   ├── dialogues/           # dialogues.json (arbre narratif, conditions & Jets 2d6)
+    │       │   ├── encounters/          # timeline_encounters.json (cover_tiles, combat_interactables, horloge, outcomes)
+    │       │   ├── radio_fm.json        # (Optionnel si show_radio_widget=false) Stations FM du scénario
+    │       │   ├── world/               # Cartes N1–N3
     │       │   └── maps/interiors/      # 1 fichier JSON par décor intérieur N4
-    │       ├── ronde_du_canal/          # 2e pack autonome : « Ronde de Nuit sur l'Ourcq » (4 intérieurs, map_ourcq.png, scripts/ponton_hook.gd)
-    │       ├── greve_citroen_aulnay/    # 3e pack autonome : « Ondes Libres à Citroën Aulnay » (4 intérieurs, map_aulnay.png, scripts/aulnay_hook.gd)
+    │       ├── ronde_du_canal/          # 2e pack : « Ronde de Nuit sur l'Ourcq » (4 intérieurs, scripts/ponton_hook.gd)
+    │       ├── greve_citroen_aulnay/    # 3e pack : « Ondes Libres à Citroën Aulnay » (4 intérieurs, scripts/aulnay_hook.gd)
+    │       ├── arene_tactique_quai/     # 4e pack : « L'Embûche du Quai Y » (sandbox pur combat modulaire, scripts/arene_hook.gd)
+    │       ├── chroniques_citadelle/    # 5e pack témoin hors-Banlieue : « Le Bastion des Cendres » (univers médiéval)
     │       └── _template_scenario/      # Gabarit prêt à dupliquer (ignoré dans le sélecteur en jeu sur préfixe _)
     ├── shaders/                         # film_1982_post.gdshader & pawn_outline.gdshader
     ├── scenes/main.tscn                 # Scène racine minimaliste
@@ -84,6 +93,6 @@ BANLIEUE/
 ## 4. Validation Automatisée & Tests Headless
 
 ```powershell
-python "e:\JDR\BANLIEUE\.agents\skills\banlieue-asset-pipeline\scripts\process_banlieue_assets.py" --mode validate --game-root "e:\JDR\BANLIEUE\game"
-g:\Programmes\Godot\Godot_v4.7.2-stable_win64_console.exe --headless --path "e:\JDR\BANLIEUE\game" --script "C:\Users\jmjou\.gemini\antigravity\brain\23b0f781-d36a-455c-bc8a-bdd20bfd22a8\scratch\smoke_test_menus.gd"
+python ".agents/skills/banlieue-asset-pipeline/scripts/process_banlieue_assets.py" --mode validate --game-root "game"
+g:\Programmes\Godot\Godot_v4.7.2-stable_win64_console.exe --headless --path "game" --script ".agents/tests/smoke_test_menus.gd"
 ```

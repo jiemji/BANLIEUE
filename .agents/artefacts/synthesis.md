@@ -1,6 +1,6 @@
 # Synthèse du Projet — *Banlieue*
 
-> **Version courante : 0.10.0** — Dernière mise à jour : 2026-11-26
+> **Version courante : 0.11.0** — Dernière mise à jour : 2026-11-28
 
 ## 1. Identité & Stack
 * **Titre** : *Banlieue* — *Seine-Saint-Denis (1980–1984)*
@@ -21,18 +21,17 @@
 * Tous les chemins `res://` et relatifs de pack cités dans `.gd`, `.tscn`, `.godot`, `.gdshader` et JSON doivent exister sur disque.
 
 ## 4. Modules Clés (`game/scripts/`)
-* **Autoloads (5)** : `DataLoader` (découverte multi-packs, cache textures & `assemble_modular_pawn()` `256×526`), `SettingsManager`, `GameState` (4 emplacements `look_top` / `look_bottom` / `tool` / `fetish`, Jets `2d6`, états de pack), `AudioRadio` (`radio_fm.json`, SFX Charge `10 s`), `SaveManager` (cassettes taggées `scenario_id` + import inter-scénarios).
-* **Systèmes (`systems/`)** : `SquadManager` (`3+` / `2+1` / `1+1+1` + renforts dynamiques), `TensionTimeline` (grille `8×8`, `PM 2–3`, portées, Charge `10 s`, couverts `cover_tiles[]`, interactifs `combat_interactables[]`, 13 briques JSON + `custom_script`), `DialogueRunner`.
-* **Monde (`world/`)** : `WorldMapView` (N1–N3 pilotés par JSON), `IsoDistrictView` (N4 + plateau combat `8×8` avec couverts `🛡`, interactifs `⚙` et flèche de Charge), `IsoPropNode` (`rules/props_catalog.json`), `PawnActor`.
-* **Interface (`ui/`)** : `TitleMenuPanel` (fond dynamique depuis `scenario.json`), `NewGamePanel` (sélecteur de scénario + Bande Neuve / Import Cassette + 8 profils), `SaveLoadPanel`, `OptionsPanel`, `HudOverlay`, `DialoguePanel`, `TimelinePanel` (Frise haute verticale + triptyque bas Actif/Minutes/Survolé + alerte Charge `10 s` + badges couvert/boutons `⚙`), `CharacterSheetPanel`.
-* **Orchestrateur** : `main.gd` (machine d'états `AppState`, raccourcis `Échap`/`F`/`Backspace`/`M`/`1-9`, Sas & fins 100 % pilotés par `scenario.json` et `outcomes`).
+* **Autoloads (5)** : `DataLoader` (découverte multi-packs, `theme.json`/`strings.json`, `resources`/`slots`/`ruleset`, pions modulaires `256×526` ou mono-sprite), `SettingsManager`, `GameState` (ressources génériques + synchro rétrocompatible, slots dynamiques, Jets `2d6`), `AudioRadio` (ambiance sensible à `theme.features`, SFX tactiques), `SaveManager` (emplacements à préfixe paramétrable + import inter-scénarios).
+* **Systèmes (`systems/`)** : `SquadManager` (`3+` / `2+1` / `1+1+1` + renforts), `TensionTimeline` (grille `8×8`, `PM` selon `ruleset.movement`, portées, fenêtre de Charge `fixed` ou `energy_diff`, `cover_tiles[]`, `combat_interactables[]`, 13 briques JSON + `custom_script`), `DialogueRunner` (`min_resources`/`max_resources`/`resources`, `skill_check`).
+* **Monde (`world/`)** : `WorldMapView` (N1–N3 pilotés par JSON), `IsoDistrictView` (N4 + plateau combat `8×8`), `IsoPropNode` (`rules/props_catalog.json`), `PawnActor`.
+* **Interface (`ui/`)** : `TitleMenuPanel` (thème & titre dynamiques), `NewGamePanel` (vue bornée `1280×720` avec `ScrollContainer`, sélecteur de scénario, Bande Neuve / Import, stats dynamiques), `SaveLoadPanel`, `OptionsPanel`, `HudOverlay` (ressources & radio dynamiques), `DialoguePanel`, `TimelinePanel` (Frise haute verticale, triptyque bas, jauges/stats dynamiques du `ruleset`), `CharacterSheetPanel` (caracs & slots dynamiques).
+* **Orchestrateur** : `main.gd` (machine d'états `AppState`, raccourcis `Échap`/`F`/`Backspace`/`M`/`1-9`, Sas & fins pilotés par JSON).
 
-## 5. Dernières Améliorations *(v0.8.0 → v0.10.0 — 2026-11-26)*
-* **Profondeur Tactique Combat (`v0.10.0` — [ux\_combat\_frise.md](file:///e:/JDR/BANLIEUE/docs/ux_combat_frise.md))** : Couverts/obstacles (`cover_tiles[]`, `+defense_bonus` DD à distance, `-moral_absorb` aux chocs moraux PJ) et éléments interactifs du décor (`combat_interactables[]` déclenchables au clic ou bouton `⚙` via Jet `2d6`) sur les 3 scénarios jouables.
-* **Scénario n°3 Inédit & Gabarit Modding (`v0.10.0` — [guide\_modding.md](file:///e:/JDR/BANLIEUE/docs/guide_modding.md))** : Création du 3e pack autonome [greve\_citroen\_aulnay](file:///e:/JDR/BANLIEUE/game/data/scenarios/greve_citroen_aulnay/scenario.json) (*« Ondes Libres à Citroën Aulnay »*, 4 intérieurs N4, `emetteur_pirate_fm` `★` inline, `scripts/aulnay_hook.gd`), du gabarit [\_template\_scenario](file:///e:/JDR/BANLIEUE/game/data/scenarios/_template_scenario/scenario.json) et de la bibliothèque étendue (3 portraits BD, 11 tenues `256×526`, `casemate_poudrerie.png`, `map_ourcq.png`, `map_aulnay.png`, `ecluse_ponton`, commune d'Aulnay dans `couvre_feu_galaxian`).
-* **Architecture 100 % Modulaire (`v0.9.0` — [architecture\_technique.md](file:///e:/JDR/BANLIEUE/docs/architecture_technique.md))** : Packs isolés (`1B`), moteur de briques JSON + `custom_script` (`2A`) et Import de Cassette (`3A`), zéro identifiant métier dans `game/scripts/`.
-* **Combat Tactique `8×8`, Portées & Charge 10 s (`v0.8.0`)** : Déplacement `PM`, portées (`1c / 2–4c / 2–6c`), Charge symétrique Assommé (`-2 rangs`) et alerte d'interception temps réel `10,0 s`.
+## 5. Dernières Améliorations *(v0.9.0 → v0.11.0 — 2026-11-28)*
+* **Moteur Universel Multi-Univers (`v0.11.0` — Jalons U1–U4)** : Ajout de `theme.json`, `strings.json`, `rules/resources.json`, `rules/slots.json`, `rules/ruleset.json` (`characteristics`, `vital_gauge`, `movement`, `intercept`, `charge_window` incluant `energy_diff`), support mono-sprite (`"sprite"`), audio sensible au thème, correctif overflow `NewGamePanel` (`1280×720`), rapatriement complet du paramétrage `.agents/` et création du pack preuve-de-concept médiéval [chroniques\_citadelle](file:///e:/JDR/BANLIEUE/game/data/scenarios/chroniques_citadelle/scenario.json).
+* **Arène Tactique & Guide Joueur (`v0.10.x` — [guide\_joueur\_combat.md](file:///e:/JDR/BANLIEUE/docs/guide_joueur_combat.md))** : Pack sandbox pur combat [arene\_tactique\_quai](file:///e:/JDR/BANLIEUE/game/data/scenarios/arene_tactique_quai/scenario.json) et guide illustré pas à pas.
+* **Profondeur Tactique Combat & Scénario n°3 (`v0.10.0` — [ux\_combat\_frise.md](file:///e:/JDR/BANLIEUE/docs/ux_combat_frise.md))** : `cover_tiles[]`, `combat_interactables[]`, [greve\_citroen\_aulnay](file:///e:/JDR/BANLIEUE/game/data/scenarios/greve_citroen_aulnay/scenario.json) et [\_template\_scenario](file:///e:/JDR/BANLIEUE/game/data/scenarios/_template_scenario/scenario.json).
 
 ## Statut du Code
-* **Validation statique & assets** : `process_banlieue_assets.py --mode validate` → **0 erreur** sur **4 packs** (`couvre_feu_galaxian`, `ronde_du_canal`, `greve_citroen_aulnay`, `_template_scenario`), `24` scripts GDScript, `0` identifiant métier en dur.
-* **Tests headless Godot 4.7.2** : `smoke_test_menus.gd` + boot `--quit-after 30` → **0 erreur**.
+* **Validation statique & assets** : `process_banlieue_assets.py --mode validate` → **0 erreur** sur **6 packs** (`couvre_feu_galaxian`, `ronde_du_canal`, `greve_citroen_aulnay`, `arene_tactique_quai`, `chroniques_citadelle`, `_template_scenario`), `25` scripts GDScript, `0` identifiant métier en dur.
+* **Tests headless Godot 4.7.2** : [smoke\_test\_menus.gd](file:///e:/JDR/BANLIEUE/.agents/tests/smoke_test_menus.gd) + boot `--quit-after 30` → **0 erreur**.

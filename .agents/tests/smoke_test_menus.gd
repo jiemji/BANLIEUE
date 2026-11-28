@@ -713,6 +713,28 @@ func _run_unit_checks() -> void:
 	_assert(absf(float(tl_def_cw.call("compute_charge_window_seconds", 3, 4)) - 10.0) < 0.01, "Default Banlieue charge window remains fixed 10.0s")
 	tl_def_cw.queue_free()
 
+	# Tester Jalon U3 : pack médiéval complet chroniques_citadelle (zéro code spécifique)
+	gs.call("start_scenario_session", {"name": "Aldwin", "archetype_id": "chevalier_errant", "portrait_id": "knight_01"}, "chroniques_citadelle", 0)
+	_assert(str(dl.get("active_scenario_id")) == "chroniques_citadelle", "Switched active pack to non-Banlieue chroniques_citadelle")
+	_assert(str(dl.call("get_ui_string", "game_title", "")) == "CHRONIQUES DE LA CITADELLE", "chroniques_citadelle loads custom game_title from strings.json")
+	_assert(str(svm.call("get_slot_label", 1)) == "Chronique A", "chroniques_citadelle save slot prefix -> Chronique A")
+	_assert(not bool(dl.call("get_theme_flag", "show_radio_widget", true)) and (dl.get("radio_stations") as Array).is_empty(), "chroniques_citadelle disables radio widget cleanly without radio_fm.json")
+	_assert(int(gs.call("get_resource", "or", 0)) == 50, "chroniques_citadelle gold = 40 base + 10 chevalier_errant bonus (got %d)" % int(gs.call("get_resource", "or", 0)))
+	_assert((dl.call("get_equipment_slot_ids") as Array).has("arme"), "chroniques_citadelle registers custom arme slot")
+	_assert(str(dl.call("get_characteristic_label", "agilite")) == "Agilité", "chroniques_citadelle resolves custom characteristic Agilité")
+	var tl_med: Node = tl_script.new() as Node
+	root.add_child(tl_med)
+	tl_med.call("start_encounter", "encounter_bastion_cendres")
+	_assert(bool(tl_med.get("active")), "encounter_bastion_cendres starts cleanly on medieval ruleset")
+	_assert(absf(float(tl_med.call("compute_charge_window_seconds", 5, 4)) - 8.0) < 0.01, "chroniques_citadelle energy_diff charge window: def=4, att=5 -> 8.0s")
+	_assert(int(tl_med.call("compute_ally_move_points", "leader")) == 3, "chroniques_citadelle movement ruleset grants 3 PM via agilite=4")
+	var med_sheet: Dictionary = tl_med.call("get_entity_sheet_data", "ally", "leader") as Dictionary
+	var med_ch: Dictionary = med_sheet.get("characteristics", {}) as Dictionary
+	_assert(int(med_ch.get("sagesse", 0)) == 3 and int(med_ch.get("force", 0)) == 4 and int(med_ch.get("agilite", 0)) == 4, "chroniques_citadelle sheet exports dynamic characteristics dictionary")
+	var sp_tex: Texture2D = dl.call("get_appearance_pawn_texture", {"sprite": "res://assets/pawns/leader_pawn.png"}) as Texture2D
+	_assert(sp_tex != null, "get_appearance_pawn_texture supports single full-body sprite without modular split")
+	tl_med.queue_free()
+
 	# Recharger directement la Cassette C (slot 3) bascule automatiquement DataLoader vers couvre_feu_galaxian
 	_assert(bool(svm.call("load_slot", 3)), "Loading slot 3 from arene_tactique_quai succeeds")
 	_assert(str(dl.get("active_scenario_id")) == "couvre_feu_galaxian" and (dl.get("locations") as Dictionary).size() == 11, "load_slot(3) automatically switches pack back to couvre_feu_galaxian (11 interiors)")

@@ -806,9 +806,13 @@ func _populate_character_sheet_into(parent: VBoxContainer, sheet: Dictionary, mo
 		var mp_m: int = int(sheet.get("move_points_max", 2))
 		var stun_s: String = "  ·  💫 ASSOMMÉ" if bool(sheet.get("stunned", false)) else ""
 		var cov_s: String = ("  ·  🛡 %s" % str(sheet.get("cover_label", "Abri"))) if bool(sheet.get("in_cover", false)) else ""
+		var vg_v: Variant = DataLoader.get_ruleset_value("vital_gauge", {})
+		var vg_d: Dictionary = vg_v as Dictionary if (vg_v is Dictionary) else {}
+		var vg_short: String = str(vg_d.get("label", "Mor")).substr(0, 3)
 		var l_st1: Label = Label.new()
 		l_st1.clip_text = true
-		l_st1.text = "Mor %d/%d · PM %d/%d · Att %d · Aura %d%s%s" % [
+		l_st1.text = "%s %d/%d · PM %d/%d · Att %d · Aura %d%s%s" % [
+			vg_short,
 			int(sheet.get("moral", 60)),
 			int(sheet.get("moral_max", 100)),
 			mp_l,
@@ -824,14 +828,18 @@ func _populate_character_sheet_into(parent: VBoxContainer, sheet: Dictionary, mo
 
 		var sk_var: Variant = sheet.get("top_skills", [])
 		var sk_str: String = ", ".join(sk_var as Array) if sk_var is Array else ""
+		var ch_map_v: Variant = sheet.get("characteristics", {})
+		var ch_map: Dictionary = ch_map_v as Dictionary if (ch_map_v is Dictionary) else {}
+		var ch_parts: Array[String] = []
+		for ch_def in DataLoader.get_characteristics_catalog():
+			var cid_s: String = str(ch_def.get("id", ""))
+			if cid_s == "":
+				continue
+			var clbl_s: String = str(ch_def.get("label", cid_s)).substr(0, 3)
+			ch_parts.append("%s %d" % [clbl_s, int(ch_map.get(cid_s, sheet.get(cid_s, 3)))])
 		var l_st2: Label = Label.new()
 		l_st2.clip_text = true
-		l_st2.text = "Esp %d · Cor %d · Én %d  |  %s" % [
-			int(sheet.get("esprit", 3)),
-			int(sheet.get("corps", 3)),
-			int(sheet.get("energie", 3)),
-			sk_str
-		]
+		l_st2.text = "%s  |  %s" % [" · ".join(ch_parts), sk_str]
 		l_st2.add_theme_font_size_override("font_size", 10)
 		l_st2.add_theme_color_override("font_color", Color(0.95, 0.78, 0.42))
 		info_v.add_child(l_st2)

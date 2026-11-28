@@ -2,6 +2,28 @@
 
 Toutes les évolutions notables du projet Godot 4 et de ses documents de conception sont consignées ici.
 
+## [0.11.0] - 2026-11-28
+### Moteur Universel Multi-Univers (Jalons U1–U4)
+- **Thème visuel & Lexique diégétique par pack (`theme.json`, `strings.json` — `data_loader.gd`, `save_manager.gd`, `title_menu_panel.gd`, `new_game_panel.gd`, `save_load_panel.gd`, `hud_overlay.gd`, `audio_radio.gd`)** :
+  - Paramétrage complet des couleurs (`bg_panel`, `bg_side`, `bg_card`, `border_primary`, `border_secondary`, `accent_primary`, `accent_secondary`), des drapeaux fonctionnels (`show_radio_widget`, `show_aura_in_hud`, `cold_wave_ambience`) et des textes diégétiques (titre, sous-titres, préfixe d'emplacements de sauvegarde, libellés de ressources).
+  - Coupure automatique du lit FM / Cold Wave dans `AudioRadio` lorsque `cold_wave_ambience` / `show_radio_widget` est désactivé.
+- **Ressources, Emplacements & Règles Agnostiques (`rules/resources.json`, `rules/slots.json`, `rules/ruleset.json` — `data_loader.gd`, `game_state.gd`, `dialogue_runner.gd`, `character_sheet_panel.gd`, `tension_timeline.gd`, `timeline_panel.gd`)** :
+  - Registre dynamique `GameState.resources` avec bornes `min`/`max`, conditions `min_resources`/`max_resources` et effets `resources` dans `DialogueRunner`, affichage HUD auto-généré et synchronisation rétrocompatible avec `francs`/`faveurs`/`notoriete`/`aura_bonus`.
+  - Emplacements d'équipement (`get_equipment_slot_ids()` / `get_equipment_slot_def()`), caractéristiques (`get_characteristics_catalog()`), jauge vitale (`vital_gauge.label`), règles de déplacement (`ruleset.movement`), d'interception (`ruleset.intercept`) et de fenêtre d'alerte de Charge (`ruleset.charge_window` supportant le mode `"fixed"` `10 s` et le mode dynamique `"energy_diff"` : `max(min, base + déf + (déf - att))`).
+- **Pions Mono-Sprite & Pack Preuve-de-Concept Médiéval (`game/data/scenarios/chroniques_citadelle/`)** :
+  - Option `"sprite"` direct (sans découpe 3 parties `head/top/bottom`) sur les fiches personnages, profils et ennemis dans `data_loader.gd`, `game_state.gd` et `process_banlieue_assets.py`.
+  - Création du pack non-Banlieue **`chroniques_citadelle`** (*« Le Bastion des Cendres »*, univers médiéval sans radio FM, ressources `or`/`honneur`/`menace`, stats `sagesse`/`force`/`agilite`, jauge `Vigueur`, slots `arme`/`relique` et charge `energy_diff`), validé bout en bout dans `smoke_test_menus.gd`.
+
+### Arène Tactique, Guide Joueur & UI-UX
+- **Scénario pur combat modulaire & Guide Joueur (`arene_tactique_quai/`, `docs/guide_joueur_combat.md`)** :
+  - Ajout du scénario sandbox pur combat [arene\_tactique\_quai](file:///e:/JDR/BANLIEUE/game/data/scenarios/arene_tactique_quai/scenario.json) (`render_mode: "modular"` sans décor dessiné, 4 PJ, 3 couverts, 3 interactifs, `scripts/arene_hook.gd`) et rédaction du [guide\_joueur\_combat.md](file:///e:/JDR/BANLIEUE/docs/guide_joueur_combat.md).
+- **Correctif `NewGamePanel` `1280×720` (`new_game_panel.gd`)** :
+  - Suppression du `CenterContainer` non borné au profit d'un panneau ancré `PRESET_FULL_RECT` avec marges, barre de scénarios et d'import séparées sur 2 lignes avec `ScrollContainer` horizontal, galerie portraits 4 colonnes scrollable et fiche archétype scrollable.
+
+### Outillage Multi-Agents (`.agents/`)
+- **Rapatriement sans doublon dans la codebase** :
+  - Consolidation complète dans `.agents/` ([rules/AGENTS.md](file:///e:/JDR/BANLIEUE/.agents/rules/AGENTS.md), 7 agents dans `agents/`, 2 skills dans `skills/`, workflows `analyse-code.md` & `doc-session.md`, suite de tests versionnée `.agents/tests/smoke_test_menus.gd` et [README.md](file:///e:/JDR/BANLIEUE/.agents/README.md)), avec suppression de la copie globale et du doublon `.agents/plugins/`.
+
 ## [0.10.0] - 2026-11-26
 ### Profondeur Tactique Combat — Couverts & Interactifs de Décor
 - **Couverts & Obstacles (`cover_tiles[]`) et Interactifs (`combat_interactables[]`) (`tension_timeline.gd`, `iso_district_view.gd`, `timeline_panel.gd`)** :

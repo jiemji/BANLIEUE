@@ -1,0 +1,26 @@
+{
+  "id": "marche_cendres",
+  "parent_id": "royaume_valdor",
+  "zoom_level": 2,
+  "type": "department",
+  "code": "NORD",
+  "short_name": "Marche",
+  "name": "Marche des Cendres",
+  "subtitle": "Frontière septentrionale",
+  "map_width": 1000,
+  "map_height": 760,
+  "backdrop": "",
+  "paper_tint": "#c7b89c",
+  "night_tint": "#191715",
+  "children": [
+    {
+      "id": "bastion_cendres",
+      "name": "Bastion des Cendres",
+      "pos": [500, 360],
+      "radius": 22,
+      "status": "playable",
+      "child_file": "world/cities/bastion_cendres.json",
+      "color_hex": "#e0b354"
+    }
+  ]
+}

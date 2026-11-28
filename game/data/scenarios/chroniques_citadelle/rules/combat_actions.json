@@ -1,0 +1,110 @@
+{
+  "actions": [
+    {
+      "id": "act_escrime",
+      "label": "Coup d'épée",
+      "title": "Estoc & Bouclier",
+      "desc": "Jet Escrime (Force, 1 case) : -2/-3 détermination et repousse la cible (+1/+2 crans).",
+      "target_kind": "enemy",
+      "min_range": 1,
+      "max_range": 1,
+      "cost_tick": 2,
+      "skill": "escrime",
+      "dc_source": "enemy_pression",
+      "on_success": {
+        "shake": true,
+        "effects": [
+          { "op": "damage_resolve", "amount": 2, "brilliant_amount": 3, "scope": "target" },
+          { "op": "push_ticks", "amount": 1, "crit_amount": 2 }
+        ],
+        "log": "{actor} frappe au fer : {target} cède (-{dmg} résol., +{push} cran) !"
+      },
+      "on_fail": {
+        "effects": [
+          { "op": "damage_resolve", "amount": 1, "scope": "target" }
+        ],
+        "log": "Lame déviée ({actor}) : -1 détermination sur {target}.",
+        "preview_fail": "-1 Résol."
+      }
+    },
+    {
+      "id": "act_arbalete",
+      "label": "Carreau",
+      "title": "Tir d'arbalète ({tool})",
+      "desc": "Jet Savoir & Arbalète (Sagesse, 2–6 cases, arme de trait requise).",
+      "target_kind": "enemy",
+      "min_range": 2,
+      "max_range": 6,
+      "cost_tick": 2,
+      "requires_ranged_tool": true,
+      "missing_tool_reason": "Arbalète légère requise",
+      "skill": "arcanes",
+      "dc_source": "enemy_social",
+      "default_tool_label": "Arbalète",
+      "on_success": {
+        "shake_on_brilliant": true,
+        "effects": [
+          { "op": "damage_resolve", "amount": 2, "brilliant_amount": 3, "scope": "target" },
+          { "op": "cut_counter", "only_if_brilliant": true }
+        ],
+        "log": "[{tool}] {actor} décoche sur {target} (-{dmg} résol.){cut_suffix} !"
+      },
+      "on_fail": {
+        "effects": [
+          { "op": "damage_resolve", "amount": 1, "scope": "target" }
+        ],
+        "log": "[{tool}] Carreau rasant {target} (-1 résol.).",
+        "preview_fail": "-1 Résol."
+      }
+    },
+    {
+      "id": "act_sommation",
+      "label": "Sommation",
+      "title": "Parlementer / Sommation (1–5c)",
+      "desc": "Jet Éloquence (Sagesse, 1–5 cases) : brise la garde adverse.",
+      "target_kind": "enemy",
+      "min_range": 1,
+      "max_range": 5,
+      "cost_tick": 1,
+      "skill": "diplomatie",
+      "dc_source": "enemy_social",
+      "on_success": {
+        "shake_on_brilliant": true,
+        "effects": [
+          { "op": "cut_counter" },
+          { "op": "damage_resolve", "amount": 2, "brilliant_amount": 3, "scope": "target" }
+        ],
+        "log": "{actor} lance une sommation solennelle à {target} (-{dmg} résol.{cut_suffix}) !"
+      },
+      "on_fail": {
+        "effects": [
+          { "op": "damage_resolve", "amount": 1, "scope": "target" }
+        ],
+        "log": "Parole contenue sur {target} (-1 résol.).",
+        "preview_fail": "-1 Résol."
+      }
+    },
+    {
+      "id": "act_repli",
+      "label": "Percée",
+      "title": "Préparer la percée",
+      "desc": "Jet Pas de côté (Agilité) : rapproche la sortie de la poterne (+1/-).",
+      "target_kind": "none",
+      "cost_tick": 1,
+      "skill": "esquive_lame",
+      "fixed_dc": 10,
+      "on_success": {
+        "effects": [
+          { "op": "advance_escape", "amount": 1 },
+          { "op": "modify_moral", "target": "self", "amount": 4 }
+        ],
+        "log": "{actor} libère un verrou de la poterne (+1 percée, +4 Vigueur) !"
+      },
+      "on_fail": {
+        "effects": [],
+        "log": "La grille résiste à {actor}.",
+        "preview_fail": "Aucun progrès"
+      }
+    }
+  ]
+}

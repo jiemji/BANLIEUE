@@ -1,0 +1,32 @@
+{
+  "id": "bastion_cendres",
+  "parent_id": "marche_cendres",
+  "zoom_level": 3,
+  "type": "city",
+  "name": "Bastion des Cendres",
+  "short_name": "Bastion",
+  "subtitle": "Citadelle fortifiée",
+  "map_width": 1040,
+  "map_height": 760,
+  "backdrop": "",
+  "paper_tint": "#c9ba9e",
+  "night_tint": "#181614",
+  "sectors": [
+    { "id": "enceinte", "name": "Haute Enceinte", "color_hex": "#e0b354", "polygon": [[160, 220], [640, 220], [640, 560], [160, 560]] }
+  ],
+  "locations_order": ["salle_garde"],
+  "children": [
+    {
+      "id": "salle_garde",
+      "name": "Salle de Garde & Poterne",
+      "sector": "Haute Enceinte",
+      "pos": [400, 390],
+      "footprint": [170, 76],
+      "color_hex": "#e0b354",
+      "status": "playable",
+      "interior_file": "maps/interiors/salle_garde.json",
+      "neighbors": {},
+      "completed_if_flag": "bastion_garde_vaincue"
+    }
+  ]
+}

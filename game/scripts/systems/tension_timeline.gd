@@ -374,11 +374,19 @@ func compute_charge_window_seconds(attacker_stat: int, defender_stat: int) -> fl
 		return maxf(min_sec, base_sec + float(defender_stat) + float(defender_stat - attacker_stat))
 	return maxf(1.0, base_sec)
 
-## Calcule le budget de points de mouvement (2 à 3 cases) d'un PJ par tour selon Corps et Esquive.
+## Calcule le budget de points de mouvement d'un PJ par tour selon ruleset.movement (Corps & Esquive par défaut).
 func compute_ally_move_points(char_id: String) -> int:
-	var corps_v: int = GameState.get_effective_characteristic(char_id, "corps")
-	var esq_v: int = GameState.get_effective_skill(char_id, "caves_esquive")
-	return 3 if (corps_v >= 4 or esq_v >= 2) else 2
+	var mv_v: Variant = DataLoader.get_ruleset_value("movement", {})
+	var mv: Dictionary = mv_v as Dictionary if (mv_v is Dictionary) else {}
+	var stat_id: String = str(mv.get("stat_id", "corps"))
+	var stat_thr: int = int(mv.get("stat_threshold", 4))
+	var skill_id: String = str(mv.get("skill_id", "caves_esquive"))
+	var skill_thr: int = int(mv.get("skill_threshold", 2))
+	var base_mp: int = int(mv.get("base_mp", 2))
+	var bonus_mp: int = int(mv.get("bonus_mp", 3))
+	var stat_v: int = GameState.get_effective_characteristic(char_id, stat_id)
+	var sk_v: int = GameState.get_effective_skill(char_id, skill_id)
+	return bonus_mp if (stat_v >= stat_thr or sk_v >= skill_thr) else base_mp
 
 ## Distance de grille en cases (norme de Chebyshev : diagonale = 1 case).
 func grid_distance(ax: int, ay: int, bx: int, by: int) -> int:
@@ -1108,7 +1116,11 @@ func execute_player_action(action_id: String) -> void:
 			var d1_i: int = dice_i[0]
 			var d2_i: int = dice_i[1]
 			var int_bonus: int = int(target.get("intercept_bonus", 2))
-			var dc_int: int = clampi(8 + GameState.get_effective_characteristic(actor_id, "corps") + maxi(0, int(GameState.get_effective_skill(actor_id, "caves_esquive") / 2)), 9, 13)
+			var ic_v: Variant = DataLoader.get_ruleset_value("intercept", {})
+			var ic_d: Dictionary = ic_v as Dictionary if (ic_v is Dictionary) else {}
+			var ic_stat: String = str(ic_d.get("stat_id", "corps"))
+			var ic_evade: String = str(ic_d.get("evade_skill_id", "caves_esquive"))
+			var dc_int: int = clampi(8 + GameState.get_effective_characteristic(actor_id, ic_stat) + maxi(0, int(GameState.get_effective_skill(actor_id, ic_evade) / 2)), 9, 13)
 			var tot_i: int = d1_i + d2_i + int_bonus
 			var int_ok: bool = (d1_i == 6 and d2_i == 6) or (not (d1_i == 1 and d2_i == 1) and tot_i >= dc_int)
 			var int_hdr: String = "%s 🎲 %d+%d (+%d Interception) = %d / DD %d → %s" % [
@@ -2325,7 +2337,9 @@ func _get_ally_charge_intercept_params(char_id: String, enemy: Dictionary) -> Di
 	var eid: String = str(enemy.get("id", ""))
 	var dc: int = int(enemy.get("dc_pression", 11))
 
-	var sk_id: String = "baston_pression"
+	var ic_v: Variant = DataLoader.get_ruleset_value("intercept", {})
+	var ic_d: Dictionary = ic_v as Dictionary if (ic_v is Dictionary) else {}
+	var sk_id: String = str(ic_d.get("default_skill_id", "baston_pression"))
 	var isk_var: Variant = spec_def.get("intercept_skills", [])
 	if isk_var is Array and not (isk_var as Array).is_empty():
 		var best_pct: int = -1
@@ -2902,6 +2916,11 @@ func get_entity_sheet_data(kind: String, entity_id: String) -> Dictionary:
 					var idef: Dictionary = DataLoader.get_equipment_def(iid)
 					eq_names.append(str(idef.get("name", iid)))
 
+		var ch_map: Dictionary = {}
+		for ch_def in DataLoader.get_characteristics_catalog():
+			var ch_id: String = str(ch_def.get("id", ""))
+			if ch_id != "":
+				ch_map[ch_id] = GameState.get_effective_characteristic(entity_id, ch_id)
 		var cov_ally: Dictionary = get_entity_cover_info("ally", entity_id)
 		return {
 			"kind": "ally",
@@ -2916,6 +2935,7 @@ func get_entity_sheet_data(kind: String, entity_id: String) -> Dictionary:
 			"stress_threshold": GameState.get_effective_stress_threshold(entity_id),
 			"attitude": GameState.get_effective_attitude_for(entity_id),
 			"aura": GameState.get_effective_aura_for(entity_id),
+			"characteristics": ch_map,
 			"esprit": GameState.get_effective_characteristic(entity_id, "esprit"),
 			"corps": GameState.get_effective_characteristic(entity_id, "corps"),
 			"energie": GameState.get_effective_characteristic(entity_id, "energie"),

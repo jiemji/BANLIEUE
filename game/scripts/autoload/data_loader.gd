@@ -362,7 +362,7 @@ func _ingest_rules_dict(rd: Dictionary) -> void:
 		var rs_d: Dictionary = rs_var as Dictionary
 		for rsk in rs_d.keys():
 			ruleset[str(rsk)] = rs_d.get(rsk)
-	for top_rk in ["characteristics", "charge_window", "roll_system", "vital_gauge"]:
+	for top_rk in ["characteristics", "charge_window", "roll_system", "vital_gauge", "movement", "intercept"]:
 		if rd.has(top_rk):
 			ruleset[top_rk] = rd.get(top_rk)
 
@@ -773,6 +773,9 @@ func assemble_modular_pawn(head_path: String, top_path: String, bottom_path: Str
 func get_appearance_pawn_texture(appearance: Dictionary) -> Texture2D:
 	if appearance.is_empty():
 		return null
+	var single_sp: String = str(appearance.get("sprite", "")).strip_edges()
+	if single_sp != "":
+		return load_texture_safe(single_sp)
 	var head_p: String = str(appearance.get("head", ""))
 	var top_p: String = str(appearance.get("top", str(appearance.get("default_top", ""))))
 	var bot_p: String = str(appearance.get("bottom", str(appearance.get("default_bottom", ""))))

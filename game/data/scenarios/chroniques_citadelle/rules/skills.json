@@ -1,0 +1,8 @@
+{
+  "skills_catalog": [
+    { "id": "escrime", "name": "Escrime & Lame", "charac": "force", "desc": "Duel au corps à corps et choc de bouclier." },
+    { "id": "diplomatie", "name": "Éloquence de Cour", "charac": "sagesse", "desc": "Parlementer, négocier ou ébranler le moral adverse." },
+    { "id": "esquive_lame", "name": "Pas de côté", "charac": "agilite", "desc": "Esquive, interception de charge et repli." },
+    { "id": "arcanes", "name": "Savoir & Arbalète", "charac": "sagesse", "desc": "Tir précis, mécanismes de siège et textes anciens." }
+  ]
+}

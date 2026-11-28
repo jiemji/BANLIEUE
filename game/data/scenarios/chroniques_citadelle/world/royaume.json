@@ -1,0 +1,23 @@
+{
+  "id": "royaume_valdor",
+  "zoom_level": 1,
+  "type": "region",
+  "name": "Royaume de Valdor",
+  "subtitle": "Marches du Nord — An 842",
+  "map_width": 1000,
+  "map_height": 760,
+  "backdrop": "",
+  "paper_tint": "#cbbda2",
+  "night_tint": "#1a1816",
+  "children": [
+    {
+      "id": "marche_cendres",
+      "name": "Marche des Cendres",
+      "pos": [480, 320],
+      "radius": 24,
+      "status": "playable",
+      "child_file": "world/departments/marche_cendres.json",
+      "color_hex": "#e0b354"
+    }
+  ]
+}

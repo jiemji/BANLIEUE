@@ -1,0 +1,8 @@
+{
+  "props": {
+    "wall_back": { "height_px": 46.0, "shape": "wall_back", "day_color": "#6e655b", "night_color": "#2b2824" },
+    "table": { "height_px": 18.0, "shape": "box", "day_color": "#7d5c3b", "night_color": "#4f3a25" },
+    "brazier": { "height_px": 22.0, "shape": "box", "day_color": "#d96b27", "night_color": "#f28529" },
+    "pallet_stack": { "height_px": 20.0, "shape": "box", "day_color": "#7d6b52", "night_color": "#4a3f30" }
+  }
+}

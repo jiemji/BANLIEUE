@@ -900,16 +900,8 @@ def _validate_single_scenario_pack(game_root: str, sid: str, pack_dir: str, erro
                 encs_by_id[str(ek)] = ev
 
     rad_single = os.path.join(pack_dir, "radio_fm.json")
-    if os.path.exists(rad_single):
-        with open(rad_single, "r", encoding="utf-8") as f:
-            radio_stations.extend(json.load(f).get("stations", []))
-    for rad_f in _list_pack_json_files(os.path.join(pack_dir, "radio")):
-        with open(rad_f, "r", encoding="utf-8") as f:
-            radio_stations.extend(json.load(f).get("stations", []))
-    if not radio_stations:
-        errors.append(f"[{sid}] No radio stations defined in pack")
-
-    # Optional theme.json and strings.json validation
+    # Optional theme.json and strings.json validation (load first to know if radio widget is enabled)
+    show_radio_widget = True
     for opt_fn in ("theme.json", "strings.json"):
         opt_fp = os.path.join(pack_dir, opt_fn)
         if os.path.exists(opt_fp):
@@ -918,8 +910,21 @@ def _validate_single_scenario_pack(game_root: str, sid: str, pack_dir: str, erro
                     opt_data = json.load(f)
                 if not isinstance(opt_data, dict):
                     errors.append(f"[{sid}] {opt_fn} must be a JSON object")
+                elif opt_fn == "theme.json":
+                    feats = opt_data.get("features", {})
+                    if isinstance(feats, dict) and "show_radio_widget" in feats:
+                        show_radio_widget = bool(feats["show_radio_widget"])
             except Exception as exc:
                 errors.append(f"[{sid}] Invalid JSON in {opt_fn}: {exc}")
+
+    if os.path.exists(rad_single):
+        with open(rad_single, "r", encoding="utf-8") as f:
+            radio_stations.extend(json.load(f).get("stations", []))
+    for rad_f in _list_pack_json_files(os.path.join(pack_dir, "radio")):
+        with open(rad_f, "r", encoding="utf-8") as f:
+            radio_stations.extend(json.load(f).get("stations", []))
+    if show_radio_widget and not radio_stations:
+        errors.append(f"[{sid}] No radio stations defined in pack")
 
     # World hierarchy N1-N4
     valid_statuses = {"playable", "locked", "undescribed"}
@@ -1018,7 +1023,12 @@ def _validate_single_scenario_pack(game_root: str, sid: str, pack_dir: str, erro
         if not port_fp or not os.path.exists(port_fp):
             errors.append(f"[{sid}] Missing portrait for {cid}: {c.get('portrait')}")
         app = c.get("appearance", {})
-        if not isinstance(app, dict):
+        c_single = str(c.get("sprite", "") or (app.get("sprite", "") if isinstance(app, dict) else "")).strip()
+        if c_single:
+            sp_fp = _resolve_pack_disk_path(game_root, pack_dir, c_single)
+            if not sp_fp or not os.path.exists(sp_fp):
+                errors.append(f"[{sid}] Missing character sprite for {cid}: {c_single}")
+        elif not isinstance(app, dict):
             errors.append(f"[{sid}] Missing appearance dict for {cid}")
         else:
             for ak in ("head", "default_top", "default_bottom"):
@@ -1101,7 +1111,12 @@ def _validate_single_scenario_pack(game_root: str, sid: str, pack_dir: str, erro
             if not ep_fp or not os.path.exists(ep_fp):
                 errors.append(f"[{sid}] Missing enemy portrait in {enc_id}/{eid}")
             eapp = en.get("appearance", {})
-            if not isinstance(eapp, dict):
+            e_single = str(en.get("sprite", "") or (eapp.get("sprite", "") if isinstance(eapp, dict) else "")).strip()
+            if e_single:
+                esp_fp = _resolve_pack_disk_path(game_root, pack_dir, e_single)
+                if not esp_fp or not os.path.exists(esp_fp):
+                    errors.append(f"[{sid}] Missing enemy sprite in {enc_id}/{eid}: {e_single}")
+            elif not isinstance(eapp, dict):
                 errors.append(f"[{sid}] Missing enemy appearance in {enc_id}/{eid}")
             else:
                 for ak in ("head", "top", "bottom"):

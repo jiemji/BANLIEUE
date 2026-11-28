@@ -1,0 +1,48 @@
+{
+  "specialties": [
+    {
+      "id": "serment_acier",
+      "name": "Serment d'Acier",
+      "has_interruption": true,
+      "intercept_skills": ["escrime", "esquive_lame"],
+      "modes": [
+        {
+          "when": "has_enemy",
+          "target_kind": "enemy",
+          "shake": true,
+          "effects": [
+            { "op": "damage_resolve", "amount": 1, "scope": "target" },
+            { "op": "push_ticks", "amount": 2 }
+          ],
+          "log": "INTERRUPTION [Serment d'Acier] — {actor} brise l'élan de {target} (-{dmg} résol., +{push} crans) !",
+          "preview_summary": "{target} : -1 Résol · Cran {from_tick} → {to_tick}"
+        }
+      ]
+    },
+    {
+      "id": "édit_conseil",
+      "name": "Édit du Conseil",
+      "has_interruption": true,
+      "intercept_skills": ["diplomatie", "arcanes"],
+      "modes": [
+        {
+          "when": "always",
+          "target_kind": "none",
+          "shake": false,
+          "effects": [
+            { "op": "modify_moral", "target": "self", "amount": 6, "use_shield": false }
+          ],
+          "log": "INTERRUPTION [Édit du Conseil] — {actor} ranime la compagnie (+6 Vigueur).",
+          "preview_summary": "Ralliement (+6 Vigueur)"
+        }
+      ]
+    },
+    {
+      "id": "garde_noire",
+      "name": "Bouclier Noir",
+      "has_interruption": false,
+      "intercept_skills": ["escrime"],
+      "modes": []
+    }
+  ]
+}

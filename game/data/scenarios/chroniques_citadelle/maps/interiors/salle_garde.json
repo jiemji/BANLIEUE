@@ -1,0 +1,44 @@
+{
+  "id": "salle_garde",
+  "parent_city_id": "bastion_cendres",
+  "zoom_level": 4,
+  "type": "interior",
+  "name": "Salle de Garde & Poterne",
+  "sector": "Haute Enceinte",
+  "day_desc": "Dalles de basalte froides, brasier de veille et herse ferrée tenue par la Garde Noire.",
+  "night_desc": "Les flammes du brasier projettent de longues ombres sur la poterne scellée.",
+  "day_tint": "#c7b9a1",
+  "night_tint": "#1c1917",
+  "render_mode": "modular",
+  "tile_w": 84,
+  "tile_h": 42,
+  "grid_w": 10,
+  "grid_h": 8,
+  "camera": { "default_zoom": 1.0, "min_zoom": 0.85, "max_zoom": 1.45, "follow_squad": false },
+  "spawn": [4.5, 5.5],
+  "blocked_cells": [
+    [0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [5, 0], [6, 0], [7, 0], [8, 0], [9, 0],
+    [2, 2], [6, 2]
+  ],
+  "zones": [],
+  "exits": [
+    { "id": "exit_bastion", "label": "Plan du Bastion (N3)", "grid_x": 8.4, "grid_y": 6.4, "target_level": 3, "target_id": "bastion_cendres", "color_hex": "#e0b354" }
+  ],
+  "lights": [
+    { "grid_x": 6.0, "grid_y": 2.0, "radius": 320.0, "strength": 1.0 }
+  ],
+  "occluders": [],
+  "props": [
+    { "type": "wall_back", "x": 0, "y": 0, "w": 10, "h": 1, "label": "Rempart Nord" },
+    { "type": "table", "x": 2, "y": 2, "w": 1, "h": 1, "label": "Table d'armes" },
+    { "type": "brazier", "x": 6, "y": 2, "w": 1, "h": 1, "label": "Brasier d'huile" }
+  ],
+  "hotspots": [
+    { "id": "hs_registre", "label": "Table des registres scellés", "grid_x": 2, "grid_y": 3, "dialogue_id": "citadelle_registre", "phase": "any", "color_hex": "#e0b354" }
+  ],
+  "npcs": [
+    { "id": "npc_elara_veille", "char_id": "elara", "label": "Élara", "grid_x": 6.5, "grid_y": 4.2, "dialogue_id": "citadelle_garde", "phase": "any", "action_state": "talking" }
+  ],
+  "neighbors": {},
+  "completed_if_flag": "bastion_garde_vaincue"
+}

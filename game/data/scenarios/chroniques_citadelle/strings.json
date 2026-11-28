@@ -1,0 +1,13 @@
+{
+  "game_title": "CHRONIQUES DE LA CITADELLE",
+  "game_subtitle": "DÉMO MOTEUR UNIVERSEL · MÉDIÉVAL",
+  "new_game_title": "NOUVELLE CHRONIQUE — HÉROS & COMPAGNIE",
+  "fresh_start_label": "Nouvelle compagnie",
+  "save_slot_prefix": "Chronique",
+  "save_slot_empty_badge": "SCEAU\nVIERGE",
+  "save_modal_subtitle": "3 emplacements de parchemin — Chroniques A, B, C.",
+  "no_save_tooltip": "Aucune chronique scellée",
+  "empty_slot_tooltip": "Parchemin vierge",
+  "squad_header": "COMPAGNIE (Touches 1–6)",
+  "journal_header": "QUÊTES & CHRONIQUE"
+}

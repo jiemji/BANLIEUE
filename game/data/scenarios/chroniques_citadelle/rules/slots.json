@@ -1,0 +1,24 @@
+{
+  "equipment_slots": [
+    {
+      "id": "look_top",
+      "label": "Tunique / Armure",
+      "is_visual_layer": true
+    },
+    {
+      "id": "look_bottom",
+      "label": "Bottes / Grèves",
+      "is_visual_layer": true
+    },
+    {
+      "id": "arme",
+      "label": "Arme",
+      "is_visual_layer": false
+    },
+    {
+      "id": "relique",
+      "label": "Relique",
+      "is_visual_layer": false
+    }
+  ]
+}

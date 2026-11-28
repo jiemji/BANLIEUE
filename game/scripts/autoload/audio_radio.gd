@@ -90,7 +90,7 @@ func _process(_delta: float) -> void:
 	if st_count > 0:
 		var st_dict: Dictionary = DataLoader.radio_stations[posmod(station_idx, st_count)]
 		is_phantom_fm = bool(st_dict.get("white_noise_ambience", false))
-	var radio_on: bool = SettingsManager.radio_ambience
+	var radio_on: bool = SettingsManager.radio_ambience and DataLoader.get_theme_flag("cold_wave_ambience", DataLoader.get_theme_flag("show_radio_widget", true))
 
 	for i in range(to_push):
 		var sample: float = 0.0

@@ -540,8 +540,16 @@ func get_character_modular_paths(char_id: String) -> Dictionary:
 
 	return {"head": head_p, "top": top_p, "bottom": bot_p}
 
-## Retourne le sprite en pied 256x526 assemblé pour ce PJ ou PNJ.
+## Retourne le sprite en pied 256x526 assemblé (ou un sprite complet unique si "sprite" est défini) pour ce PJ ou PNJ.
 func get_character_pawn_texture(char_id: String) -> Texture2D:
+	var cdef: Dictionary = DataLoader.get_character(char_id)
+	var single_sp: String = str(cdef.get("sprite", "")).strip_edges()
+	if single_sp == "":
+		var app_v: Variant = cdef.get("appearance", {})
+		if app_v is Dictionary:
+			single_sp = str((app_v as Dictionary).get("sprite", "")).strip_edges()
+	if single_sp != "":
+		return DataLoader.load_texture_safe(single_sp)
 	var mp: Dictionary = get_character_modular_paths(char_id)
 	return DataLoader.assemble_modular_pawn(
 		str(mp.get("head", "")),

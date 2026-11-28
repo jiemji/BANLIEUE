@@ -1,0 +1,71 @@
+{
+  "id": "chroniques_citadelle",
+  "title": "Le Bastion des Cendres",
+  "subtitle": "DÉMO MOTEUR UNIVERSEL · MÉDIÉVAL",
+  "era": "An 842 · Démo Médiévale",
+  "new_game_subtitle": "Scénario preuve-de-concept hors Banlieue : règles, lexique, ressources, slots et thème 100 % médiévaux.",
+  "squad_start_note": "Compagnie : ton Chevalier/Érudit + Élara l'Archiviste.",
+  "synopsis": "An 842 : les portes du Bastion des Cendres sont scellées par la Garde Noire. Négocie le passage avec tes pièces d'or ou brise le blocus sur la Frise Tactique.",
+  "allow_import_cassette": false,
+  "allow_companion_import": false,
+  "world_root_file": "world/royaume.json",
+  "leader_char_id": "leader",
+  "title_backdrop": {
+    "location_id": "salle_garde",
+    "day_label": "Bastion des Cendres · Aube",
+    "twilight_label": "Bastion des Cendres · Crépuscule",
+    "night_label": "Bastion des Cendres · Veille nocturne"
+  },
+  "start_hierarchy": {
+    "zoom_level": 4,
+    "region_id": "royaume_valdor",
+    "department_id": "marche_cendres",
+    "city_id": "bastion_cendres",
+    "location_id": "salle_garde"
+  },
+  "intro_dialogue_id": "citadelle_intro",
+  "start_state": {
+    "phase": "day",
+    "clock_minutes": 480,
+    "resources": {
+      "or": 40,
+      "honneur": 2,
+      "menace": 1
+    },
+    "stash_label": "ARSENAL DU BASTION",
+    "stash_items": [
+      "arbalete_legere"
+    ],
+    "initial_hint": "Parle à Élara ou approche le Brasier d'huile sur la dalle.",
+    "opening_log_with_arch": "Aube — {leader_name} ({archetype_title}) franchit la poterne du Bastion.",
+    "opening_log_default": "Aube — Entrée au Bastion des Cendres.",
+    "recruit_log_template": "{name} prête serment à la compagnie !"
+  },
+  "phase_transitions": {
+    "twilight_button_label": "Sonner le Couvre-Feu",
+    "twilight_clock_minutes": 1140,
+    "night_clock_minutes": 1260,
+    "sas_overlay_text": "VEILLE DU BASTION\n\nLes torches s'allument sur les remparts.",
+    "night_arrival_log": "Minuit — La garde double les rondes sur le chemin de ronde."
+  },
+  "travel_modifiers": [],
+  "endings": {
+    "banner_title": "CHRONIQUE ACHEVÉE — Bastion des Cendres",
+    "replay_button_label": "Rejouer la Chronique",
+    "outcome_labels": {
+      "social_win": "Garde Noire brisée par l'acier ou la parole",
+      "escaped": "Percée réussie hors du Bastion",
+      "garde_arrive": "Encerclement de la garnison",
+      "default": "Chronique conclue"
+    },
+    "status_notes": [
+      {
+        "label": "Pot-de-vin à la poterne",
+        "if_flag": "citadelle_potdevin",
+        "true_text": "Accepté (-10 Po)",
+        "false_text": "Voie directe choisie"
+      }
+    ],
+    "footer_text": "Pack de démonstration universel : aucun code spécifique requis."
+  }
+}

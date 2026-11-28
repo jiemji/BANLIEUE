@@ -322,9 +322,13 @@ func refresh() -> void:
 	]
 
 	_rebuild_characteristics()
-	_lbl_gauges.text = "Attitude : %d   |   Aura : %d   |   Moral : %d / %d\nSeuil Stress : %d (%s)" % [
+	var vg_v: Variant = DataLoader.get_ruleset_value("vital_gauge", {})
+	var vg_d: Dictionary = vg_v as Dictionary if (vg_v is Dictionary) else {}
+	var vital_lbl: String = str(vg_d.get("label", "Moral"))
+	_lbl_gauges.text = "Attitude : %d   |   Aura : %d   |   %s : %d / %d\nSeuil Stress : %d (%s)" % [
 		GameState.get_effective_attitude_for(_active_char_id),
 		GameState.get_effective_aura_for(_active_char_id),
+		vital_lbl,
 		int(st.get("moral", 60)),
 		GameState.get_effective_moral_max(_active_char_id),
 		GameState.get_effective_stress_threshold(_active_char_id),
@@ -365,14 +369,11 @@ func _rebuild_tabs() -> void:
 func _rebuild_characteristics() -> void:
 	for c in _charac_vbox.get_children():
 		c.queue_free()
-	var specs: Array[Array] = [
-		["esprit", "Esprit"],
-		["corps", "Corps"],
-		["energie", "Énergie"]
-	]
-	for sp in specs:
-		var ch_id: String = str(sp[0])
-		var ch_lbl: String = str(sp[1])
+	for sp in DataLoader.get_characteristics_catalog():
+		var ch_id: String = str(sp.get("id", ""))
+		if ch_id == "":
+			continue
+		var ch_lbl: String = str(sp.get("label", ch_id.capitalize()))
 		var val: int = GameState.get_effective_characteristic(_active_char_id, ch_id)
 		var row: HBoxContainer = HBoxContainer.new()
 		row.add_theme_constant_override("separation", 6)
@@ -500,13 +501,20 @@ func _rebuild_specialty_and_actions(cdef: Dictionary) -> void:
 		lines.append("• [Matos] %s — %s" % [str(act_d.get("label", "")), str(act_d.get("desc", ""))])
 	_lbl_specialty.text = "\n".join(lines)
 
+func _get_slot_label(slot_id: String) -> String:
+	var sdef: Dictionary = DataLoader.get_equipment_slot_def(slot_id)
+	var custom_lbl: String = str(sdef.get("label", "")).strip_edges()
+	if custom_lbl != "":
+		return custom_lbl
+	var defaults: Dictionary = {"look_top": "Haut", "look_bottom": "Bas", "tool": "Outil", "fetish": "Fétiche"}
+	return str(defaults.get(slot_id, slot_id.capitalize()))
+
 func _rebuild_equipment(prog: Dictionary) -> void:
 	for c in _equip_vbox.get_children():
 		c.queue_free()
 	var eq_var: Variant = prog.get("equipment", {})
 	var eq_d: Dictionary = eq_var as Dictionary if eq_var is Dictionary else {}
-	var slot_labels: Dictionary = {"look_top": "Haut", "look_bottom": "Bas", "tool": "Outil", "fetish": "Fétiche"}
-	for sl in CharacterSheetPanelSlotOrder:
+	for sl in DataLoader.get_equipment_slot_ids():
 		var iid: String = str(eq_d.get(sl, ""))
 		var row: HBoxContainer = HBoxContainer.new()
 		row.add_theme_constant_override("separation", 6)
@@ -516,7 +524,7 @@ func _rebuild_equipment(prog: Dictionary) -> void:
 		lbl.add_theme_font_size_override("font_size", 11)
 		if iid != "":
 			var idef: Dictionary = DataLoader.get_equipment_def(iid)
-			lbl.text = "[%s] %s — %s" % [str(slot_labels.get(sl, sl)), str(idef.get("name", iid)), _format_item_bonus(idef)]
+			lbl.text = "[%s] %s — %s" % [_get_slot_label(sl), str(idef.get("name", iid)), _format_item_bonus(idef)]
 			row.add_child(lbl)
 			var btn_rm: Button = Button.new()
 			btn_rm.text = "Retirer"
@@ -530,7 +538,7 @@ func _rebuild_equipment(prog: Dictionary) -> void:
 			)
 			row.add_child(btn_rm)
 		else:
-			lbl.text = "[%s] — Emplacement libre —" % str(slot_labels.get(sl, sl))
+			lbl.text = "[%s] — Emplacement libre —" % _get_slot_label(sl)
 			lbl.add_theme_color_override("font_color", Color(0.58, 0.60, 0.66))
 			row.add_child(lbl)
 		_equip_vbox.add_child(row)
@@ -545,7 +553,6 @@ func _rebuild_stash() -> void:
 		l_emp.add_theme_color_override("font_color", Color(0.62, 0.64, 0.70))
 		_stash_vbox.add_child(l_emp)
 		return
-	var slot_labels: Dictionary = {"look_top": "Haut", "look_bottom": "Bas", "tool": "Outil", "fetish": "Fétiche"}
 	for iid in GameState.box_stash:
 		var idef: Dictionary = DataLoader.get_equipment_def(iid)
 		if idef.is_empty():
@@ -557,7 +564,7 @@ func _rebuild_stash() -> void:
 		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		lbl.add_theme_font_size_override("font_size", 11)
-		lbl.text = "• [%s] %s (%s)" % [str(slot_labels.get(sl, sl)), str(idef.get("name", iid)), _format_item_bonus(idef)]
+		lbl.text = "• [%s] %s (%s)" % [_get_slot_label(sl), str(idef.get("name", iid)), _format_item_bonus(idef)]
 		row.add_child(lbl)
 		var btn_eq: Button = Button.new()
 		btn_eq.text = "Équiper"
