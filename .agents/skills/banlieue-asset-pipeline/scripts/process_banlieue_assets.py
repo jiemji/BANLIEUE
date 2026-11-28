@@ -838,6 +838,9 @@ def _validate_single_scenario_pack(game_root: str, sid: str, pack_dir: str, erro
         for pk, pv in rd.get("props", {}).items():
             if isinstance(pv, dict):
                 props_catalog[str(pk)] = pv
+        for sl_e in rd.get("equipment_slots", []):
+            if isinstance(sl_e, dict) and sl_e.get("id"):
+                valid_slots.add(str(sl_e["id"]))
 
     for rf in _list_pack_json_files(os.path.join(pack_dir, "rules")):
         with open(rf, "r", encoding="utf-8") as f:
@@ -905,6 +908,18 @@ def _validate_single_scenario_pack(game_root: str, sid: str, pack_dir: str, erro
             radio_stations.extend(json.load(f).get("stations", []))
     if not radio_stations:
         errors.append(f"[{sid}] No radio stations defined in pack")
+
+    # Optional theme.json and strings.json validation
+    for opt_fn in ("theme.json", "strings.json"):
+        opt_fp = os.path.join(pack_dir, opt_fn)
+        if os.path.exists(opt_fp):
+            try:
+                with open(opt_fp, "r", encoding="utf-8") as f:
+                    opt_data = json.load(f)
+                if not isinstance(opt_data, dict):
+                    errors.append(f"[{sid}] {opt_fn} must be a JSON object")
+            except Exception as exc:
+                errors.append(f"[{sid}] Invalid JSON in {opt_fn}: {exc}")
 
     # World hierarchy N1-N4
     valid_statuses = {"playable", "locked", "undescribed"}

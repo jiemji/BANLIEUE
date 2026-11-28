@@ -1,0 +1,18 @@
+{
+  "game_title": "MON UNIVERS",
+  "game_subtitle": "JDR TACTIQUE & CHRONIQUES",
+  "new_game_title": "NOUVELLE PARTIE — SCÉNARIO & PROTAGONISTE",
+  "fresh_start_label": "Nouveau départ",
+  "save_slot_prefix": "Archive",
+  "save_slot_empty_badge": "VIDE",
+  "save_modal_subtitle": "3 emplacements manuels — Archives (sauvegarde du scénario en cours et import inter-scénarios).",
+  "no_save_tooltip": "Aucune archive enregistrée",
+  "empty_slot_tooltip": "Emplacement vide",
+  "squad_header": "GROUPE MODULABLE (Touches 1–6)",
+  "journal_header": "PISTES & JOURNAL",
+  "radio_zap_button": "Canal suivant",
+  "resource_currency_suffix": "Cr",
+  "resource_favors_label": "Faveurs",
+  "resource_aura_label": "Aura",
+  "resource_notoriety_label": "Notoriété"
+}

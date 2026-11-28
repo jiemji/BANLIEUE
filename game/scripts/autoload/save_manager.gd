@@ -4,13 +4,14 @@ extends Node
 
 const SAVE_DIR: String = "user://saves"
 const SLOT_COUNT: int = 3
-const SLOT_LABELS: Array[String] = ["Cassette A", "Cassette B", "Cassette C"]
+const SLOT_LETTERS: Array[String] = ["A", "B", "C"]
 const SCHEMA_VERSION: int = 2
 
-## Retourne le libellé d'affichage de la cassette pour un index 1..3.
+## Retourne le libellé paramétrable d'un emplacement de sauvegarde pour un index 1..3.
 func get_slot_label(slot_idx: int) -> String:
 	var idx: int = clampi(slot_idx, 1, SLOT_COUNT) - 1
-	return SLOT_LABELS[idx]
+	var prefix: String = DataLoader.get_ui_string("save_slot_prefix", "Cassette")
+	return "%s %s" % [prefix, SLOT_LETTERS[idx]]
 
 func get_slot_path(slot_idx: int) -> String:
 	var safe_idx: int = clampi(slot_idx, 1, SLOT_COUNT)

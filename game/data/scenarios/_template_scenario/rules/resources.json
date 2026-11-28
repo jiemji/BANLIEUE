@@ -1,0 +1,28 @@
+{
+  "resources": [
+    {
+      "id": "credits",
+      "label": "Crédits",
+      "suffix": "Cr",
+      "default": 50,
+      "min": 0,
+      "show_in_hud": true
+    },
+    {
+      "id": "renommee",
+      "label": "Renommée",
+      "suffix": "",
+      "default": 0,
+      "min": 0,
+      "show_in_hud": true
+    },
+    {
+      "id": "alerte",
+      "label": "Alerte",
+      "suffix": "",
+      "default": 1,
+      "min": 0,
+      "show_in_hud": true
+    }
+  ]
+}

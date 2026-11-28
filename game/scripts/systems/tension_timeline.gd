@@ -363,6 +363,17 @@ func get_acting_ally() -> Dictionary:
 func is_charge_window_active() -> bool:
 	return active and not pending_enemy_charge.is_empty()
 
+## Calcule la durée (s) du bandeau d'alerte de Charge selon ruleset.json ("fixed" par défaut ou "energy_diff").
+func compute_charge_window_seconds(attacker_stat: int, defender_stat: int) -> float:
+	var cw_v: Variant = DataLoader.get_ruleset_value("charge_window", {})
+	var cw: Dictionary = cw_v as Dictionary if (cw_v is Dictionary) else {}
+	var mode: String = str(cw.get("mode", "fixed"))
+	var min_sec: float = maxf(1.0, float(cw.get("min_seconds", 5.0)))
+	var base_sec: float = float(cw.get("base_seconds", CHARGE_WINDOW_SECONDS if mode == "fixed" else 5.0))
+	if mode == "energy_diff":
+		return maxf(min_sec, base_sec + float(defender_stat) + float(defender_stat - attacker_stat))
+	return maxf(1.0, base_sec)
+
 ## Calcule le budget de points de mouvement (2 à 3 cases) d'un PJ par tour selon Corps et Esquive.
 func compute_ally_move_points(char_id: String) -> int:
 	var corps_v: int = GameState.get_effective_characteristic(char_id, "corps")
@@ -2176,6 +2187,14 @@ func _execute_enemy_turn(enemy: Dictionary) -> void:
 	if dist >= 2 and dist <= 5 and bool(enemy.get("can_charge", true)):
 		var landing: Vector2i = find_closest_adjacent_cell(ex, ey, ax, ay, "enemy", eid)
 		if landing.x >= 0:
+			var cw_v: Variant = DataLoader.get_ruleset_value("charge_window", {})
+			var cw_d: Dictionary = cw_v as Dictionary if (cw_v is Dictionary) else {}
+			var stat_id: String = str(cw_d.get("stat_id", "energie"))
+			var att_ch_v: Variant = enemy.get("characteristics", {})
+			var att_ch: Dictionary = att_ch_v as Dictionary if (att_ch_v is Dictionary) else {}
+			var att_stat: int = int(att_ch.get(stat_id, enemy.get(stat_id, 3)))
+			var def_stat: int = GameState.get_effective_characteristic(target_aid, stat_id)
+			var cw_sec: float = compute_charge_window_seconds(att_stat, def_stat)
 			pending_enemy_charge = {
 				"enemy_id": eid,
 				"enemy_name": ename,
@@ -2187,11 +2206,11 @@ func _execute_enemy_turn(enemy: Dictionary) -> void:
 				"to_y": landing.y,
 				"target_x": ax,
 				"target_y": ay,
-				"time_left": CHARGE_WINDOW_SECONDS,
-				"time_max": CHARGE_WINDOW_SECONDS,
+				"time_left": cw_sec,
+				"time_max": cw_sec,
 				"attempted_allies": []
 			}
-			var alert_msg: String = "⚡ ALERTE CHARGE (10 s) ! %s fonce vers %s (%d,%d) — déclenche une Interception depuis un PJ !" % [ename, target_aname, landing.x, landing.y]
+			var alert_msg: String = "⚡ ALERTE CHARGE (%d s) ! %s fonce vers %s (%d,%d) — déclenche une Interception depuis un PJ !" % [int(round(cw_sec)), ename, target_aname, landing.x, landing.y]
 			_push_log(alert_msg)
 			AudioRadio.play_charge_alert()
 			_sync_step_state()

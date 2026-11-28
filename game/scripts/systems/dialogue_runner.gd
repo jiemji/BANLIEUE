@@ -236,6 +236,28 @@ func _check_conditions(cond_var: Variant) -> Dictionary:
 		var max_not: int = int(cond.get("max_notoriete", 99))
 		if GameState.notoriete > max_not:
 			return {"ok": false, "reason": "Trop de Notoriété (%d max)" % max_not}
+	if cond.has("min_resources"):
+		var min_res_v: Variant = cond.get("min_resources", {})
+		if min_res_v is Dictionary:
+			var min_res_d: Dictionary = min_res_v as Dictionary
+			for rk in min_res_d.keys():
+				var rid: String = str(rk)
+				var req_v: int = int(min_res_d.get(rk, 0))
+				if GameState.get_resource(rid, 0) < req_v:
+					var rdef: Dictionary = DataLoader.get_resource_def(rid)
+					var rlbl: String = str(rdef.get("label", rid.capitalize()))
+					return {"ok": false, "reason": "%s %d+ requis" % [rlbl, req_v]}
+	if cond.has("max_resources"):
+		var max_res_v: Variant = cond.get("max_resources", {})
+		if max_res_v is Dictionary:
+			var max_res_d: Dictionary = max_res_v as Dictionary
+			for rk in max_res_d.keys():
+				var rid: String = str(rk)
+				var max_v: int = int(max_res_d.get(rk, 999999))
+				if GameState.get_resource(rid, 0) > max_v:
+					var rdef: Dictionary = DataLoader.get_resource_def(rid)
+					var rlbl: String = str(rdef.get("label", rid.capitalize()))
+					return {"ok": false, "reason": "%s max %d" % [rlbl, max_v]}
 	if cond.has("min_moral"):
 		var req_mor: int = int(cond.get("min_moral", 0))
 		if GameState.get_lowest_moral() < req_mor:
@@ -293,15 +315,20 @@ func _apply_effects(eff_var: Variant) -> Dictionary:
 		return triggers
 	var eff: Dictionary = eff_var as Dictionary
 
+	if eff.has("resources"):
+		var res_v: Variant = eff.get("resources", {})
+		if res_v is Dictionary:
+			var res_d: Dictionary = res_v as Dictionary
+			for rk in res_d.keys():
+				GameState.modify_resource(str(rk), int(res_d.get(rk, 0)))
 	if eff.has("francs"):
-		var df: int = int(eff.get("francs", 0))
-		GameState.francs = maxi(0, GameState.francs + df)
+		GameState.modify_resource("francs", int(eff.get("francs", 0)))
 	if eff.has("faveurs"):
-		GameState.faveurs += int(eff.get("faveurs", 0))
+		GameState.modify_resource("faveurs", int(eff.get("faveurs", 0)))
 	if eff.has("notoriete"):
-		GameState.notoriete += int(eff.get("notoriete", 0))
+		GameState.modify_resource("notoriete", int(eff.get("notoriete", 0)))
 	if eff.has("aura_bonus"):
-		GameState.aura_bonus += int(eff.get("aura_bonus", 0))
+		GameState.modify_resource("aura_bonus", int(eff.get("aura_bonus", 0)))
 	if eff.has("advance_clock"):
 		GameState.advance_clock(int(eff.get("advance_clock", 0)))
 	if eff.has("set_phase"):

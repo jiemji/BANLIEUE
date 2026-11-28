@@ -7,6 +7,8 @@ signal cancelled
 signal scenario_preview_changed(scenario_id: String)
 
 var _main_panel: PanelContainer = null
+var _lbl_title: Label = null
+var _arch_card: PanelContainer = null
 var _lbl_sub: Label = null
 var _scenarios_hbox: HBoxContainer = null
 var _lbl_scenario_synopsis: Label = null
@@ -83,11 +85,11 @@ func _build_ui() -> void:
 	head_vb.add_theme_constant_override("separation", 2)
 	head_row.add_child(head_vb)
 
-	var lbl_title: Label = Label.new()
-	lbl_title.text = "NOUVELLE PARTIE — SCÉNARIO & CHEF DE BANDE"
-	lbl_title.add_theme_font_size_override("font_size", 18)
-	lbl_title.add_theme_color_override("font_color", Color(0.95, 0.55, 0.16))
-	head_vb.add_child(lbl_title)
+	_lbl_title = Label.new()
+	_lbl_title.text = "NOUVELLE PARTIE — SCÉNARIO & CHEF DE BANDE"
+	_lbl_title.add_theme_font_size_override("font_size", 18)
+	_lbl_title.add_theme_color_override("font_color", Color(0.95, 0.55, 0.16))
+	head_vb.add_child(_lbl_title)
 
 	_lbl_sub = Label.new()
 	_lbl_sub.text = ""
@@ -252,17 +254,17 @@ func _build_ui() -> void:
 	right_col.add_child(_arch_grid)
 
 	# Fiche de l'archétype sélectionné
-	var arch_card: PanelContainer = PanelContainer.new()
-	arch_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	arch_card.add_theme_stylebox_override("panel", _make_style(Color(0.11, 0.11, 0.14), Color(0.95, 0.55, 0.16), 2, 10))
-	right_col.add_child(arch_card)
+	_arch_card = PanelContainer.new()
+	_arch_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_arch_card.add_theme_stylebox_override("panel", _make_style(Color(0.11, 0.11, 0.14), Color(0.95, 0.55, 0.16), 2, 10))
+	right_col.add_child(_arch_card)
 
 	var arch_scroll: ScrollContainer = ScrollContainer.new()
 	arch_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	arch_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	arch_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	arch_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
-	arch_card.add_child(arch_scroll)
+	_arch_card.add_child(arch_scroll)
 
 	var a_vb: VBoxContainer = VBoxContainer.new()
 	a_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -367,6 +369,18 @@ func select_scenario(scenario_id: String, emit_preview: bool = true) -> void:
 	if not bool(DataLoader.scenario_manifest.get("allow_import_cassette", true)):
 		_selected_import_slot = 0
 
+	var col_bg: Color = DataLoader.get_theme_color("bg_panel", Color(0.08, 0.08, 0.10, 0.97))
+	var col_border: Color = DataLoader.get_theme_color("border_primary", Color(0.85, 0.17, 0.17))
+	var col_card: Color = DataLoader.get_theme_color("bg_card", Color(0.11, 0.11, 0.14))
+	var col_accent: Color = DataLoader.get_theme_color("accent_primary", Color(0.95, 0.55, 0.16))
+	if _main_panel != null:
+		_main_panel.add_theme_stylebox_override("panel", _make_style(col_bg, col_border, 3, 12))
+	if _arch_card != null:
+		_arch_card.add_theme_stylebox_override("panel", _make_style(col_card, col_accent, 2, 10))
+	if _lbl_title != null:
+		_lbl_title.text = DataLoader.get_ui_string("new_game_title", "NOUVELLE PARTIE — SCÉNARIO & CHEF DE BANDE")
+		_lbl_title.add_theme_color_override("font_color", col_accent)
+
 	_lbl_sub.text = str(DataLoader.scenario_manifest.get("new_game_subtitle", DataLoader.scenario_manifest.get("subtitle", "")))
 	_lbl_scenario_synopsis.text = str(DataLoader.scenario_manifest.get("synopsis", ""))
 	_lbl_squad_note.text = str(DataLoader.scenario_manifest.get("squad_start_note", ""))
@@ -428,7 +442,7 @@ func _rebuild_import_buttons() -> void:
 	_import_hbox.add_child(l_mode)
 
 	var btn_fresh: Button = Button.new()
-	btn_fresh.text = "Bande neuve"
+	btn_fresh.text = DataLoader.get_ui_string("fresh_start_label", "Bande neuve")
 	btn_fresh.custom_minimum_size = Vector2(0, 24)
 	btn_fresh.add_theme_font_size_override("font_size", 11)
 	if _selected_import_slot == 0:
@@ -456,7 +470,7 @@ func _rebuild_import_buttons() -> void:
 				int(meta.get("notoriete", 1))
 			]
 		else:
-			b_imp.tooltip_text = "Cassette vide"
+			b_imp.tooltip_text = DataLoader.get_ui_string("empty_slot_tooltip", "Cassette vide")
 		if _selected_import_slot == slot_i:
 			b_imp.add_theme_color_override("font_color", Color(0.56, 0.96, 0.68))
 			b_imp.add_theme_stylebox_override("normal", _make_style(Color(0.10, 0.24, 0.14), Color(0.46, 0.90, 0.56), 2, 5))

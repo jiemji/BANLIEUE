@@ -651,6 +651,68 @@ func _run_unit_checks() -> void:
 	_assert(bool(vig_cov.get("in_cover", false)) and int(vig_cov.get("defense_bonus", 0)) == 2, "vigile_couvert starts behind Palettes lourdes (+2 DD dist)")
 	tl_arene.queue_free()
 
+	# Tester Jalon U1 : theme.json & strings.json helpers + fallbacks
+	var def_border: Color = dl.call("get_theme_color", "border_primary", Color(0.85, 0.17, 0.17)) as Color
+	_assert(def_border.is_equal_approx(Color(0.85, 0.17, 0.17)), "get_theme_color returns exact fallback when no theme override")
+	_assert(bool(dl.call("get_theme_flag", "show_radio_widget", true)), "get_theme_flag show_radio_widget defaults true")
+	_assert(str(dl.call("get_ui_string", "game_title", "BANLIEUE")) == "BANLIEUE", "get_ui_string defaults cleanly when key missing")
+	_assert(str(svm.call("get_slot_label", 1)) == "Cassette A", "SaveManager slot 1 defaults to Cassette A")
+	dl.set("ui_theme", {"colors": {"border_primary": "#38bdf8"}, "features": {"show_radio_widget": false}})
+	dl.set("ui_strings", {"game_title": "ORBITAL 9", "save_slot_prefix": "Cristal"})
+	var ov_border: Color = dl.call("get_theme_color", "border_primary", Color(0.85, 0.17, 0.17)) as Color
+	_assert(ov_border.is_equal_approx(Color.from_string("#38bdf8", Color.WHITE)), "get_theme_color parses hex override #38bdf8")
+	_assert(not bool(dl.call("get_theme_flag", "show_radio_widget", true)), "get_theme_flag honors show_radio_widget=false override")
+	_assert(str(dl.call("get_ui_string", "game_title", "BANLIEUE")) == "ORBITAL 9", "get_ui_string returns override ORBITAL 9")
+	_assert(str(svm.call("get_slot_label", 2)) == "Cristal B", "SaveManager slot 2 uses save_slot_prefix override -> Cristal B")
+	dl.call("load_all", "couvre_feu_galaxian")
+
+	# Tester Jalon U2 : ressources génériques, slots, ruleset & fenêtre de charge dynamique
+	gs.call("reset_new_slice", {})
+	var cur_credits: int = int(gs.call("modify_resource", "credits", 42))
+	_assert(cur_credits == 42 and int(gs.call("get_resource", "credits", 0)) == 42, "GameState modify_resource/get_resource handles arbitrary resource credits")
+	gs.call("modify_resource", "francs", 15)
+	_assert(int(gs.get("francs")) == int(gs.call("get_resource", "francs", 0)), "GameState modify_resource keeps legacy francs synced")
+	var dr_u2: Node = dr_script.new() as Node
+	root.add_child(dr_u2)
+	var cond_ok: Dictionary = dr_u2.call("_check_conditions", {"min_resources": {"credits": 40}}) as Dictionary
+	var cond_no: Dictionary = dr_u2.call("_check_conditions", {"min_resources": {"credits": 60}}) as Dictionary
+	_assert(bool(cond_ok.get("ok", false)) and not bool(cond_no.get("ok", true)), "DialogueRunner _check_conditions evaluates min_resources dynamically")
+	dr_u2.call("_apply_effects", {"resources": {"credits": 18, "francs": -5}})
+	_assert(int(gs.call("get_resource", "credits", 0)) == 60, "DialogueRunner _apply_effects modifies arbitrary resources")
+	dr_u2.queue_free()
+
+	dl.call("_ingest_rules_dict", {
+		"equipment_slots": [
+			{"id": "armor", "label": "Armure"},
+			{"id": "implant", "label": "Implant"}
+		],
+		"ruleset": {
+			"characteristics": [
+				{"id": "sagesse", "label": "Sagesse"},
+				{"id": "tech", "label": "Ingénierie"}
+			],
+			"charge_window": {
+				"mode": "energy_diff",
+				"base_seconds": 5.0,
+				"min_seconds": 5.0,
+				"stat_id": "energie"
+			}
+		}
+	})
+	_assert(str(dl.call("get_characteristic_label", "sagesse")) == "Sagesse" and str(dl.call("get_characteristic_label", "tech")) == "Ingénierie", "DataLoader get_characteristic_label resolves custom ruleset characteristics")
+	_assert((dl.call("get_equipment_slot_ids") as Array).has("implant"), "DataLoader get_equipment_slot_ids exposes custom slots from ruleset")
+	var tl_u2: Node = tl_script.new() as Node
+	root.add_child(tl_u2)
+	_assert(absf(float(tl_u2.call("compute_charge_window_seconds", 6, 4)) - 7.0) < 0.01, "energy_diff charge window: def=4, att=6 -> 7.0s")
+	_assert(absf(float(tl_u2.call("compute_charge_window_seconds", 3, 4)) - 10.0) < 0.01, "energy_diff charge window: def=4, att=3 -> 10.0s")
+	_assert(absf(float(tl_u2.call("compute_charge_window_seconds", 9, 2)) - 5.0) < 0.01, "energy_diff charge window floors at min_seconds (5.0s)")
+	tl_u2.queue_free()
+	dl.call("load_all", "couvre_feu_galaxian")
+	var tl_def_cw: Node = tl_script.new() as Node
+	root.add_child(tl_def_cw)
+	_assert(absf(float(tl_def_cw.call("compute_charge_window_seconds", 3, 4)) - 10.0) < 0.01, "Default Banlieue charge window remains fixed 10.0s")
+	tl_def_cw.queue_free()
+
 	# Recharger directement la Cassette C (slot 3) bascule automatiquement DataLoader vers couvre_feu_galaxian
 	_assert(bool(svm.call("load_slot", 3)), "Loading slot 3 from arene_tactique_quai succeeds")
 	_assert(str(dl.get("active_scenario_id")) == "couvre_feu_galaxian" and (dl.get("locations") as Dictionary).size() == 11, "load_slot(3) automatically switches pack back to couvre_feu_galaxian (11 interiors)")

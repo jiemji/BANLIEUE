@@ -20,6 +20,7 @@ var francs: int = 25
 var faveurs: int = 0
 var notoriete: int = 1
 var aura_bonus: int = 0
+var resources: Dictionary = {}
 
 var flags: Dictionary = {}
 var clues: Array[String] = []
@@ -71,10 +72,25 @@ func start_scenario_session(profile: Dictionary = {}, scenario_id: String = "", 
 
 	phase = str(st_cfg.get("phase", "day"))
 	clock_minutes = int(st_cfg.get("clock_minutes", 17 * 60 + 30))
-	francs = int(st_cfg.get("francs", 25))
-	faveurs = int(st_cfg.get("faveurs", 0))
-	notoriete = int(st_cfg.get("notoriete", 1))
-	aura_bonus = int(st_cfg.get("aura_bonus", 0))
+	resources.clear()
+	for rdef in DataLoader.get_resources_catalog():
+		var rid: String = str(rdef.get("id", ""))
+		if rid != "":
+			resources[rid] = int(rdef.get("default", 0))
+	var raw_res_cfg: Variant = st_cfg.get("resources", {})
+	if raw_res_cfg is Dictionary:
+		var rcfg: Dictionary = raw_res_cfg as Dictionary
+		for rk in rcfg.keys():
+			resources[str(rk)] = int(rcfg.get(rk, 0))
+	if st_cfg.has("francs") or not resources.has("francs"):
+		resources["francs"] = int(st_cfg.get("francs", resources.get("francs", 25)))
+	if st_cfg.has("faveurs") or not resources.has("faveurs"):
+		resources["faveurs"] = int(st_cfg.get("faveurs", resources.get("faveurs", 0)))
+	if st_cfg.has("notoriete") or not resources.has("notoriete"):
+		resources["notoriete"] = int(st_cfg.get("notoriete", resources.get("notoriete", 1)))
+	if st_cfg.has("aura_bonus") or not resources.has("aura_bonus"):
+		resources["aura_bonus"] = int(st_cfg.get("aura_bonus", resources.get("aura_bonus", 0)))
+	_sync_legacy_resources_from_dict()
 
 	flags.clear()
 	clues.clear()
@@ -158,9 +174,17 @@ func start_scenario_session(profile: Dictionary = {}, scenario_id: String = "", 
 	DataLoader.apply_leader_profile(leader_profile)
 
 	if not arch_def.is_empty():
-		francs += int(arch_def.get("francs_bonus", 0))
-		faveurs += int(arch_def.get("faveurs_bonus", 0))
-		aura_bonus += int(arch_def.get("aura_bonus", 0))
+		var rbon_v: Variant = arch_def.get("resource_bonuses", {})
+		if rbon_v is Dictionary:
+			var rbon_d: Dictionary = rbon_v as Dictionary
+			for rbk in rbon_d.keys():
+				modify_resource(str(rbk), int(rbon_d.get(rbk, 0)))
+		if int(arch_def.get("francs_bonus", 0)) != 0:
+			modify_resource("francs", int(arch_def.get("francs_bonus", 0)))
+		if int(arch_def.get("faveurs_bonus", 0)) != 0:
+			modify_resource("faveurs", int(arch_def.get("faveurs_bonus", 0)))
+		if int(arch_def.get("aura_bonus", 0)) != 0:
+			modify_resource("aura_bonus", int(arch_def.get("aura_bonus", 0)))
 		var sf_var: Variant = arch_def.get("start_flags", [])
 		if sf_var is Array:
 			for fl_var in (sf_var as Array):
@@ -217,9 +241,18 @@ func _apply_cassette_import(imported_data: Dictionary, allow_companions: bool, s
 	var gs_d: Dictionary = gs_var as Dictionary
 	var leader_cid: String = DataLoader.get_leader_char_id()
 
-	francs = maxi(francs, int(gs_d.get("francs", francs)))
-	faveurs = maxi(faveurs, int(gs_d.get("faveurs", faveurs)))
-	notoriete = maxi(notoriete, int(gs_d.get("notoriete", notoriete)))
+	var src_res_v: Variant = gs_d.get("resources", {})
+	if src_res_v is Dictionary:
+		var src_res: Dictionary = src_res_v as Dictionary
+		for rk in src_res.keys():
+			var rks: String = str(rk)
+			set_resource(rks, maxi(get_resource(rks, 0), int(src_res.get(rk, 0))))
+	if gs_d.has("francs"):
+		set_resource("francs", maxi(francs, int(gs_d.get("francs", francs))))
+	if gs_d.has("faveurs"):
+		set_resource("faveurs", maxi(faveurs, int(gs_d.get("faveurs", faveurs))))
+	if gs_d.has("notoriete"):
+		set_resource("notoriete", maxi(notoriete, int(gs_d.get("notoriete", notoriete))))
 
 	# Fusionner le coffre compatible sans dupliquer
 	var saved_stash_v: Variant = gs_d.get("box_stash", [])
@@ -257,12 +290,16 @@ func _apply_cassette_import(imported_data: Dictionary, allow_companions: bool, s
 						dst_sk[skid] = clampi(int(src_sk.get(sk_k, 0)), -3, 5)
 			dst_p["skills"] = dst_sk
 
+			var slot_ids: Array[String] = DataLoader.get_equipment_slot_ids()
 			var dst_eq_v: Variant = dst_p.get("equipment", {})
-			var dst_eq: Dictionary = (dst_eq_v as Dictionary).duplicate(true) if dst_eq_v is Dictionary else {"look_top": "", "look_bottom": "", "tool": "", "fetish": ""}
+			var dst_eq: Dictionary = (dst_eq_v as Dictionary).duplicate(true) if dst_eq_v is Dictionary else {}
+			for sl_init in slot_ids:
+				if not dst_eq.has(sl_init):
+					dst_eq[sl_init] = ""
 			var src_eq_v: Variant = src_p.get("equipment", {})
 			if src_eq_v is Dictionary:
 				var src_eq: Dictionary = src_eq_v as Dictionary
-				for sl in EQUIP_SLOTS:
+				for sl in slot_ids:
 					var eq_id: String = str(src_eq.get(sl, ""))
 					if eq_id != "" and not DataLoader.get_equipment_def(eq_id).is_empty():
 						dst_eq[sl] = eq_id
@@ -438,11 +475,14 @@ func _ensure_progression_entry(char_id: String, initial_xp: int = 0) -> void:
 		var skd: Dictionary = raw_sk as Dictionary
 		for sk_k in skd.keys():
 			base_skills[str(sk_k)] = int(skd.get(sk_k, 0))
-	var base_eq: Dictionary = {"look_top": "", "look_bottom": "", "tool": "", "fetish": ""}
+	var base_eq: Dictionary = {}
+	var slot_ids: Array[String] = DataLoader.get_equipment_slot_ids()
+	for sl_init in slot_ids:
+		base_eq[sl_init] = ""
 	var raw_eq: Variant = cdef.get("default_equipment", {})
 	if raw_eq is Dictionary:
 		var eqd: Dictionary = raw_eq as Dictionary
-		for sl_k in EQUIP_SLOTS:
+		for sl_k in slot_ids:
 			base_eq[sl_k] = str(eqd.get(sl_k, ""))
 	var empty_traits: Array[String] = []
 	member_progression[char_id] = {
@@ -467,7 +507,7 @@ func _get_equipped_item_ids(char_id: String) -> Array[String]:
 	var eq_var: Variant = prog.get("equipment", {})
 	if eq_var is Dictionary:
 		var eq_d: Dictionary = eq_var as Dictionary
-		for slot_k in EQUIP_SLOTS:
+		for slot_k in DataLoader.get_equipment_slot_ids():
 			var iid: String = str(eq_d.get(slot_k, ""))
 			if iid != "":
 				res.append(iid)
@@ -690,13 +730,9 @@ func get_skill_charac_id(skill_id: String) -> String:
 	var sk_def: Dictionary = DataLoader.get_skill_def(skill_id)
 	return str(sk_def.get("charac", "esprit"))
 
-## Retourne le libellé lisible d'une caractéristique (Esprit, Corps ou Énergie).
+## Retourne le libellé lisible d'une caractéristique selon le ruleset du pack actif.
 func get_charac_label(charac_id: String) -> String:
-	if charac_id == "corps":
-		return "Corps"
-	if charac_id == "energie":
-		return "Énergie"
-	return "Esprit"
+	return DataLoader.get_characteristic_label(charac_id)
 
 ## Sélectionne le meilleur lanceur du groupe actif (ou le personnage imposé) pour un test de compétence.
 func get_best_active_group_roller(skill_id: String, specific_char_id: String = "") -> Dictionary:
@@ -961,7 +997,7 @@ func remove_item_from_group_or_stash(item_id: String) -> bool:
 		var eq_var: Variant = prog.get("equipment", {})
 		if eq_var is Dictionary:
 			var eq_d: Dictionary = (eq_var as Dictionary).duplicate(true)
-			for sl in EQUIP_SLOTS:
+			for sl in DataLoader.get_equipment_slot_ids():
 				if str(eq_d.get(sl, "")) == item_id:
 					eq_d[sl] = ""
 					prog["equipment"] = eq_d
@@ -986,11 +1022,15 @@ func equip_item(char_id: String, item_id: String) -> bool:
 	if idef.is_empty() or not box_stash.has(item_id):
 		return false
 	var slot_name: String = str(idef.get("slot", ""))
-	if not EQUIP_SLOTS.has(slot_name):
+	var slot_ids: Array[String] = DataLoader.get_equipment_slot_ids()
+	if not slot_ids.has(slot_name):
 		return false
 	var prog: Dictionary = get_member_progression(char_id)
 	var eq_var: Variant = prog.get("equipment", {})
-	var eq_d: Dictionary = (eq_var as Dictionary).duplicate(true) if eq_var is Dictionary else {"look_top": "", "look_bottom": "", "tool": "", "fetish": ""}
+	var eq_d: Dictionary = (eq_var as Dictionary).duplicate(true) if eq_var is Dictionary else {}
+	for sl_init in slot_ids:
+		if not eq_d.has(sl_init):
+			eq_d[sl_init] = ""
 	var idx: int = box_stash.find(item_id)
 	if idx >= 0:
 		box_stash.remove_at(idx)
@@ -1181,6 +1221,7 @@ func to_save_dict() -> Dictionary:
 		"faveurs": faveurs,
 		"notoriete": notoriete,
 		"aura_bonus": aura_bonus,
+		"resources": resources.duplicate(true),
 		"flags": flags.duplicate(true),
 		"clues": clues_copy,
 		"activity_log": log_copy,
@@ -1218,10 +1259,30 @@ func load_from_save_dict(profile_data: Dictionary, state_data: Dictionary) -> vo
 
 	phase = str(state_data.get("phase", str(st_cfg.get("phase", "day"))))
 	clock_minutes = int(state_data.get("clock_minutes", int(st_cfg.get("clock_minutes", 1050))))
-	francs = int(state_data.get("francs", int(st_cfg.get("francs", 25))))
-	faveurs = int(state_data.get("faveurs", int(st_cfg.get("faveurs", 0))))
-	notoriete = int(state_data.get("notoriete", int(st_cfg.get("notoriete", 1))))
-	aura_bonus = int(state_data.get("aura_bonus", state_data.get("fasa_bonus", 0)))
+	resources.clear()
+	for rdef in DataLoader.get_resources_catalog():
+		var rid: String = str(rdef.get("id", ""))
+		if rid != "":
+			resources[rid] = int(rdef.get("default", 0))
+	var st_res_v: Variant = st_cfg.get("resources", {})
+	if st_res_v is Dictionary:
+		var st_res: Dictionary = st_res_v as Dictionary
+		for rk in st_res.keys():
+			resources[str(rk)] = int(st_res.get(rk, 0))
+	var saved_res_v: Variant = state_data.get("resources", {})
+	if saved_res_v is Dictionary:
+		var saved_res: Dictionary = saved_res_v as Dictionary
+		for srk in saved_res.keys():
+			resources[str(srk)] = int(saved_res.get(srk, 0))
+	if state_data.has("francs") or st_cfg.has("francs") or not resources.has("francs"):
+		resources["francs"] = int(state_data.get("francs", int(st_cfg.get("francs", resources.get("francs", 25)))))
+	if state_data.has("faveurs") or st_cfg.has("faveurs") or not resources.has("faveurs"):
+		resources["faveurs"] = int(state_data.get("faveurs", int(st_cfg.get("faveurs", resources.get("faveurs", 0)))))
+	if state_data.has("notoriete") or st_cfg.has("notoriete") or not resources.has("notoriete"):
+		resources["notoriete"] = int(state_data.get("notoriete", int(st_cfg.get("notoriete", resources.get("notoriete", 1)))))
+	if state_data.has("aura_bonus") or state_data.has("fasa_bonus") or not resources.has("aura_bonus"):
+		resources["aura_bonus"] = int(state_data.get("aura_bonus", state_data.get("fasa_bonus", resources.get("aura_bonus", 0))))
+	_sync_legacy_resources_from_dict()
 
 	unlocked_nodes.clear()
 	var unl_var: Variant = state_data.get("unlocked_nodes", [])
@@ -1308,3 +1369,40 @@ func load_from_save_dict(profile_data: Dictionary, state_data: Dictionary) -> vo
 	active_group_changed.emit(active_group_id)
 	zoom_changed.emit(current_zoom_level, emit_id)
 	state_changed.emit()
+
+func _sync_legacy_resources_from_dict() -> void:
+	francs = int(resources.get("francs", francs))
+	faveurs = int(resources.get("faveurs", faveurs))
+	notoriete = int(resources.get("notoriete", notoriete))
+	aura_bonus = int(resources.get("aura_bonus", aura_bonus))
+
+## Retourne la valeur courante d'une ressource générique (ou l'un des champs historiques francs/faveurs/notoriete/aura_bonus).
+func get_resource(res_id: String, fallback: int = 0) -> int:
+	if res_id == "francs":
+		return francs
+	if res_id == "faveurs":
+		return faveurs
+	if res_id == "notoriete":
+		return notoriete
+	if res_id == "aura_bonus":
+		return aura_bonus
+	return int(resources.get(res_id, fallback))
+
+## Définit la valeur d'une ressource en respectant les bornes min/max éventuelles de rules/resources.json.
+func set_resource(res_id: String, value: int) -> void:
+	var rdef: Dictionary = DataLoader.get_resource_def(res_id)
+	var clamped: int = value
+	if rdef.has("min"):
+		clamped = maxi(int(rdef.get("min", clamped)), clamped)
+	elif res_id == "francs" or res_id == "notoriete":
+		clamped = maxi(0, clamped)
+	if rdef.has("max"):
+		clamped = mini(int(rdef.get("max", clamped)), clamped)
+	resources[res_id] = clamped
+	_sync_legacy_resources_from_dict()
+
+## Applique un delta positif ou négatif sur une ressource générique et retourne sa nouvelle valeur.
+func modify_resource(res_id: String, delta: int) -> int:
+	var next_v: int = get_resource(res_id, 0) + delta
+	set_resource(res_id, next_v)
+	return get_resource(res_id, 0)

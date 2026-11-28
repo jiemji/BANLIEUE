@@ -10,6 +10,8 @@ var scenarios_catalog: Array[Dictionary] = []
 var scenarios_by_id: Dictionary = {}
 var active_scenario_id: String = ""
 var scenario_manifest: Dictionary = {}
+var ui_theme: Dictionary = {}
+var ui_strings: Dictionary = {}
 
 var characters: Dictionary = {}
 var regions: Dictionary = {}
@@ -32,6 +34,11 @@ var combat_actions_by_id: Dictionary = {}
 var combat_actions_order: Array[String] = []
 var specialties_by_id: Dictionary = {}
 var props_catalog: Dictionary = {}
+var resources_catalog: Array[Dictionary] = []
+var resources_by_id: Dictionary = {}
+var equipment_slots_catalog: Array[Dictionary] = []
+var equipment_slots_by_id: Dictionary = {}
+var ruleset: Dictionary = {}
 
 var _base_leader_def: Dictionary = {}
 var _part_image_cache: Dictionary = {}
@@ -170,7 +177,14 @@ func load_all(scenario_id: String = "") -> void:
 	combat_actions_order.clear()
 	specialties_by_id.clear()
 	props_catalog.clear()
+	resources_catalog.clear()
+	resources_by_id.clear()
+	equipment_slots_catalog.clear()
+	equipment_slots_by_id.clear()
+	ruleset.clear()
 	_base_leader_def.clear()
+	ui_theme.clear()
+	ui_strings.clear()
 	_part_image_cache.clear()
 	_modular_tex_cache.clear()
 	_texture_cache.clear()
@@ -183,6 +197,9 @@ func load_all(scenario_id: String = "") -> void:
 	scenario_manifest = get_scenario_def(target_id).duplicate(true)
 	var pack_root: String = get_scenario_base_dir(target_id)
 	var leader_cid: String = get_leader_char_id()
+
+	# 0. Thème UI et lexique diégétique optionnels (pack + overrides inline du manifeste)
+	_load_theme_and_strings(pack_root)
 
 	# 1. Règles du pack (skills, actions de combat, spécialités, mobilier isométrique)
 	for rule_file in _list_json_files(pack_root + "/rules"):
@@ -305,6 +322,49 @@ func _ingest_rules_dict(rd: Dictionary) -> void:
 			var pv: Variant = prd.get(pk)
 			if pv is Dictionary:
 				props_catalog[str(pk)] = pv as Dictionary
+
+	var res_var: Variant = rd.get("resources", [])
+	if res_var is Array:
+		for rv in (res_var as Array):
+			if rv is Dictionary:
+				var r_dict: Dictionary = rv as Dictionary
+				var rid: String = str(r_dict.get("id", ""))
+				if rid != "":
+					resources_by_id[rid] = r_dict
+					var replaced: bool = false
+					for ri in range(resources_catalog.size()):
+						if str(resources_catalog[ri].get("id", "")) == rid:
+							resources_catalog[ri] = r_dict
+							replaced = true
+							break
+					if not replaced:
+						resources_catalog.append(r_dict)
+
+	var sl_var: Variant = rd.get("equipment_slots", [])
+	if sl_var is Array:
+		for slv in (sl_var as Array):
+			if slv is Dictionary:
+				var s_dict: Dictionary = slv as Dictionary
+				var slid: String = str(s_dict.get("id", ""))
+				if slid != "":
+					equipment_slots_by_id[slid] = s_dict
+					var sl_replaced: bool = false
+					for si in range(equipment_slots_catalog.size()):
+						if str(equipment_slots_catalog[si].get("id", "")) == slid:
+							equipment_slots_catalog[si] = s_dict
+							sl_replaced = true
+							break
+					if not sl_replaced:
+						equipment_slots_catalog.append(s_dict)
+
+	var rs_var: Variant = rd.get("ruleset", {})
+	if rs_var is Dictionary:
+		var rs_d: Dictionary = rs_var as Dictionary
+		for rsk in rs_d.keys():
+			ruleset[str(rsk)] = rs_d.get(rsk)
+	for top_rk in ["characteristics", "charge_window", "roll_system", "vital_gauge"]:
+		if rd.has(top_rk):
+			ruleset[top_rk] = rd.get(top_rk)
 
 func _ingest_equipment_dict(eqd: Dictionary) -> void:
 	_ingest_rules_dict(eqd)
@@ -777,3 +837,145 @@ func apply_leader_profile(profile: Dictionary) -> void:
 			merged["arc_summary"] = arch_stakes
 
 	characters[leader_cid] = merged
+
+func _load_theme_and_strings(pack_root: String) -> void:
+	if _res_file_exists(pack_root + "/theme.json"):
+		var th_var: Variant = _read_json(pack_root + "/theme.json")
+		if th_var is Dictionary:
+			ui_theme = (th_var as Dictionary).duplicate(true)
+	if _res_file_exists(pack_root + "/strings.json"):
+		var st_var: Variant = _read_json(pack_root + "/strings.json")
+		if st_var is Dictionary:
+			ui_strings = (st_var as Dictionary).duplicate(true)
+	var inline_th: Variant = scenario_manifest.get("theme", {})
+	if inline_th is Dictionary:
+		_merge_theme_dict(inline_th as Dictionary)
+	var inline_st: Variant = scenario_manifest.get("strings", {})
+	if inline_st is Dictionary:
+		for sk in (inline_st as Dictionary).keys():
+			ui_strings[str(sk)] = str((inline_st as Dictionary).get(sk, ""))
+
+func _merge_theme_dict(src: Dictionary) -> void:
+	for sec_k in ["colors", "features"]:
+		var sub_v: Variant = src.get(sec_k, {})
+		if sub_v is Dictionary:
+			var dst_v: Variant = ui_theme.get(sec_k, {})
+			var dst_d: Dictionary = (dst_v as Dictionary).duplicate(true) if (dst_v is Dictionary) else {}
+			for k in (sub_v as Dictionary).keys():
+				dst_d[str(k)] = (sub_v as Dictionary).get(k)
+			ui_theme[sec_k] = dst_d
+	for top_k in src.keys():
+		var ks: String = str(top_k)
+		if ks != "colors" and ks != "features":
+			ui_theme[ks] = src.get(top_k)
+
+## Retourne une couleur issue du theme.json actif (chaîne hex "#rrggbb" ou tableau [r, g, b(, a)]) avec fallback.
+func get_theme_color(key: String, fallback: Color) -> Color:
+	var cols_v: Variant = ui_theme.get("colors", {})
+	if cols_v is Dictionary:
+		var cols: Dictionary = cols_v as Dictionary
+		if cols.has(key):
+			var raw: Variant = cols.get(key)
+			if raw is String:
+				return Color.from_string(str(raw), fallback)
+			elif raw is Array:
+				var arr: Array = raw as Array
+				if arr.size() >= 3:
+					var a: float = float(arr[3]) if arr.size() >= 4 else 1.0
+					return Color(float(arr[0]), float(arr[1]), float(arr[2]), a)
+	return fallback
+
+## Retourne un drapeau booléen de fonctionnalité UI issu de theme.json["features"] avec fallback.
+func get_theme_flag(key: String, fallback: bool = true) -> bool:
+	var feat_v: Variant = ui_theme.get("features", {})
+	if feat_v is Dictionary:
+		var feat: Dictionary = feat_v as Dictionary
+		if feat.has(key):
+			return bool(feat.get(key))
+	return fallback
+
+## Retourne un libellé diégétique issu de strings.json (ou fallback si absent ou vide).
+func get_ui_string(key: String, fallback: String = "") -> String:
+	if ui_strings.has(key):
+		var val: String = str(ui_strings.get(key, ""))
+		if val != "":
+			return val
+	return fallback
+
+## Retourne le catalogue de ressources déclaré par le pack actif (ou les ressources Banlieue par défaut).
+func get_resources_catalog() -> Array[Dictionary]:
+	if not resources_catalog.is_empty():
+		return resources_catalog
+	return [
+		{"id": "francs", "label": "Francs", "suffix": "F", "default": 25, "min": 0, "show_in_hud": true},
+		{"id": "faveurs", "label": "Faveurs", "suffix": "", "default": 0, "show_in_hud": true},
+		{"id": "notoriete", "label": "Notoriété", "suffix": "", "default": 1, "min": 0, "show_in_hud": true}
+	]
+
+## Retourne la définition d'une ressource par identifiant.
+func get_resource_def(res_id: String) -> Dictionary:
+	if resources_by_id.has(res_id):
+		var val: Variant = resources_by_id.get(res_id, {})
+		if val is Dictionary:
+			return val as Dictionary
+	for rdef in get_resources_catalog():
+		if str(rdef.get("id", "")) == res_id:
+			return rdef
+	return {}
+
+## Retourne la liste ordonnée des emplacements d'équipement du pack actif.
+func get_equipment_slot_ids() -> Array[String]:
+	if not equipment_slots_catalog.is_empty():
+		var out: Array[String] = []
+		for sdef in equipment_slots_catalog:
+			var sid: String = str(sdef.get("id", ""))
+			if sid != "":
+				out.append(sid)
+		if not out.is_empty():
+			return out
+	return ["look_top", "look_bottom", "tool", "fetish"]
+
+## Retourne la définition d'un emplacement d'équipement par identifiant.
+func get_equipment_slot_def(slot_id: String) -> Dictionary:
+	if equipment_slots_by_id.has(slot_id):
+		var val: Variant = equipment_slots_by_id.get(slot_id, {})
+		if val is Dictionary:
+			return val as Dictionary
+	return {}
+
+## Retourne la liste des caractéristiques principales définies par ruleset.json (ou Esprit/Corps/Énergie par défaut).
+func get_characteristics_catalog() -> Array[Dictionary]:
+	var ch_v: Variant = ruleset.get("characteristics", [])
+	if ch_v is Array and not (ch_v as Array).is_empty():
+		var out: Array[Dictionary] = []
+		for item in (ch_v as Array):
+			if item is Dictionary:
+				out.append(item as Dictionary)
+		if not out.is_empty():
+			return out
+	return [
+		{"id": "esprit", "label": "Esprit"},
+		{"id": "corps", "label": "Corps"},
+		{"id": "energie", "label": "Énergie"}
+	]
+
+## Retourne le libellé lisible d'une caractéristique selon ruleset.json.
+func get_characteristic_label(charac_id: String) -> String:
+	for cdef in get_characteristics_catalog():
+		if str(cdef.get("id", "")) == charac_id:
+			var lbl: String = str(cdef.get("label", "")).strip_edges()
+			if lbl != "":
+				return lbl
+	if charac_id == "corps":
+		return "Corps"
+	if charac_id == "energie":
+		return "Énergie"
+	if charac_id == "esprit":
+		return "Esprit"
+	return charac_id.capitalize()
+
+## Retourne une entrée arbitraire de ruleset.json avec fallback typé.
+func get_ruleset_value(key: String, fallback: Variant) -> Variant:
+	if ruleset.has(key):
+		return ruleset.get(key)
+	return fallback

@@ -11,6 +11,8 @@ signal quit_requested
 
 var _mode: String = "title" # "title" | "pause"
 var _dimmer: ColorRect = null
+var _col_panel: PanelContainer = null
+var _lbl_title: Label = null
 var _lbl_sub: Label = null
 var _lbl_mode_tag: Label = null
 var _btn_resume: Button = null
@@ -50,21 +52,21 @@ func _build_ui() -> void:
 	_dimmer.visible = false
 	add_child(_dimmer)
 
-	var col_panel: PanelContainer = PanelContainer.new()
-	col_panel.position = Vector2(36, 36)
-	col_panel.size = Vector2(380, 648)
-	col_panel.add_theme_stylebox_override("panel", _make_style(Color(0.07, 0.07, 0.09, 0.94), Color(0.85, 0.17, 0.17), 3, 24))
-	add_child(col_panel)
+	_col_panel = PanelContainer.new()
+	_col_panel.position = Vector2(36, 36)
+	_col_panel.size = Vector2(380, 648)
+	_col_panel.add_theme_stylebox_override("panel", _make_style(Color(0.07, 0.07, 0.09, 0.94), Color(0.85, 0.17, 0.17), 3, 24))
+	add_child(_col_panel)
 
 	var vb: VBoxContainer = VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 10)
-	col_panel.add_child(vb)
+	_col_panel.add_child(vb)
 
-	var lbl_title: Label = Label.new()
-	lbl_title.text = "BANLIEUE"
-	lbl_title.add_theme_font_size_override("font_size", 40)
-	lbl_title.add_theme_color_override("font_color", Color(0.96, 0.94, 0.88))
-	vb.add_child(lbl_title)
+	_lbl_title = Label.new()
+	_lbl_title.text = "BANLIEUE"
+	_lbl_title.add_theme_font_size_override("font_size", 40)
+	_lbl_title.add_theme_color_override("font_color", Color(0.96, 0.94, 0.88))
+	vb.add_child(_lbl_title)
 
 	_lbl_sub = Label.new()
 	_lbl_sub.text = "JDR TACTIQUE & CHRONIQUES DE RUE"
@@ -215,9 +217,17 @@ func close_menu() -> void:
 func refresh_state() -> void:
 	var is_pause: bool = (_mode == "pause")
 	_dimmer.visible = is_pause
+	var col_bg: Color = DataLoader.get_theme_color("bg_panel", Color(0.07, 0.07, 0.09, 0.94))
+	var col_border: Color = DataLoader.get_theme_color("border_primary", Color(0.85, 0.17, 0.17))
+	var col_accent: Color = DataLoader.get_theme_color("accent_primary", Color(0.95, 0.55, 0.16))
+	if _col_panel != null:
+		_col_panel.add_theme_stylebox_override("panel", _make_style(col_bg, col_border, 3, 24))
+	if _lbl_title != null:
+		_lbl_title.text = DataLoader.get_ui_string("game_title", "BANLIEUE")
 	var scen_sub: String = str(DataLoader.scenario_manifest.get("subtitle", ""))
-	if scen_sub != "" and _lbl_sub != null:
-		_lbl_sub.text = scen_sub
+	if _lbl_sub != null:
+		_lbl_sub.text = scen_sub if scen_sub != "" else DataLoader.get_ui_string("game_subtitle", "JDR TACTIQUE & CHRONIQUES DE RUE")
+		_lbl_sub.add_theme_color_override("font_color", col_accent)
 	var scen_title: String = str(DataLoader.scenario_manifest.get("title", ""))
 	_lbl_mode_tag.text = ("PAUSE — %s" % scen_title) if (is_pause and scen_title != "") else ("PAUSE — PARTIE EN COURS" if is_pause else "ÉCRAN D'ACCUEIL")
 	_btn_resume.visible = is_pause
@@ -225,12 +235,14 @@ func refresh_state() -> void:
 
 	var any_save: bool = SaveManager.has_any_save()
 	_btn_load.disabled = not any_save
-	_btn_load.tooltip_text = "" if any_save else "Aucune cassette enregistrée"
+	_btn_load.tooltip_text = "" if any_save else DataLoader.get_ui_string("no_save_tooltip", "Aucune cassette enregistrée")
 
 	_btn_save.disabled = not is_pause
 	_btn_save.tooltip_text = "" if is_pause else "Disponible en cours de partie"
 
-	if not DataLoader.radio_stations.is_empty():
+	var show_radio: bool = DataLoader.get_theme_flag("show_radio_widget", true) and not DataLoader.radio_stations.is_empty()
+	_lbl_fm.visible = show_radio
+	if show_radio:
 		var st_idx: int = GameState.current_station_idx % DataLoader.radio_stations.size()
 		var st_dict: Dictionary = DataLoader.radio_stations[st_idx]
 		_lbl_fm.text = "[FM %s · %s]" % [str(st_dict.get("freq", "")), str(st_dict.get("name", ""))]

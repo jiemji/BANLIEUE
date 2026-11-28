@@ -15,12 +15,15 @@ signal restart_slice_requested
 signal menu_requested
 signal character_sheet_requested
 
+var _top_bar: PanelContainer = null
+var _side_panel: PanelContainer = null
 var _lbl_loc: Label = null
 var _lbl_phase: Label = null
 var _lbl_stats: Label = null
 var _btn_mute: Button = null
 var _crumb_btns: Array[Button] = []
 var _btn_zoom_out: Button = null
+var _lbl_squad_head: Label = null
 var _lbl_map_header: Label = null
 var _btn_city_map: Button = null
 var _btn_regroup: Button = null
@@ -28,8 +31,11 @@ var _btn_regroup: Button = null
 var _groups_box: VBoxContainer = null
 var _locations_box: VBoxContainer = null
 var _btn_twilight: Button = null
+var _radio_box: VBoxContainer = null
 var _lbl_radio_title: Label = null
+var _btn_zap: Button = null
 var _lbl_radio_text: Label = null
+var _lbl_journal_head: Label = null
 var _lbl_clues: Label = null
 
 var _radio_line_idx: int = 0
@@ -54,15 +60,15 @@ func _make_panel_style(bg: Color, border: Color, border_w: int = 2) -> StyleBoxF
 
 func _build_ui() -> void:
 	# 1. Bandeau supérieur
-	var top_bar: PanelContainer = PanelContainer.new()
-	top_bar.position = Vector2(10, 6)
-	top_bar.size = Vector2(1260, 44)
-	top_bar.add_theme_stylebox_override("panel", _make_panel_style(Color(0.08, 0.08, 0.10, 0.94), Color(0.85, 0.17, 0.17)))
-	add_child(top_bar)
+	_top_bar = PanelContainer.new()
+	_top_bar.position = Vector2(10, 6)
+	_top_bar.size = Vector2(1260, 44)
+	_top_bar.add_theme_stylebox_override("panel", _make_panel_style(Color(0.08, 0.08, 0.10, 0.94), Color(0.85, 0.17, 0.17)))
+	add_child(_top_bar)
 
 	var top_hbox: HBoxContainer = HBoxContainer.new()
 	top_hbox.add_theme_constant_override("separation", 8)
-	top_bar.add_child(top_hbox)
+	_top_bar.add_child(top_hbox)
 
 	var crumb_defaults: Array[String] = ["N1", "N2", "N3", "Intérieur"]
 	_crumb_btns.clear()
@@ -117,16 +123,16 @@ func _build_ui() -> void:
 	top_hbox.add_child(btn_menu)
 
 	# 2. Panneau latéral droit (Bande / Lieux / Radio FM / Pistes)
-	var side: PanelContainer = PanelContainer.new()
-	side.position = Vector2(918, 56)
-	side.size = Vector2(352, 656)
-	side.add_theme_stylebox_override("panel", _make_panel_style(Color(0.09, 0.09, 0.11, 0.93), Color(0.22, 0.23, 0.27)))
-	add_child(side)
+	_side_panel = PanelContainer.new()
+	_side_panel.position = Vector2(918, 56)
+	_side_panel.size = Vector2(352, 656)
+	_side_panel.add_theme_stylebox_override("panel", _make_panel_style(Color(0.09, 0.09, 0.11, 0.93), Color(0.22, 0.23, 0.27)))
+	add_child(_side_panel)
 
 	var scroll: ScrollContainer = ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	side.add_child(scroll)
+	_side_panel.add_child(scroll)
 
 	var side_vbox: VBoxContainer = VBoxContainer.new()
 	side_vbox.custom_minimum_size = Vector2(326, 0)
@@ -135,11 +141,11 @@ func _build_ui() -> void:
 	scroll.add_child(side_vbox)
 
 	# -- Bande modulable
-	var lbl_b: Label = Label.new()
-	lbl_b.text = "BANDE MODULABLE (Touches 1–6)"
-	lbl_b.add_theme_font_size_override("font_size", 13)
-	lbl_b.add_theme_color_override("font_color", Color(0.95, 0.55, 0.16))
-	side_vbox.add_child(lbl_b)
+	_lbl_squad_head = Label.new()
+	_lbl_squad_head.text = "BANDE MODULABLE (Touches 1–6)"
+	_lbl_squad_head.add_theme_font_size_override("font_size", 13)
+	_lbl_squad_head.add_theme_color_override("font_color", Color(0.95, 0.55, 0.16))
+	side_vbox.add_child(_lbl_squad_head)
 
 	var split_row: HBoxContainer = HBoxContainer.new()
 	split_row.add_theme_constant_override("separation", 4)
@@ -192,9 +198,13 @@ func _build_ui() -> void:
 
 	side_vbox.add_child(HSeparator.new())
 
-	# -- Radio FM
+	# -- Radio FM (masquable via theme.json["features"]["show_radio_widget"])
+	_radio_box = VBoxContainer.new()
+	_radio_box.add_theme_constant_override("separation", 6)
+	side_vbox.add_child(_radio_box)
+
 	var radio_head: HBoxContainer = HBoxContainer.new()
-	side_vbox.add_child(radio_head)
+	_radio_box.add_child(radio_head)
 
 	_lbl_radio_title = Label.new()
 	_lbl_radio_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -202,25 +212,25 @@ func _build_ui() -> void:
 	_lbl_radio_title.add_theme_color_override("font_color", Color(0.32, 0.68, 0.95))
 	radio_head.add_child(_lbl_radio_title)
 
-	var btn_zap: Button = Button.new()
-	btn_zap.text = "Zapper FM"
-	btn_zap.pressed.connect(_on_zap_pressed)
-	radio_head.add_child(btn_zap)
+	_btn_zap = Button.new()
+	_btn_zap.text = "Zapper FM"
+	_btn_zap.pressed.connect(_on_zap_pressed)
+	radio_head.add_child(_btn_zap)
 
 	_lbl_radio_text = Label.new()
 	_lbl_radio_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_lbl_radio_text.add_theme_font_size_override("font_size", 11)
 	_lbl_radio_text.add_theme_color_override("font_color", Color(0.82, 0.85, 0.88))
-	side_vbox.add_child(_lbl_radio_text)
+	_radio_box.add_child(_lbl_radio_text)
 
-	side_vbox.add_child(HSeparator.new())
+	_radio_box.add_child(HSeparator.new())
 
 	# -- Pistes & Journal
-	var lbl_c_head: Label = Label.new()
-	lbl_c_head.text = "PISTES & CARNET DE RUE"
-	lbl_c_head.add_theme_font_size_override("font_size", 12)
-	lbl_c_head.add_theme_color_override("font_color", Color(0.95, 0.55, 0.16))
-	side_vbox.add_child(lbl_c_head)
+	_lbl_journal_head = Label.new()
+	_lbl_journal_head.text = "PISTES & CARNET DE RUE"
+	_lbl_journal_head.add_theme_font_size_override("font_size", 12)
+	_lbl_journal_head.add_theme_color_override("font_color", Color(0.95, 0.55, 0.16))
+	side_vbox.add_child(_lbl_journal_head)
 
 	_lbl_clues = Label.new()
 	_lbl_clues.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -247,6 +257,31 @@ func _on_zap_pressed() -> void:
 func refresh() -> void:
 	if _lbl_loc == null:
 		return
+	var col_bg_top: Color = DataLoader.get_theme_color("bg_panel", Color(0.08, 0.08, 0.10, 0.94))
+	var col_border_top: Color = DataLoader.get_theme_color("border_primary", Color(0.85, 0.17, 0.17))
+	var col_bg_side: Color = DataLoader.get_theme_color("bg_side", Color(0.09, 0.09, 0.11, 0.93))
+	var col_border_side: Color = DataLoader.get_theme_color("border_secondary", Color(0.22, 0.23, 0.27))
+	var col_accent: Color = DataLoader.get_theme_color("accent_primary", Color(0.95, 0.55, 0.16))
+	var col_accent2: Color = DataLoader.get_theme_color("accent_secondary", Color(0.32, 0.68, 0.95))
+	if _top_bar != null:
+		_top_bar.add_theme_stylebox_override("panel", _make_panel_style(col_bg_top, col_border_top))
+	if _side_panel != null:
+		_side_panel.add_theme_stylebox_override("panel", _make_panel_style(col_bg_side, col_border_side))
+	if _lbl_squad_head != null:
+		_lbl_squad_head.text = DataLoader.get_ui_string("squad_header", "BANDE MODULABLE (Touches 1–6)")
+		_lbl_squad_head.add_theme_color_override("font_color", col_accent)
+	if _lbl_journal_head != null:
+		_lbl_journal_head.text = DataLoader.get_ui_string("journal_header", "PISTES & CARNET DE RUE")
+		_lbl_journal_head.add_theme_color_override("font_color", col_accent)
+	if _lbl_phase != null:
+		_lbl_phase.add_theme_color_override("font_color", col_accent)
+	if _lbl_radio_title != null:
+		_lbl_radio_title.add_theme_color_override("font_color", col_accent2)
+	if _btn_zap != null:
+		_btn_zap.text = DataLoader.get_ui_string("radio_zap_button", "Zapper FM")
+	if _lbl_map_header != null:
+		_lbl_map_header.add_theme_color_override("font_color", col_accent)
+
 	var loc_id: String = GameState.get_active_location_id()
 	var loc: Dictionary = DataLoader.get_location(loc_id)
 	var reg: Dictionary = DataLoader.get_region(GameState.current_region_id)
@@ -295,9 +330,33 @@ func refresh() -> void:
 		phase_label = "NUIT"
 	_lbl_phase.text = "[%s · %s]" % [phase_label, GameState.format_clock()]
 
-	_lbl_stats.text = "%d F  |  Faveurs: %d  |  Aura: %d  |  Notoriété: %d" % [
-		GameState.francs, GameState.faveurs, GameState.get_total_aura(), GameState.notoriete
-	]
+	if not DataLoader.resources_catalog.is_empty():
+		var stat_parts: Array[String] = []
+		for rdef in DataLoader.resources_catalog:
+			if not bool(rdef.get("show_in_hud", true)):
+				continue
+			var rid: String = str(rdef.get("id", ""))
+			if rid == "":
+				continue
+			var rval: int = GameState.get_resource(rid, int(rdef.get("default", 0)))
+			var sfx: String = str(rdef.get("suffix", ""))
+			var rlbl: String = str(rdef.get("label", rid.capitalize()))
+			if sfx != "":
+				stat_parts.append("%d %s" % [rval, sfx])
+			else:
+				stat_parts.append("%s: %d" % [rlbl, rval])
+		if bool(DataLoader.get_theme_flag("show_aura_in_hud", true)):
+			var aura_lbl_dyn: String = DataLoader.get_ui_string("resource_aura_label", "Aura")
+			stat_parts.append("%s: %d" % [aura_lbl_dyn, GameState.get_total_aura()])
+		_lbl_stats.text = "  |  ".join(stat_parts)
+	else:
+		var cur_sfx: String = DataLoader.get_ui_string("resource_currency_suffix", "F")
+		var fav_lbl: String = DataLoader.get_ui_string("resource_favors_label", "Faveurs")
+		var aura_lbl: String = DataLoader.get_ui_string("resource_aura_label", "Aura")
+		var not_lbl: String = DataLoader.get_ui_string("resource_notoriety_label", "Notoriété")
+		_lbl_stats.text = "%d %s  |  %s: %d  |  %s: %d  |  %s: %d" % [
+			GameState.francs, cur_sfx, fav_lbl, GameState.faveurs, aura_lbl, GameState.get_total_aura(), not_lbl, GameState.notoriete
+		]
 
 	# Rafraîchir groupes
 	for c in _groups_box.get_children():
@@ -403,7 +462,10 @@ func refresh() -> void:
 	_btn_twilight.visible = (GameState.phase == "day")
 
 	# Radio FM
-	if not DataLoader.radio_stations.is_empty():
+	var show_radio: bool = DataLoader.get_theme_flag("show_radio_widget", true) and not DataLoader.radio_stations.is_empty()
+	if _radio_box != null:
+		_radio_box.visible = show_radio
+	if show_radio:
 		var st_idx: int = GameState.current_station_idx % DataLoader.radio_stations.size()
 		var st_dict: Dictionary = DataLoader.radio_stations[st_idx]
 		_lbl_radio_title.text = "FM : %s — %s" % [str(st_dict.get("freq", "")), str(st_dict.get("name", ""))]

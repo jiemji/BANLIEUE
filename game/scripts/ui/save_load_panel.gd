@@ -6,7 +6,9 @@ signal slot_loaded(slot_idx: int)
 signal closed
 
 var _mode: String = "load" # "load" | "save"
+var _panel: PanelContainer = null
 var _lbl_title: Label = null
+var _lbl_sub: Label = null
 var _lbl_feedback: Label = null
 var _slots_box: VBoxContainer = null
 
@@ -39,14 +41,14 @@ func _build_ui() -> void:
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(center)
 
-	var panel: PanelContainer = PanelContainer.new()
-	panel.custom_minimum_size = Vector2(820, 560)
-	panel.add_theme_stylebox_override("panel", _make_style(Color(0.08, 0.08, 0.10, 0.97), Color(0.85, 0.17, 0.17), 3, 22))
-	center.add_child(panel)
+	_panel = PanelContainer.new()
+	_panel.custom_minimum_size = Vector2(820, 560)
+	_panel.add_theme_stylebox_override("panel", _make_style(Color(0.08, 0.08, 0.10, 0.97), Color(0.85, 0.17, 0.17), 3, 22))
+	center.add_child(_panel)
 
 	var vb: VBoxContainer = VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 12)
-	panel.add_child(vb)
+	_panel.add_child(vb)
 
 	_lbl_title = Label.new()
 	_lbl_title.text = "CHARGER UNE PARTIE"
@@ -54,11 +56,11 @@ func _build_ui() -> void:
 	_lbl_title.add_theme_color_override("font_color", Color(0.95, 0.55, 0.16))
 	vb.add_child(_lbl_title)
 
-	var lbl_sub: Label = Label.new()
-	lbl_sub.text = "3 emplacements manuels — Cassettes TDK (sauvegarde du scénario en cours et import inter-scénarios)."
-	lbl_sub.add_theme_font_size_override("font_size", 12)
-	lbl_sub.add_theme_color_override("font_color", Color(0.76, 0.78, 0.82))
-	vb.add_child(lbl_sub)
+	_lbl_sub = Label.new()
+	_lbl_sub.text = "3 emplacements manuels — Cassettes TDK (sauvegarde du scénario en cours et import inter-scénarios)."
+	_lbl_sub.add_theme_font_size_override("font_size", 12)
+	_lbl_sub.add_theme_color_override("font_color", Color(0.76, 0.78, 0.82))
+	vb.add_child(_lbl_sub)
 
 	_slots_box = VBoxContainer.new()
 	_slots_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -132,7 +134,15 @@ func _build_ui() -> void:
 ## Ouvre la modale des 3 cassettes en mode "load" ou "save" et reconstruit les cartes d'état.
 func open_panel(mode: String) -> void:
 	_mode = "save" if mode == "save" else "load"
+	var col_bg: Color = DataLoader.get_theme_color("bg_panel", Color(0.08, 0.08, 0.10, 0.97))
+	var col_border: Color = DataLoader.get_theme_color("border_primary", Color(0.85, 0.17, 0.17))
+	var col_accent: Color = DataLoader.get_theme_color("accent_primary", Color(0.95, 0.55, 0.16))
+	if _panel != null:
+		_panel.add_theme_stylebox_override("panel", _make_style(col_bg, col_border, 3, 22))
 	_lbl_title.text = "SAUVEGARDER LA PARTIE" if _mode == "save" else "CHARGER UNE PARTIE"
+	_lbl_title.add_theme_color_override("font_color", col_accent)
+	if _lbl_sub != null:
+		_lbl_sub.text = DataLoader.get_ui_string("save_modal_subtitle", "3 emplacements manuels — Cassettes TDK (sauvegarde du scénario en cours et import inter-scénarios).")
 	_lbl_feedback.text = ""
 	close_confirm()
 	_rebuild_slots()
@@ -191,7 +201,7 @@ func _rebuild_slots() -> void:
 			thumb_frame.add_child(tr)
 		else:
 			var empty_lbl: Label = Label.new()
-			empty_lbl.text = "TDK\nC-60"
+			empty_lbl.text = DataLoader.get_ui_string("save_slot_empty_badge", "TDK\nC-60")
 			empty_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			empty_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			empty_lbl.add_theme_font_size_override("font_size", 11)

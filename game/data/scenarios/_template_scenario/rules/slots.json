@@ -1,0 +1,24 @@
+{
+  "equipment_slots": [
+    {
+      "id": "look_top",
+      "label": "Torse / Tenue",
+      "is_visual_layer": true
+    },
+    {
+      "id": "look_bottom",
+      "label": "Jambes / Bottes",
+      "is_visual_layer": true
+    },
+    {
+      "id": "tool",
+      "label": "Outil / Arme",
+      "is_visual_layer": false
+    },
+    {
+      "id": "fetish",
+      "label": "Relique / Module",
+      "is_visual_layer": false
+    }
+  ]
+}
