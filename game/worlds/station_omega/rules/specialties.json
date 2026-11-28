@@ -1,0 +1,23 @@
+{
+  "specialties": [
+    {
+      "id": "contre_mesure",
+      "name": "Contre-Mesure IA",
+      "has_interruption": true,
+      "intercept_skills": ["piratage", "pilote"],
+      "modes": [
+        {
+          "when": "has_enemy",
+          "target_kind": "enemy",
+          "shake": false,
+          "effects": [
+            { "op": "damage_resolve", "amount": 1, "scope": "target" },
+            { "op": "push_ticks", "amount": 2 }
+          ],
+          "log": "CONTRE-MESURE — {actor} ralentit {target} (-{dmg} résol., +{push} crans) !",
+          "preview_summary": "{target} : -1 Résol · Cran {from_tick} → {to_tick}"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "game_title": "STATION OMEGA",
+  "game_subtitle": "DÉMO MOTEUR UNIVERSEL · SCI-FI",
+  "new_game_title": "NOUVELLE SIMULATION — ÉQUIPAGE",
+  "fresh_start_label": "Nouveau cycle",
+  "save_slot_prefix": "Log",
+  "save_slot_empty_badge": "NOYAU\nVIDE",
+  "save_modal_subtitle": "3 journaux de bord — Logs A, B, C.",
+  "no_save_tooltip": "Aucun journal de bord enregistré",
+  "empty_slot_tooltip": "Log vierge",
+  "interior_crumb_label": "Pont",
+  "squad_header": "ÉQUIPAGE (Touches 1–6)",
+  "journal_header": "OBJECTIFS & LOGS"
+}

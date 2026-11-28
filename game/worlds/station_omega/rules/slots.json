@@ -1,0 +1,7 @@
+{
+  "equipment_slots": [
+    { "id": "combinaison", "label": "Combinaison", "is_visual_layer": false },
+    { "id": "arme_energie", "label": "Arme Énergie", "is_visual_layer": false },
+    { "id": "implant", "label": "Implant Neural", "is_visual_layer": false }
+  ]
+}

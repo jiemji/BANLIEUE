@@ -112,7 +112,7 @@ func start_scenario_session(profile: Dictionary = {}, scenario_id: String = "", 
 	active_group_id = 0
 	current_station_idx = 0
 	last_encounter_outcome = ""
-	current_zoom_level = clampi(int(sh_cfg.get("zoom_level", 4)), 1, 4)
+	current_zoom_level = _snap_zoom_level(int(sh_cfg.get("zoom_level", 4)))
 	current_region_id = str(sh_cfg.get("region_id", ""))
 	if current_region_id == "" and not DataLoader.regions.is_empty():
 		current_region_id = str(DataLoader.regions.keys()[0])
@@ -1179,8 +1179,18 @@ func cycle_station() -> int:
 	state_changed.emit()
 	return current_station_idx
 
+func _snap_zoom_level(raw_lvl: int) -> int:
+	var lvls: Array[int] = DataLoader.get_map_levels()
+	var clamped: int = clampi(raw_lvl, 1, 4)
+	if lvls.has(clamped):
+		return clamped
+	for l in lvls:
+		if l >= clamped:
+			return l
+	return 4
+
 func set_zoom_view(level: int, map_id: String = "") -> void:
-	var target_lvl: int = clampi(level, 1, 4)
+	var target_lvl: int = _snap_zoom_level(level)
 	current_zoom_level = target_lvl
 	if target_lvl == 1 and map_id != "":
 		current_region_id = map_id
@@ -1359,7 +1369,7 @@ func load_from_save_dict(profile_data: Dictionary, state_data: Dictionary) -> vo
 	active_group_id = int(state_data.get("active_group_id", 0))
 	current_station_idx = int(state_data.get("current_station_idx", 0))
 	last_encounter_outcome = str(state_data.get("last_encounter_outcome", ""))
-	current_zoom_level = clampi(int(state_data.get("current_zoom_level", int(sh_cfg.get("zoom_level", 4)))), 1, 4)
+	current_zoom_level = _snap_zoom_level(int(state_data.get("current_zoom_level", int(sh_cfg.get("zoom_level", 4)))))
 	current_region_id = str(state_data.get("current_region_id", str(sh_cfg.get("region_id", ""))))
 	current_department_id = str(state_data.get("current_department_id", str(sh_cfg.get("department_id", ""))))
 	current_city_id = str(state_data.get("current_city_id", str(sh_cfg.get("city_id", ""))))

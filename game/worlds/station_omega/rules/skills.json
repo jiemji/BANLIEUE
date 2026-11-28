@@ -1,0 +1,8 @@
+{
+  "skills_catalog": [
+    { "id": "piratage", "name": "Piratage & IA", "charac": "intellect", "desc": "Prendre le contrôle de systèmes et drones." },
+    { "id": "laser", "name": "Tir Impulsion", "charac": "react", "desc": "Précision au pistolet à impulsion." },
+    { "id": "pilote", "name": "Mobilité Zéro-G", "charac": "react", "desc": "Esquive, placement et interception." },
+    { "id": "negociation", "name": "Protocole Comms", "charac": "intellect", "desc": "Sommation et désescalade IA." }
+  ]
+}

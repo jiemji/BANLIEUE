@@ -735,6 +735,20 @@ func _run_unit_checks() -> void:
 	_assert(sp_tex != null, "get_appearance_pawn_texture supports single full-body sprite without modular split")
 	tl_med.queue_free()
 
+	# Tester Jalon U5 : découverte res://worlds/station_omega/, map_levels=[4], audio.json & clamping zoom
+	var sc_by_id: Dictionary = dl.get("scenarios_by_id") as Dictionary
+	_assert(sc_by_id.has("station_omega"), "DataLoader auto-discovers world pack station_omega under res://worlds/")
+	gs.call("start_scenario_session", {"name": "Nova", "archetype_id": "officier_reseau", "portrait_id": "cmd_01"}, "station_omega", 0)
+	_assert(str(dl.get("active_scenario_id")) == "station_omega", "Switched active pack to SF world station_omega")
+	var omega_lvls: Array = dl.call("get_map_levels") as Array
+	_assert(omega_lvls.size() == 1 and int(omega_lvls[0]) == 4 and int(dl.call("get_min_map_level")) == 4, "station_omega exposes single map_levels=[4]")
+	gs.call("set_zoom_view", 1)
+	_assert(int(gs.get("current_zoom_level")) == 4, "set_zoom_view(1) clamps cleanly to level 4 when map_levels=[4]")
+	_assert(str(dl.call("get_ui_string", "interior_crumb_label", "")) == "Pont", "station_omega loads custom interior_crumb_label Pont")
+	_assert(str(svm.call("get_slot_label", 1)) == "Log A", "station_omega save slot prefix -> Log A")
+	_assert(int(gs.call("get_resource", "oxygene", 0)) == 80, "station_omega loads SF resource oxygene=80")
+	_assert(dl.get("audio_config") is Dictionary and (dl.get("audio_config") as Dictionary).has("music"), "station_omega loads audio.json configuration")
+
 	# Recharger directement la Cassette C (slot 3) bascule automatiquement DataLoader vers couvre_feu_galaxian
 	_assert(bool(svm.call("load_slot", 3)), "Loading slot 3 from arene_tactique_quai succeeds")
 	_assert(str(dl.get("active_scenario_id")) == "couvre_feu_galaxian" and (dl.get("locations") as Dictionary).size() == 11, "load_slot(3) automatically switches pack back to couvre_feu_galaxian (11 interiors)")

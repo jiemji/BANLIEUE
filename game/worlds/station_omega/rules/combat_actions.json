@@ -1,0 +1,66 @@
+{
+  "actions": [
+    {
+      "id": "act_pirater",
+      "label": "Pirater",
+      "title": "Surcharge logicielle (1–5c)",
+      "desc": "Jet Piratage (Intellect) : coupe la garde et -2/-3 pare-feu.",
+      "target_kind": "enemy",
+      "min_range": 1,
+      "max_range": 5,
+      "cost_tick": 1,
+      "skill": "piratage",
+      "dc_source": "enemy_social",
+      "on_success": {
+        "effects": [
+          { "op": "cut_counter" },
+          { "op": "damage_resolve", "amount": 2, "brilliant_amount": 3, "scope": "target" }
+        ],
+        "log": "{actor} injecte un virus sur {target} (-{dmg} résol.{cut_suffix}) !"
+      },
+      "on_fail": {
+        "effects": [{ "op": "damage_resolve", "amount": 1, "scope": "target" }],
+        "log": "Pare-feu résistant sur {target} (-1 résol.)."
+      }
+    },
+    {
+      "id": "act_impulsion",
+      "label": "Tir Laser",
+      "title": "Tir à impulsion ({tool})",
+      "desc": "Jet Tir Impulsion (2–6c, arme requise).",
+      "target_kind": "enemy",
+      "min_range": 2,
+      "max_range": 6,
+      "cost_tick": 2,
+      "requires_ranged_tool": true,
+      "missing_tool_reason": "Arme à impulsion requise",
+      "skill": "laser",
+      "dc_source": "enemy_pression",
+      "default_tool_label": "Pistolet Impulsion",
+      "on_success": {
+        "shake": true,
+        "effects": [{ "op": "damage_resolve", "amount": 2, "brilliant_amount": 3, "scope": "target" }],
+        "log": "[{tool}] {actor} touche {target} (-{dmg} résol.) !"
+      },
+      "on_fail": {
+        "effects": [{ "op": "damage_resolve", "amount": 1, "scope": "target" }],
+        "log": "[{tool}] Faisceau rasant {target} (-1 résol.)."
+      }
+    },
+    {
+      "id": "act_repli",
+      "label": "Sas Secours",
+      "title": "Déverrouiller le sas",
+      "desc": "Jet Mobilité Zéro-G : prépare l'évacuation.",
+      "target_kind": "none",
+      "cost_tick": 1,
+      "skill": "pilote",
+      "fixed_dc": 10,
+      "on_success": {
+        "effects": [{ "op": "advance_escape", "amount": 1 }],
+        "log": "{actor} ouvre un verrou du sas (+1 évacuation)."
+      },
+      "on_fail": { "effects": [], "log": "Verrou magnétique bloqué." }
+    }
+  ]
+}

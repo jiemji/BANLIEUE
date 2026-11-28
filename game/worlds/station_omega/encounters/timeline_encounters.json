@@ -1,0 +1,75 @@
+{
+  "encounters": {
+    "encounter_omega_sas": {
+      "id": "encounter_omega_sas",
+      "title": "Pont Oméga — Drone Sentinelle",
+      "location_id": "pont_commandement",
+      "intro_text": "Le drone sentinelle active ses protocoles d'exclusion.",
+      "pre_modifiers": [],
+      "escalation_clock": {
+        "enabled": true,
+        "id": "lockdown",
+        "label": "Verrouillage Sas",
+        "short_label": "Sas",
+        "sub": "IA Centrale",
+        "color": "#38bdf8",
+        "intent": "Fermeture hermétique",
+        "start_ticks": 5,
+        "expire_outcome": "lockdown",
+        "expire_summary": "Le sas se verrouille (-6 Bouclier).",
+        "expire_effects": [{ "op": "modify_moral", "target": "all_allies", "amount": -6, "use_shield": false }]
+      },
+      "escape_config": {
+        "enabled": true,
+        "required_progress": 2,
+        "action_label": "Évacuer !",
+        "action_title": "Capsule de sauvetage",
+        "target_name": "Sas B",
+        "status_ready_label": "CAPSULE PRÊTE !",
+        "outcome_id": "escaped",
+        "summary": "Évacuation orbitale réussie !"
+      },
+      "timed_events": [],
+      "player_action_ids": ["act_pirater", "act_impulsion", "act_repli"],
+      "enemies": [
+        {
+          "id": "drone_sentinelle",
+          "name": "Drone MK-IV",
+          "role": "Sentinelle Orbitale",
+          "tags": ["drone"],
+          "portrait": "res://assets/portraits/so_agent.png",
+          "sprite": "res://assets/pawns/player_02_pawn.png",
+          "characteristics": { "intellect": 3, "vigueur": 3, "react": 5 },
+          "start_grid": [4, 2],
+          "move_points": 2,
+          "can_charge": true,
+          "intercept_bonus": 1,
+          "resolve_max": 3,
+          "initial_tick": 1,
+          "speed": 2,
+          "dc_social": 10,
+          "dc_pression": 10,
+          "intent_label": "Balayage laser",
+          "bark": "« ACCÈS NON AUTORISÉ. »",
+          "has_counter_interrupt": false,
+          "counter_label": "",
+          "charge_attack": {
+            "log": "💥 {enemy} percute {target} (-7 Bouclier) !",
+            "effects": [{ "op": "modify_moral", "target": "target_ally", "amount": -7, "use_shield": true }]
+          },
+          "melee_attack": {
+            "log": "{enemy} décharge sur {target} (-5 Bouclier) !",
+            "effects": [{ "op": "modify_moral", "target": "target_ally", "amount": -5, "use_shield": true }]
+          }
+        }
+      ],
+      "outcomes": {
+        "default_flags": { "omega_drone_down": true },
+        "win_summary": "Drone neutralisé !",
+        "social_win": { "xp_all": 25, "regroup_squad": true, "move_to": "pont_commandement", "next_dialogue": "omega_epilogue" },
+        "escaped": { "xp_all": 20, "regroup_squad": true, "move_to": "pont_commandement", "next_dialogue": "omega_epilogue" },
+        "lockdown": { "xp_all": 10, "regroup_squad": true, "move_to": "pont_commandement", "next_dialogue": "omega_epilogue" }
+      }
+    }
+  }
+}

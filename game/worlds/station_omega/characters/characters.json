@@ -1,0 +1,36 @@
+{
+  "characters": [
+    {
+      "id": "leader",
+      "name": "Vega",
+      "role": "Commandant de Bord",
+      "tribe": "Station Oméga",
+      "color_hex": "#38bdf8",
+      "portrait": "res://assets/portraits/leader.png",
+      "sprite": "res://assets/pawns/leader_pawn.png",
+      "attitude": 64,
+      "aura": 3,
+      "moral_start": 72,
+      "moral_max": 100,
+      "stress_threshold": 25,
+      "stress_name": "Surchauffe",
+      "crisis_label": "Dépressurisation du sas",
+      "specialty_id": "contre_mesure",
+      "specialty_name": "Contre-Mesure IA",
+      "specialty_desc": "Ralentit un drone ennemi sur la Frise.",
+      "in_squad_default": true,
+      "age": 31,
+      "home_location": "pont_commandement",
+      "bio": "Dernier officier actif sur le Pont Oméga.",
+      "arc_summary": "Neutraliser le verrouillage orbital.",
+      "characteristics": { "intellect": 4, "vigueur": 3, "react": 4 },
+      "skills": { "piratage": 2, "laser": 2, "pilote": 2 },
+      "default_equipment": { "combinaison": "combinaison_eva", "arme_energie": "", "implant": "implant_cortex" },
+      "relations": {},
+      "crisis": {
+        "log": "SURCHAUFFE ! {actor} purge le bouclier (-4 Bouclier).",
+        "effects": [{ "op": "modify_moral", "target": "self", "amount": -4, "use_shield": false }]
+      }
+    }
+  ]
+}

@@ -1,0 +1,65 @@
+{
+  "id": "station_omega",
+  "title": "Incident sur Station Oméga",
+  "subtitle": "DÉMO MOTEUR UNIVERSEL · SCIENCE-FICTION",
+  "era": "2249 · Orbite Basse",
+  "new_game_subtitle": "Monde SF autonome sous res://worlds/station_omega/ : carte unique [4], audio.json et règles sci-fi.",
+  "squad_start_note": "Équipage : Commandant & IA tactique sur le Pont de Commandement.",
+  "synopsis": "Secteur 7 en dépressurisation : un drone de sécurité hostile verrouille le sas de secours. Gère ton oxygène et neutralise le drone sur la Frise.",
+  "allow_import_cassette": false,
+  "allow_companion_import": false,
+  "map_levels": [4],
+  "world_root_file": "",
+  "leader_char_id": "leader",
+  "title_backdrop": {
+    "location_id": "pont_commandement",
+    "day_label": "Pont Oméga · Veille",
+    "twilight_label": "Pont Oméga · Alerte Jaune",
+    "night_label": "Pont Oméga · Alerte Rouge"
+  },
+  "start_hierarchy": {
+    "zoom_level": 4,
+    "region_id": "",
+    "department_id": "",
+    "city_id": "",
+    "location_id": "pont_commandement"
+  },
+  "intro_dialogue_id": "omega_intro",
+  "start_state": {
+    "phase": "day",
+    "clock_minutes": 120,
+    "resources": {
+      "credits": 120,
+      "oxygene": 80,
+      "alerte": 0
+    },
+    "stash_label": "SOUTECARGO",
+    "stash_items": [
+      "pistolet_impulsion"
+    ],
+    "initial_hint": "Consulte la console du pont ou neutralise le drone de garde.",
+    "opening_log_with_arch": "Cycle 02:00 — {leader_name} ({archetype_title}) active la passerelle.",
+    "opening_log_default": "Cycle 02:00 — Activation sur le Pont de Commandement.",
+    "recruit_log_template": "{name} rejoint l'équipage !"
+  },
+  "phase_transitions": {
+    "twilight_button_label": "Passer en Alerte Rouge",
+    "twilight_clock_minutes": 180,
+    "night_clock_minutes": 240,
+    "sas_overlay_text": "ALERTE ROUGE SUR OMÉGA\n\nLes sas blindés se verrouillent.",
+    "night_arrival_log": "Cycle 04:00 — Alerte rouge active sur le pont."
+  },
+  "travel_modifiers": [],
+  "endings": {
+    "banner_title": "RAPPORT DE MISSION — Station Oméga",
+    "replay_button_label": "Relancer la Simulation",
+    "outcome_labels": {
+      "social_win": "Drone neutralisé, pont sécurisé",
+      "escaped": "Évacuation par la capsule de sauvetage",
+      "lockdown": "Verrouillage automatique du pont",
+      "default": "Simulation close"
+    },
+    "status_notes": [],
+    "footer_text": "Monde chargé depuis res://worlds/station_omega/."
+  }
+}

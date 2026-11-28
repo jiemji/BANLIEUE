@@ -1,0 +1,42 @@
+{
+  "dialogues": {
+    "omega_intro": {
+      "speaker_id": "leader",
+      "speaker_name": "Journal de Bord — Passerelle",
+      "text": "Dépressurisation détectée (Oxygène 80%). Un drone sentinelle bloque le sas.",
+      "choices": [
+        { "label": "Inspecter la passerelle", "tag": "Explorer", "effects": {}, "next": "" },
+        { "label": "Engager le drone de garde", "tag": "Combat tactique", "effects": { "start_encounter": "encounter_omega_sas" }, "next": "" }
+      ]
+    },
+    "omega_console": {
+      "speaker_id": "leader",
+      "speaker_name": "Noyau Tactique",
+      "text": "La console permet de purger l'air (+15% Oxygène pour 20 Cr) ou lancer le protocole d'assaut.",
+      "choices": [
+        {
+          "label": "Acheter une purge O2 (20 Cr → +15% Oxygène)",
+          "tag": "20 Cr requis",
+          "conditions": { "min_resources": { "credits": 20 } },
+          "effects": { "resources": { "credits": -20, "oxygene": 15 } },
+          "next": ""
+        },
+        {
+          "label": "Lancer la confrontation contre le Drone",
+          "tag": "Combat",
+          "effects": { "start_encounter": "encounter_omega_sas" },
+          "next": ""
+        },
+        { "label": "Fermer", "tag": "Fermer", "effects": {}, "next": "" }
+      ]
+    },
+    "omega_epilogue": {
+      "speaker_id": "leader",
+      "speaker_name": "Journal de Bord — Sas Sécurisé",
+      "text": "Le drone sentinelle est hors ligne et la pression se stabilise.",
+      "choices": [
+        { "label": "Clore l'incident Oméga", "tag": "Fin", "effects": { "finish_slice": true }, "next": "" }
+      ]
+    }
+  }
+}

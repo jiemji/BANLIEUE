@@ -630,13 +630,22 @@ func _unhandled_input(event: InputEvent) -> void:
 				_zoom_out_one_level()
 			elif kev2.keycode == KEY_M:
 				if GameState.current_zoom_level == 4:
-					GameState.set_zoom_view(3, GameState.current_city_id)
+					var m_lvls: Array[int] = DataLoader.get_map_levels()
+					var prev_lvl: int = -1
+					for ml in m_lvls:
+						if ml < 4:
+							prev_lvl = ml
+					if prev_lvl >= 1:
+						var target_mid: String = GameState.current_city_id if prev_lvl == 3 else (GameState.current_department_id if prev_lvl == 2 else GameState.current_region_id)
+						GameState.set_zoom_view(prev_lvl, target_mid)
 				else:
 					GameState.set_zoom_view(4, GameState.get_active_location_id())
 
 func _zoom_out_one_level() -> void:
-	if GameState.current_zoom_level > 1:
-		GameState.set_zoom_view(GameState.current_zoom_level - 1)
+	var lvls: Array[int] = DataLoader.get_map_levels()
+	var idx: int = lvls.find(GameState.current_zoom_level)
+	if idx > 0:
+		GameState.set_zoom_view(lvls[idx - 1])
 
 func _sync_active_view() -> void:
 	if _app_state == AppState.TITLE_MENU or _app_state == AppState.NEW_GAME_SETUP:

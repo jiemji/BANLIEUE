@@ -900,9 +900,9 @@ def _validate_single_scenario_pack(game_root: str, sid: str, pack_dir: str, erro
                 encs_by_id[str(ek)] = ev
 
     rad_single = os.path.join(pack_dir, "radio_fm.json")
-    # Optional theme.json and strings.json validation (load first to know if radio widget is enabled)
+    # Optional theme.json, strings.json and audio.json validation
     show_radio_widget = True
-    for opt_fn in ("theme.json", "strings.json"):
+    for opt_fn in ("theme.json", "strings.json", "audio.json"):
         opt_fp = os.path.join(pack_dir, opt_fn)
         if os.path.exists(opt_fp):
             try:
@@ -914,6 +914,14 @@ def _validate_single_scenario_pack(game_root: str, sid: str, pack_dir: str, erro
                     feats = opt_data.get("features", {})
                     if isinstance(feats, dict) and "show_radio_widget" in feats:
                         show_radio_widget = bool(feats["show_radio_widget"])
+                elif opt_fn == "audio.json":
+                    for asec in ("music", "sfx"):
+                        smap = opt_data.get(asec, {})
+                        if isinstance(smap, dict):
+                            for ak, ap in smap.items():
+                                ap_s = str(ap or "").strip()
+                                if ap_s and not os.path.exists(_resolve_pack_disk_path(game_root, pack_dir, ap_s)):
+                                    errors.append(f"[{sid}] Missing audio.{asec}.{ak} file: {ap_s}")
             except Exception as exc:
                 errors.append(f"[{sid}] Invalid JSON in {opt_fn}: {exc}")
 
@@ -926,7 +934,7 @@ def _validate_single_scenario_pack(game_root: str, sid: str, pack_dir: str, erro
     if show_radio_widget and not radio_stations:
         errors.append(f"[{sid}] No radio stations defined in pack")
 
-    # World hierarchy N1-N4
+    # World hierarchy N1-N4 (optional if map_levels == [4] and world_root_file == "")
     valid_statuses = {"playable", "locked", "undescribed"}
     reg_ids: set[str] = set()
     dept_ids: set[str] = set()
@@ -941,8 +949,8 @@ def _validate_single_scenario_pack(game_root: str, sid: str, pack_dir: str, erro
         with open(fp, "r", encoding="utf-8") as f:
             return json.load(f)
 
-    world_root_rel = str(manifest.get("world_root_file", "world/idf.json"))
-    reg_j = load_pack_json(world_root_rel, "scenario.world_root_file")
+    world_root_rel = str(manifest.get("world_root_file", "world/idf.json")).strip()
+    reg_j = load_pack_json(world_root_rel, "scenario.world_root_file") if world_root_rel else None
     if reg_j:
         reg_ids.add(str(reg_j.get("id", "idf")))
         ib_p = str(reg_j.get("backdrop", ""))
@@ -1245,35 +1253,55 @@ def validate_project(game_root: str, target_scenario: str = "") -> int:
         return 1
 
     scenario_ids: list[str] = []
+    pack_dirs: dict[str, str] = {}
+    worlds_root = os.path.join(game_root, "worlds")
+
+    def register_root(root_dir: str) -> None:
+        if not os.path.isdir(root_dir):
+            return
+        for entry in sorted(os.listdir(root_dir)):
+            if entry.startswith(".") or entry.startswith("_") and entry != "_template_scenario":
+                continue
+            full_d = os.path.join(root_dir, entry)
+            if os.path.isdir(full_d) and os.path.exists(os.path.join(full_d, "scenario.json")):
+                if entry not in pack_dirs:
+                    pack_dirs[entry] = full_d
+
+    register_root(scenarios_root)
+    if os.path.isdir(worlds_root):
+        register_root(worlds_root)
+        for w_entry in sorted(os.listdir(worlds_root)):
+            if w_entry.startswith(".") or w_entry.startswith("_"):
+                continue
+            register_root(os.path.join(worlds_root, w_entry, "scenarios"))
+
     if os.path.exists(index_fp):
         with open(index_fp, "r", encoding="utf-8") as f:
             idx_j = json.load(f)
         def_sid = str(idx_j.get("default_scenario_id", ""))
         for s in idx_j.get("scenarios", []):
             s_str = str(s).strip()
-            if s_str and s_str not in scenario_ids:
+            if s_str and s_str in pack_dirs and s_str not in scenario_ids:
                 scenario_ids.append(s_str)
-        if not def_sid or not os.path.isdir(os.path.join(scenarios_root, def_sid)):
+        if not def_sid or def_sid not in pack_dirs:
             errors.append(f"Invalid default_scenario_id '{def_sid}' in scenarios_index.json")
 
-    for entry in sorted(os.listdir(scenarios_root)):
-        full_d = os.path.join(scenarios_root, entry)
-        if os.path.isdir(full_d) and os.path.exists(os.path.join(full_d, "scenario.json")):
-            if entry not in scenario_ids:
-                scenario_ids.append(entry)
+    for entry in sorted(pack_dirs.keys()):
+        if entry not in scenario_ids:
+            scenario_ids.append(entry)
 
     if target_scenario:
         if target_scenario not in scenario_ids:
-            errors.append(f"Requested scenario '{target_scenario}' not found in {scenarios_root}")
+            errors.append(f"Requested scenario '{target_scenario}' not found in {scenarios_root} or {worlds_root}")
         else:
             scenario_ids = [target_scenario]
 
     if not scenario_ids:
-        errors.append("No scenario packs discovered in data/scenarios/")
+        errors.append("No scenario packs discovered in data/scenarios/ or worlds/")
 
     pack_summaries: list[str] = []
     for sid in scenario_ids:
-        pdir = os.path.join(scenarios_root, sid)
+        pdir = pack_dirs[sid]
         stats = _validate_single_scenario_pack(game_root, sid, pdir, errors)
         if stats:
             pack_summaries.append(

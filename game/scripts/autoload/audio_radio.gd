@@ -3,6 +3,9 @@ extends Node
 
 var _player: AudioStreamPlayer = null
 var _playback: AudioStreamGeneratorPlayback = null
+var _music_player: AudioStreamPlayer = null
+var _sfx_player: AudioStreamPlayer = null
+var _current_music_path: String = ""
 var _muted: bool = false
 ## Active le fond sonore FM feutré sur l'écran d'accueil sans déclencher la basse nocturne en jeu.
 var title_mode: bool = false
@@ -25,17 +28,59 @@ func _ready() -> void:
 	add_child(_player)
 	_player.play()
 	_playback = _player.get_stream_playback() as AudioStreamGeneratorPlayback
+	_music_player = AudioStreamPlayer.new()
+	_music_player.volume_db = -8.0
+	add_child(_music_player)
+	_sfx_player = AudioStreamPlayer.new()
+	_sfx_player.volume_db = -4.0
+	add_child(_sfx_player)
 	SettingsManager.settings_changed.connect(_apply_audio_settings)
 	_apply_audio_settings()
 
 ## Applique l'état muted et le volume général issus de SettingsManager sur le lecteur audio.
 func _apply_audio_settings() -> void:
 	_muted = SettingsManager.muted
+	var db_main: float = -80.0 if (_muted or SettingsManager.master_volume <= 0.001) else (linear_to_db(SettingsManager.master_volume) - 10.0)
 	if _player != null:
-		if _muted or SettingsManager.master_volume <= 0.001:
-			_player.volume_db = -80.0
-		else:
-			_player.volume_db = linear_to_db(SettingsManager.master_volume) - 10.0
+		_player.volume_db = db_main
+	if _music_player != null:
+		_music_player.volume_db = db_main
+	if _sfx_player != null:
+		_sfx_player.volume_db = db_main + 4.0 if db_main > -70.0 else -80.0
+
+## Lit une piste OGG/WAV définie dans audio.json["music"][ctx_key] (sinon coupe le lecteur musical).
+func sync_music_for_context(ctx_key: String = "") -> void:
+	if _music_player == null:
+		return
+	var key: String = ctx_key if ctx_key != "" else GameState.phase
+	var t_path: String = DataLoader.get_audio_track_path("music", key)
+	if t_path == "" and key != "default":
+		t_path = DataLoader.get_audio_track_path("music", "default")
+	if t_path == "":
+		if _music_player.playing:
+			_music_player.stop()
+		_current_music_path = ""
+		return
+	if _current_music_path == t_path and _music_player.playing:
+		return
+	var stream: AudioStream = DataLoader.load_audio_stream_safe(t_path)
+	if stream != null:
+		_music_player.stream = stream
+		_music_player.play()
+		_current_music_path = t_path
+
+func _try_play_custom_sfx(sfx_key: String) -> bool:
+	if _sfx_player == null or _muted:
+		return false
+	var s_path: String = DataLoader.get_audio_track_path("sfx", sfx_key)
+	if s_path == "":
+		return false
+	var stream: AudioStream = DataLoader.load_audio_stream_safe(s_path)
+	if stream == null:
+		return false
+	_sfx_player.stream = stream
+	_sfx_player.play()
+	return true
 
 func is_muted() -> bool:
 	return SettingsManager.muted
@@ -45,32 +90,44 @@ func toggle_mute() -> bool:
 	return SettingsManager.muted
 
 func play_cassette_click() -> void:
+	if _try_play_custom_sfx("click"):
+		return
 	_sfx_kind = "click"
 	_sfx_timer = 0.06
 	_sfx_freq = 640.0
 
 func play_interrupt_hit() -> void:
+	if _try_play_custom_sfx("hit"):
+		return
 	_sfx_kind = "hit"
 	_sfx_timer = 0.14
 	_sfx_freq = 280.0
 
 func play_crisis_buzz() -> void:
+	if _try_play_custom_sfx("buzz"):
+		return
 	_sfx_kind = "buzz"
 	_sfx_timer = 0.35
 	_sfx_freq = 110.0
 
 func play_boeing_roar() -> void:
+	if _try_play_custom_sfx("boeing"):
+		return
 	_sfx_kind = "boeing"
 	_sfx_timer = 2.6
 	_sfx_freq = 72.0
 
 func play_radio_zap() -> void:
+	if _try_play_custom_sfx("zap"):
+		return
 	_sfx_kind = "zap"
 	_sfx_timer = 0.20
 	_sfx_freq = 320.0
 
 ## Joue un signal d'alerte bicolore urgent lorsqu'un PNJ amorce une Charge (fenêtre d'interception 10 s).
 func play_charge_alert() -> void:
+	if _try_play_custom_sfx("charge_alert"):
+		return
 	_sfx_kind = "charge_alert"
 	_sfx_timer = 0.28
 	_sfx_freq = 520.0

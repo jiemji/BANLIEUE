@@ -293,20 +293,26 @@ func refresh() -> void:
 	var city_short: String = str(city.get("short_name", str(city.get("name", "Ville")).split(" ")[0]))
 	var city_full: String = str(city.get("name", city_short))
 
-	var dyn_crumbs: Array[String] = [reg_short, dept_short, city_short, "Intérieur"]
+	var interior_lbl: String = DataLoader.get_ui_string("interior_crumb_label", "Intérieur")
+	var dyn_crumbs: Array[String] = [reg_short, dept_short, city_short, interior_lbl]
+	var map_lvls: Array[int] = DataLoader.get_map_levels()
+	var min_lvl: int = DataLoader.get_min_map_level()
 	var zl: int = GameState.current_zoom_level
 	for i in range(_crumb_btns.size()):
 		var b_cr: Button = _crumb_btns[i]
+		b_cr.visible = map_lvls.has(i + 1)
 		b_cr.text = dyn_crumbs[i]
 		var is_here: bool = (i + 1 == zl)
 		b_cr.disabled = is_here
 		b_cr.modulate = Color(1.0, 0.72, 0.32) if is_here else Color.WHITE
 
 	if _btn_zoom_out != null:
-		_btn_zoom_out.disabled = (zl <= 1)
+		_btn_zoom_out.visible = map_lvls.size() > 1
+		_btn_zoom_out.disabled = (zl <= min_lvl)
 	if _lbl_map_header != null:
 		_lbl_map_header.text = "ATLAS & %s" % city_full.to_upper()
 	if _btn_city_map != null:
+		_btn_city_map.visible = map_lvls.has(3)
 		_btn_city_map.text = "Revenir à l'intérieur (N4) [M]" if zl < 4 else ("Plan de %s (N3) [M]" % city_short)
 	if _btn_regroup != null:
 		_btn_regroup.text = "%d Soudés" % GameState.squad_members.size()

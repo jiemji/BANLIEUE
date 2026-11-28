@@ -1,0 +1,6 @@
+{
+  "props": {
+    "wall_back": { "height_px": 46.0, "shape": "wall_back", "day_color": "#26384d", "night_color": "#16202e" },
+    "console": { "height_px": 22.0, "shape": "box", "day_color": "#38bdf8", "night_color": "#1d78a6" }
+  }
+}

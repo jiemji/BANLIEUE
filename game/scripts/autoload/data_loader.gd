@@ -4,6 +4,7 @@ extends Node
 const MODULAR_CANVAS_W: int = 256
 const MODULAR_CANVAS_H: int = 526
 const SCENARIOS_ROOT: String = "res://data/scenarios"
+const WORLDS_ROOT: String = "res://worlds"
 const SCENARIOS_INDEX_PATH: String = "res://data/scenarios_index.json"
 
 var scenarios_catalog: Array[Dictionary] = []
@@ -12,6 +13,7 @@ var active_scenario_id: String = ""
 var scenario_manifest: Dictionary = {}
 var ui_theme: Dictionary = {}
 var ui_strings: Dictionary = {}
+var audio_config: Dictionary = {}
 
 var characters: Dictionary = {}
 var regions: Dictionary = {}
@@ -44,6 +46,7 @@ var _base_leader_def: Dictionary = {}
 var _part_image_cache: Dictionary = {}
 var _modular_tex_cache: Dictionary = {}
 var _texture_cache: Dictionary = {}
+var _audio_cache: Dictionary = {}
 
 func _ready() -> void:
 	load_all()
@@ -53,12 +56,14 @@ func _exit_tree() -> void:
 	_part_image_cache.clear()
 	_modular_tex_cache.clear()
 	_texture_cache.clear()
+	_audio_cache.clear()
 
-## Découvre automatiquement tous les packs de scénarios isolés présents dans res://data/scenarios/.
+## Découvre automatiquement tous les packs isolés sous res://data/scenarios/ et res://worlds/.
 func discover_scenarios() -> void:
 	scenarios_catalog.clear()
 	scenarios_by_id.clear()
 	var ordered_ids: Array[String] = []
+	var discovered_dirs: Dictionary = {}
 
 	if _res_file_exists(SCENARIOS_INDEX_PATH):
 		var idx_var: Variant = _read_json(SCENARIOS_INDEX_PATH)
@@ -71,30 +76,61 @@ func discover_scenarios() -> void:
 					if sid != "" and not ordered_ids.has(sid):
 						ordered_ids.append(sid)
 
-	var dir: DirAccess = DirAccess.open(SCENARIOS_ROOT)
-	if dir != null:
-		var found_dirs: Array[String] = []
-		dir.list_dir_begin()
-		var entry: String = dir.get_next()
+	var found_dirs: Array[String] = []
+	var dir_sc: DirAccess = DirAccess.open(SCENARIOS_ROOT)
+	if dir_sc != null:
+		dir_sc.list_dir_begin()
+		var entry: String = dir_sc.get_next()
 		while entry != "":
-			if dir.current_is_dir() and not entry.begins_with(".") and not entry.begins_with("_"):
-				found_dirs.append(entry)
-			entry = dir.get_next()
-		dir.list_dir_end()
-		found_dirs.sort()
-		for fd in found_dirs:
-			if not ordered_ids.has(fd):
-				ordered_ids.append(fd)
+			if dir_sc.current_is_dir() and not entry.begins_with(".") and not entry.begins_with("_"):
+				var cand: String = "%s/%s" % [SCENARIOS_ROOT, entry]
+				if _res_file_exists(cand + "/scenario.json") and not discovered_dirs.has(entry):
+					discovered_dirs[entry] = cand
+					found_dirs.append(entry)
+			entry = dir_sc.get_next()
+		dir_sc.list_dir_end()
+
+	var dir_w: DirAccess = DirAccess.open(WORLDS_ROOT)
+	if dir_w != null:
+		dir_w.list_dir_begin()
+		var w_entry: String = dir_w.get_next()
+		while w_entry != "":
+			if dir_w.current_is_dir() and not w_entry.begins_with(".") and not w_entry.begins_with("_"):
+				var w_cand: String = "%s/%s" % [WORLDS_ROOT, w_entry]
+				if _res_file_exists(w_cand + "/scenario.json") and not discovered_dirs.has(w_entry):
+					discovered_dirs[w_entry] = w_cand
+					found_dirs.append(w_entry)
+				var sub_sc_root: String = w_cand + "/scenarios"
+				var dir_sub: DirAccess = DirAccess.open(sub_sc_root)
+				if dir_sub != null:
+					dir_sub.list_dir_begin()
+					var s_entry: String = dir_sub.get_next()
+					while s_entry != "":
+						if dir_sub.current_is_dir() and not s_entry.begins_with(".") and not s_entry.begins_with("_"):
+							var sub_cand: String = "%s/%s" % [sub_sc_root, s_entry]
+							if _res_file_exists(sub_cand + "/scenario.json") and not discovered_dirs.has(s_entry):
+								discovered_dirs[s_entry] = sub_cand
+								found_dirs.append(s_entry)
+						s_entry = dir_sub.get_next()
+					dir_sub.list_dir_end()
+			w_entry = dir_w.get_next()
+		dir_w.list_dir_end()
+
+	found_dirs.sort()
+	for fd in found_dirs:
+		if not ordered_ids.has(fd):
+			ordered_ids.append(fd)
 
 	for sid in ordered_ids:
-		var manifest_path: String = "%s/%s/scenario.json" % [SCENARIOS_ROOT, sid]
+		var base_dir: String = str(discovered_dirs.get(sid, "%s/%s" % [SCENARIOS_ROOT, sid]))
+		var manifest_path: String = "%s/scenario.json" % base_dir
 		if not _res_file_exists(manifest_path):
 			continue
 		var man_var: Variant = _read_json(manifest_path)
 		if man_var is Dictionary:
 			var man: Dictionary = (man_var as Dictionary).duplicate(true)
 			man["id"] = str(man.get("id", sid))
-			man["base_dir"] = "%s/%s" % [SCENARIOS_ROOT, sid]
+			man["base_dir"] = base_dir
 			scenarios_catalog.append(man)
 			scenarios_by_id[str(man.get("id", sid))] = man
 
@@ -185,9 +221,11 @@ func load_all(scenario_id: String = "") -> void:
 	_base_leader_def.clear()
 	ui_theme.clear()
 	ui_strings.clear()
+	audio_config.clear()
 	_part_image_cache.clear()
 	_modular_tex_cache.clear()
 	_texture_cache.clear()
+	_audio_cache.clear()
 
 	if target_id == "":
 		push_error("DataLoader: aucun pack de scénario trouvé dans " + SCENARIOS_ROOT)
@@ -436,7 +474,9 @@ func _ingest_radio_dict(rd: Dictionary) -> void:
 				radio_stations.append(item as Dictionary)
 
 func _load_world_hierarchy(pack_root: String) -> void:
-	var root_rel: String = str(scenario_manifest.get("world_root_file", "world/idf.json"))
+	var root_rel: String = str(scenario_manifest.get("world_root_file", "world/idf.json")).strip_edges()
+	if root_rel == "":
+		return
 	var root_path: String = resolve_scenario_path(root_rel)
 	if root_path == "" or not _res_file_exists(root_path):
 		return
@@ -857,6 +897,14 @@ func _load_theme_and_strings(pack_root: String) -> void:
 	if inline_st is Dictionary:
 		for sk in (inline_st as Dictionary).keys():
 			ui_strings[str(sk)] = str((inline_st as Dictionary).get(sk, ""))
+	if _res_file_exists(pack_root + "/audio.json"):
+		var au_var: Variant = _read_json(pack_root + "/audio.json")
+		if au_var is Dictionary:
+			audio_config = (au_var as Dictionary).duplicate(true)
+	var inline_au: Variant = scenario_manifest.get("audio", {})
+	if inline_au is Dictionary:
+		for ak in (inline_au as Dictionary).keys():
+			audio_config[str(ak)] = (inline_au as Dictionary).get(ak)
 
 func _merge_theme_dict(src: Dictionary) -> void:
 	for sec_k in ["colors", "features"]:
@@ -982,3 +1030,55 @@ func get_ruleset_value(key: String, fallback: Variant) -> Variant:
 	if ruleset.has(key):
 		return ruleset.get(key)
 	return fallback
+
+## Retourne la liste ordonnée des niveaux de carte actifs (1..4) définis par scenario.json["map_levels"].
+func get_map_levels() -> Array[int]:
+	var out: Array[int] = []
+	var raw_v: Variant = scenario_manifest.get("map_levels", [1, 2, 3, 4])
+	if raw_v is Array:
+		for item in (raw_v as Array):
+			var lvl: int = clampi(int(item), 1, 4)
+			if not out.has(lvl):
+				out.append(lvl)
+	if not out.has(4):
+		out.append(4)
+	out.sort()
+	return out
+
+## Retourne le niveau de carte le plus large disponible dans le pack actif (par défaut 1).
+func get_min_map_level() -> int:
+	var lvls: Array[int] = get_map_levels()
+	return lvls[0] if not lvls.is_empty() else 4
+
+## Résout le chemin d'une piste audio déclarée dans audio.json ("music" ou "sfx").
+func get_audio_track_path(section: String, key: String) -> String:
+	var sec_v: Variant = audio_config.get(section, {})
+	if sec_v is Dictionary:
+		var rel: String = str((sec_v as Dictionary).get(key, "")).strip_edges()
+		if rel != "":
+			return resolve_scenario_path(rel)
+	return ""
+
+## Charge et met en cache un flux AudioStream (.ogg / .wav) depuis res:// ou relatif au pack actif.
+func load_audio_stream_safe(path: String) -> AudioStream:
+	var resolved: String = resolve_scenario_path(path)
+	if resolved == "":
+		return null
+	if _audio_cache.has(resolved):
+		var c_v: Variant = _audio_cache.get(resolved, null)
+		return c_v as AudioStream if (c_v is AudioStream) else null
+	var stream: AudioStream = null
+	if ResourceLoader.exists(resolved):
+		var loaded: Resource = load(resolved)
+		if loaded is AudioStream:
+			stream = loaded as AudioStream
+	if stream == null:
+		var abs_path: String = ProjectSettings.globalize_path(resolved)
+		if FileAccess.file_exists(abs_path):
+			var low: String = abs_path.to_lower()
+			if low.ends_with(".ogg"):
+				stream = AudioStreamOggVorbis.load_from_file(abs_path)
+			elif low.ends_with(".wav"):
+				stream = AudioStreamWAV.load_from_file(abs_path)
+	_audio_cache[resolved] = stream
+	return stream
