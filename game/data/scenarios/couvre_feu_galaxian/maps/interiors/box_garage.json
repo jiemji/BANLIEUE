@@ -99,6 +99,7 @@
     {
       "id": "occ_shutter",
       "sort_y_px": 740,
+      "baseline_px": [[184, 565], [574, 782]],
       "polygon_px": [
         [
           184,

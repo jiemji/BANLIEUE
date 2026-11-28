@@ -15,7 +15,7 @@ const UiThemeFactoryScript: GDScript = preload("res://scripts/ui/ui_theme_factor
 @onready var _dialogue_runner: Node = %DialogueRunner
 
 @onready var _world_map_view: Node2D = %WorldMapView
-@onready var _iso_view: Node2D = %IsoDistrictView
+@onready var _iso_view: Node3D = %IsoDistrictView
 @onready var _hud: Control = %HudOverlay
 @onready var _dlg_panel: Control = %DialoguePanel
 @onready var _tl_panel: Control = %TimelinePanel

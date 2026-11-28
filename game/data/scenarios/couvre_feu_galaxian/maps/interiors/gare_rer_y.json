@@ -114,6 +114,7 @@
     {
       "id": "occ_stairs_front_rail",
       "sort_y_px": 610,
+      "baseline_px": [[860, 696], [1048, 588]],
       "polygon_px": [
         [
           742,
@@ -152,6 +153,7 @@
     {
       "id": "occ_hanging_sign",
       "sort_y_px": 445,
+      "baseline_px": [[692, 452], [794, 392]],
       "polygon_px": [
         [
           682,

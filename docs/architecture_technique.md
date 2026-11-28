@@ -1,6 +1,6 @@
 # *Banlieue* — Architecture Technique Modulaire
 
-> **Version courante : 0.11.0** — Mise à jour : 2026-11-28
+> **Version courante : 0.12.0** — Mise à jour : 2026-11-28
 
 *Spécification technique de référence : Moteur JDR tactique universel (thème, lexique, ressources, slots et ruleset pilotés par JSON), Packs de Scénarios isolés (Option 1B), Moteur d'effets déclaratifs + Hooks scriptés (Option 2A), Continuité Hybride (Option 3A) et Plateau Tactique `8×8` à Couverts & Interactifs.*
 
@@ -21,9 +21,12 @@
 * **Option 3A — Continuité Hybride (Bande neuve OU Import de Sauvegarde A/B/C)** :
   * L'écran `NewGamePanel` permet de choisir le **Scénario** à lancer ainsi que le **Mode de départ** : **Bande neuve** (archétype et casting définis par le pack) ou **Import d'une sauvegarde** (`SaveManager.read_slot_full`), qui transfère l'identité, l'XP, les compétences, les traits, les ressources et l'équipement compatibles du Leader ainsi que les compagnons déjà recrutés présents dans le nouveau scénario.
 * **Rendu DA & Son** :
-  * **Atlas Spatial Multi-Zoom N1–N4** : Plans 2D aux niveaux N1–N3 (`WorldMapView`) + scènes intérieures isométriques `2:1` hybrides `backdrop` / `modular` au niveau N4 (`IsoDistrictView` + `IsoPropNode` piloté par `rules/props_catalog.json`, `occluders[]`, `ambient_fx[]` et `diegetic_signs[]`).
-  * **Pions modulaires 3 parties (`256×526` RGBA) ou Mono-Sprite (`"sprite"`)** : Composition temps réel en 4 passes (`heads` + `tops` + `bottoms`) ou chargement direct d'un sprite complet unique (`"sprite"`), couplé au shader de contour `2 px` et à l'ombre portée `4h` (`PawnActor`).
-  * **Audio procédural** : `AudioRadio` (`AudioStreamGenerator`) pilote les SFX tactiques/clics et conditionne le lit FM / Cold Wave sur `theme.features` (`cold_wave_ambience` / `show_radio_widget`).
+  * **Atlas Spatial Multi-Zoom N1–N4** : Plans 2D aux niveaux N1–N3 (`WorldMapView`) + scène N4 3D orthographique `2:1` (`IsoStage3D` / `IsoCombatStage3D`) :
+    * En mode `backdrop` : **Projection Caméra 3D** sur les décors illustrés et leurs `occluders[]` (`baseline_px`) dans le `DEPTH_TEXTURE` matériel (`backdrop_projected_3d.gdshader`).
+    * En mode `modular` : diorama 3D Ligne Claire généré par `Prop3DFactory` (`rules/props_catalog.json`, `toon_ligne_claire.gdshader`) avec rotation orbitale `A`/`E` et support optionnel `.glb`/`.tscn` (`scene_3d` / `model_3d`).
+  * **Pions BD 3D & X-Ray GPU (`PawnActor3D`)** : Composition `256×526` RGBA (3 parties ou mono-sprite `"sprite"`) rendue en 3 passes triées (`pawn_shadow_3d.gdshader`, `pawn_xray_sprite_3d.gdshader` contre le `DEPTH_TEXTURE` du seul décor, `pawn_sprite_3d.gdshader` contour `2 px`), sans auto-occlusion entre personnages.
+  * **Interface & Thème Partagé (`UiThemeFactory` + 8 `.tscn`)** : `StyleBoxFlat` mutualisés par pack et 8 panneaux UI autonomes sous `game/scenes/ui/*.tscn` assemblés dans `main.tscn` via `%UniqueNames`.
+  * **Audio procédural** : `AudioRadio` (`AudioStreamGenerator`) pilote les SFX tactiques/clics et conditionne le lit FM / Cold Wave sur `theme.features` et `audio.json`.
 
 ---
 
@@ -62,14 +65,18 @@ BANLIEUE/
     │       ├── arene_tactique_quai/     # 4e pack : « L'Embûche du Quai Y » (sandbox pur combat modulaire, scripts/arene_hook.gd)
     │       ├── chroniques_citadelle/    # 5e pack témoin hors-Banlieue : « Le Bastion des Cendres » (univers médiéval)
     │       └── _template_scenario/      # Gabarit prêt à dupliquer (ignoré dans le sélecteur en jeu sur préfixe _)
-    ├── shaders/                         # film_1982_post.gdshader & pawn_outline.gdshader
-    ├── scenes/main.tscn                 # Scène racine minimaliste
+    ├── worlds/                          # Mondes externes autonomes (ex. station_omega sci-fi + audio.json)
+    ├── shaders/                         # film_1982_post, backdrop_projected_3d, pawn_sprite_3d, pawn_xray_sprite_3d, pawn_shadow_3d, toon_ligne_claire, ink_outline_prop_3d, combat_tile_3d
+    ├── scenes/
+    │   ├── main.tscn                    # Scène racine (compose WorldMapView, IsoStage3D et les 8 UI .tscn via %UniqueNames)
+    │   ├── world/iso_stage_3d.tscn      # Scène N4 3D orthographique (WorldEnvironment, SunLight, CameraRig, OverlayLayer)
+    │   └── ui/*.tscn                    # 8 scènes UI F6-ready (hud_overlay, dialogue_panel, timeline_panel, character_sheet_panel, title_menu_panel, new_game_panel, save_load_panel, options_panel)
     └── scripts/                         # Cœur moteur 100 % générique (zéro ID métier en dur)
         ├── main.gd                      # Orchestrateur piloté par scenario.json et outcomes de rencontres
         ├── autoload/                    # data_loader.gd, settings_manager.gd, game_state.gd, audio_radio.gd, save_manager.gd
-        ├── systems/                     # squad_manager.gd, tension_timeline.gd, dialogue_runner.gd
-        ├── world/                       # world_map_view.gd, iso_district_view.gd, iso_prop_node.gd, pawn_actor.gd
-        └── ui/                          # hud_overlay, dialogue_panel, timeline_panel, character_sheet_panel, title_menu_panel, new_game_panel, save_load_panel, options_panel
+        ├── systems/                     # squad_manager.gd, tension_timeline.gd, dialogue_runner.gd + 5 services RefCounted (street_roll_engine, progression_service, combat_grid_math, combat_effect_vm, combat_charge_controller)
+        ├── world/                       # world_map_view.gd, iso_stage_3d.gd, iso_combat_stage_3d.gd, prop_3d_factory.gd, pawn_actor_3d.gd
+        └── ui/                          # ui_theme_factory.gd + 8 scripts UI associés aux .tscn
 ```
 
 ---

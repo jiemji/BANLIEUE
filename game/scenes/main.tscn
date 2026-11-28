@@ -5,7 +5,7 @@
 [ext_resource type="Script" path="res://scripts/systems/tension_timeline.gd" id="3_tl"]
 [ext_resource type="Script" path="res://scripts/systems/dialogue_runner.gd" id="4_dlg"]
 [ext_resource type="Script" path="res://scripts/world/world_map_view.gd" id="5_wmap"]
-[ext_resource type="Script" path="res://scripts/world/iso_district_view.gd" id="6_iso"]
+[ext_resource type="PackedScene" path="res://scenes/world/iso_stage_3d.tscn" id="6_iso"]
 [ext_resource type="Shader" path="res://shaders/film_1982_post.gdshader" id="7_film"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud_overlay.tscn" id="8_hud"]
 [ext_resource type="PackedScene" path="res://scenes/ui/dialogue_panel.tscn" id="9_dlgp"]
@@ -44,9 +44,8 @@ script = ExtResource("4_dlg")
 unique_name_in_owner = true
 script = ExtResource("5_wmap")
 
-[node name="IsoDistrictView" type="Node2D" parent="."]
+[node name="IsoDistrictView" parent="." instance=ExtResource("6_iso")]
 unique_name_in_owner = true
-script = ExtResource("6_iso")
 
 [node name="FXLayer" type="CanvasLayer" parent="."]
 layer = 5

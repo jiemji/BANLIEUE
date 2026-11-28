@@ -12,6 +12,12 @@
       "day_color": "#8a8075",
       "night_color": "#2e2e38"
     },
+    "shutter": {
+      "height_px": 44.0,
+      "shape": "box",
+      "day_color": "#a8adb5",
+      "night_color": "#525866"
+    },
     "mob": {
       "height_px": 18.0,
       "shape": "box",

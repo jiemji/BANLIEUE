@@ -102,8 +102,8 @@
 ### C. Ajouter un décor N4 ou une commune N3
 
 * **Décor N4 (`maps/interiors/<id>.json`)** :
-  * Mode **`"modular"`** : renseigner `grid_w`, `grid_h`, `blocked_cells`, `lights`, et `props[]` en piochant dans les types de `rules/props_catalog.json` (`wall_back`, `workbench`, `arcade`, `counter`, `lock_gate`, `brazier`, `oil_drum`, `pallet_stack`, etc.).
-  * Mode **`"backdrop"`** : image **`1200×896`**, renseigner `"backdrop": "res://assets/locations/mon_decor.png"` et calibrer `occluders[]` (`sort_y_px` ou `always_front`, avec `polygon_px`).
+  * Mode **`"modular"`** : renseigner `grid_w`, `grid_h`, `blocked_cells`, `lights`, et `props[]` en piochant dans les types de `rules/props_catalog.json` (`wall_back`, `workbench`, `arcade`, `counter`, `lock_gate`, `brazier`, `oil_drum`, `pallet_stack`, etc.). Optionnellement, déclarer `"scene_3d"` (sur le lieu) ou `"model_3d"` (sur un prop/personnage) vers une ressource `.glb`/`.tscn`.
+  * Mode **`"backdrop"`** : image **`1200×896`**, renseigner `"backdrop": "res://assets/locations/mon_decor.png"` et calibrer `occluders[]` (`polygon_px`, `always_front`, et optionnellement `"baseline_px": [[x0, y0], [x1, y1]]` pour définir la ligne de contact au sol des éléments suspendus ou en angle V projetés dans le Z-Buffer 3D avec X-Ray).
   * Penser à l'ajouter dans `locations_order[]` et `children[]` du fichier ville `world/cities/<ville>.json`.
 * **Commune N3 (`world/cities/<ville>.json`)** :
   * Plan papier IGN/RATP sans texte de taille **`1040×760`**.

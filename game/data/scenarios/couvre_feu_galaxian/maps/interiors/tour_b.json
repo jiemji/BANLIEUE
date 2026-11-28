@@ -106,6 +106,7 @@
     {
       "id": "occ_concierge_booth",
       "sort_y_px": 545,
+      "baseline_px": [[308, 642], [434, 570]],
       "polygon_px": [
         [
           178,

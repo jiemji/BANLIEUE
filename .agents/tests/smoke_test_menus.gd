@@ -757,8 +757,21 @@ func _run_unit_checks() -> void:
 	gs.set("has_active_session", false)
 
 	# Vérifications durcissement architectural (Options A, B, C)
-	for act_name in ["camera_left", "camera_right", "camera_up", "camera_down", "toggle_character_sheet", "toggle_map", "zoom_out", "combat_step", "squad_group_1", "combat_action_1"]:
+	for act_name in ["camera_left", "camera_right", "camera_up", "camera_down", "camera_rotate_left", "camera_rotate_right", "toggle_character_sheet", "toggle_map", "zoom_out", "combat_step", "squad_group_1", "combat_action_1"]:
 		_assert(InputMap.has_action(StringName(act_name)), "InputMap defines action %s" % act_name)
+
+	var stage_3d_ps: PackedScene = load("res://scenes/world/iso_stage_3d.tscn") as PackedScene
+	_assert(stage_3d_ps != null, "IsoStage3D scene loads cleanly")
+	if stage_3d_ps != null:
+		var s3d: Node = stage_3d_ps.instantiate()
+		_assert(s3d is Node3D and s3d.get_node_or_null("%StageCamera") is Camera3D and (s3d.get_node("%StageCamera") as Camera3D).projection == Camera3D.PROJECTION_ORTHOGONAL, "IsoStage3D exposes orthogonal Camera3D")
+		_assert(s3d.get_node_or_null("%SunLight") is DirectionalLight3D and s3d.get_node_or_null("%WorldEnvironment") is WorldEnvironment, "IsoStage3D exposes DirectionalLight3D and WorldEnvironment")
+		if s3d != null:
+			s3d.free()
+	var toon_prop_mat: ShaderMaterial = load("res://shaders/toon_prop_3d_material.tres") as ShaderMaterial
+	_assert(toon_prop_mat != null and toon_prop_mat.next_pass != null, "toon_prop_3d_material has 2-pass chain (toon -> ink_outline)")
+	for sh_p in ["res://shaders/backdrop_projected_3d.gdshader", "res://shaders/pawn_sprite_3d.gdshader", "res://shaders/pawn_xray_sprite_3d.gdshader", "res://shaders/pawn_shadow_3d.gdshader"]:
+		_assert(load(sh_p) is Shader, "Projection/BD sprite shader loads cleanly: %s" % sh_p)
 
 	var sr_script: GDScript = load("res://scripts/systems/street_roll_engine.gd") as GDScript
 	var gm_script: GDScript = load("res://scripts/systems/combat_grid_math.gd") as GDScript
@@ -951,16 +964,16 @@ func _run_ui_checks() -> void:
 	_assert(not bool(tl_node.call("is_charge_window_active")) and not ch_alert_p.visible, "Clic sur le PNJ en charge déclenche l'interception PJ et ferme l'alerte")
 	gs_ui.call("clear_forced_rolls")
 	_assert(not hud.visible, "Exploration HUD hidden in combat cinemascope mode (1A)")
-	_assert(bool(iso_v.get("_combat_stage_mode")), "IsoDistrictView enters combat stage mode")
+	_assert(bool(iso_v.get("_combat_stage_mode")), "IsoStage3D enters combat stage mode")
 	var combat_enemies_dict: Variant = iso_v.get("_combat_enemy_actors")
-	var all_enemies_modular: bool = false
+	var all_enemies_3d: bool = false
 	if combat_enemies_dict is Dictionary and (combat_enemies_dict as Dictionary).size() >= 3:
-		all_enemies_modular = true
+		all_enemies_3d = true
 		for ek_v in (combat_enemies_dict as Dictionary).keys():
 			var ea_v: Variant = (combat_enemies_dict as Dictionary).get(ek_v, null)
-			if ea_v == null or not (ea_v is Node2D) or bool((ea_v as Node2D).get("_is_standee")):
-				all_enemies_modular = false
-	_assert(all_enemies_modular, "All 3 combat enemies render as modular 3-part sprites instead of standees")
+			if ea_v == null or not (ea_v is Node3D) or not bool((ea_v as Node3D).get("_is_3d_pawn")) or bool((ea_v as Node3D).get("_is_standee")):
+				all_enemies_3d = false
+	_assert(all_enemies_3d, "All 3 combat enemies render as 3D Ligne Claire actors instead of standees")
 	tl_node.call("_finish", "social_win", "Test victory")
 	_assert(not tlp.visible and hud.visible and not bool(iso_v.get("_combat_stage_mode")), "Encounter finish restores exploration HUD and iso stage")
 	_main_node.call("_open_pause_menu")

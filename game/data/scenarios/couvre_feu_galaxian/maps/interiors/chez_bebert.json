@@ -282,6 +282,7 @@
     {
       "id": "occ_jukebox",
       "sort_y_px": 555,
+      "baseline_px": [[864, 532], [932, 572]],
       "polygon_px": [
         [
           864,

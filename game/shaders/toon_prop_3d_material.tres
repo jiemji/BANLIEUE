@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" load_steps=3 format=3]
+
+[ext_resource type="Shader" path="res://shaders/toon_ligne_claire.gdshader" id="1_toon"]
+[ext_resource type="Material" path="res://shaders/ink_outline_prop_material.tres" id="2_ink"]
+
+[resource]
+next_pass = ExtResource("2_ink")
+shader = ExtResource("1_toon")
+shader_parameter/shadow_tint = Color(0.42, 0.45, 0.58, 1)
+shader_parameter/night_mix = 0.0
+shader_parameter/hatch_strength = 0.09

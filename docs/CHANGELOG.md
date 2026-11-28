@@ -2,6 +2,24 @@
 
 Toutes les évolutions notables du projet Godot 4 et de ses documents de conception sont consignées ici.
 
+## [0.12.0] - 2026-11-28
+### Rendu N4 — Projection Caméra 3D (*Disco Elysium*), Vrais Sprites BD & X-Ray GPU
+- **Dioramas 3D à Projection Caméra & Z-Buffer matériel (`iso_stage_3d.gd`, `iso_stage_3d.tscn`, `prop_3d_factory.gd`, `backdrop_projected_3d.gdshader`)** :
+  - Remplacement du tri 2D `sort_y_px` (`IsoDistrictView`) par une vraie scène 3D orthographique `2:1` projetant chaque décor illustré (`render_mode: "backdrop"`) et ses `occluders[]` diagonaux dans le `DEPTH_TEXTURE` matériel, avec support explicite de `"baseline_px"` (`box_garage.json`, `gare_rer_y.json`, `tour_b.json`, `chez_bebert.json`) pour les objets suspendus ou en V.
+  - Les lieux `modular` sans backdrop conservent un diorama 3D Ligne Claire (`toon_ligne_claire.gdshader`, `ink_outline_prop_3d.gdshader`) avec fusion du sol en 1 `ArrayMesh` et rotation orbitale `A`/`E` (`camera_rotate_left` / `camera_rotate_right`).
+- **Sprites BD 3D & X-Ray GPU sans auto-occlusion (`pawn_actor_3d.gd`, `iso_combat_stage_3d.gd`, `pawn_sprite_3d.gdshader`, `pawn_xray_sprite_3d.gdshader`, `pawn_shadow_3d.gdshader`)** :
+  - Rendu des vrais pions BD modulaires `256×526` (et portraits fallback) en 3 passes triées (`render_priority` 0 ombre 4h → 1 X-Ray cyan/corail/or comparé au `DEPTH_TEXTURE` du seul décor opaque → 2 sprite BD + contour `2 px`), garantissant zéro bavure cyan entre personnages collés.
+  - Suppression des anciens scripts 2D N4 et shaders remplacés (`iso_district_view.gd`, `iso_combat_stage.gd`, `iso_prop_node.gd`, `pawn_actor.gd`, `pawn_outline.*`).
+
+### Durcissement Architectural Godot 4.7 (Options A, B, C) & Jalon U5
+- **Stabilité & Découplage (`audio_radio.gd`, `main.gd`, `project.godot`, `scripts/systems/*.gd`)** :
+  - Correction de la fuite `ObjectDB` sur `AudioStreamGeneratorPlayback` (`_exit_tree()` avec `AudioServer.lock()/unlock()`), remplacement des lambdas Autoload par des méthodes nommées déconnectées dans `_exit_tree()`, et migration complète vers `InputMap` dans `project.godot`.
+  - Extraction de 5 services purs `RefCounted` : `street_roll_engine.gd`, `progression_service.gd`, `combat_grid_math.gd`, `combat_effect_vm.gd`, `combat_charge_controller.gd`.
+- **Thème Partagé & 8 Scènes UI `.tscn` (`ui_theme_factory.gd`, `game/scenes/ui/*.tscn`, `main.tscn`)** :
+  - Centralisation des `StyleBoxFlat` via `UiThemeFactory` (cache invalidé à la bascule de pack) et composition de `main.tscn` par sous-scènes `.tscn` testables isolément (F6) via `%UniqueNames`.
+- **Jalon U5 — Mondes externes (`worlds/station_omega/`) & Audio déclaratif (`audio.json`)** :
+  - Découverte automatique des packs sous `game/worlds/<id>/` (`station_omega`, univers sci-fi autonome) et pilotage des thèmes sonores par `audio.json`.
+
 ## [0.11.0] - 2026-11-28
 ### Moteur Universel Multi-Univers (Jalons U1–U4)
 - **Thème visuel & Lexique diégétique par pack (`theme.json`, `strings.json` — `data_loader.gd`, `save_manager.gd`, `title_menu_panel.gd`, `new_game_panel.gd`, `save_load_panel.gd`, `hud_overlay.gd`, `audio_radio.gd`)** :
