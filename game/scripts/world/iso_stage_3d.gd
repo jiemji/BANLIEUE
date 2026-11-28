@@ -68,6 +68,13 @@ var _cam_target_yaw_rad: float = deg_to_rad(45.0)
 var _title_backdrop_mode: bool = false
 var _title_cam_drift: Vector2 = Vector2.ZERO
 var _combat_stage_mode: bool = false
+var _combat_cam_zoom: float = 0.82
+var _combat_min_zoom: float = 0.55
+var _combat_max_zoom: float = 1.85
+var _combat_pan_dragging: bool = false
+var _combat_pan_start_screen: Vector2 = Vector2.ZERO
+var _combat_pan_last_screen: Vector2 = Vector2.ZERO
+var _combat_pan_moved: bool = false
 var _combat_timeline: Node = null
 var _combat_hovered_kind: String = ""
 var _combat_hovered_id: String = ""
@@ -107,7 +114,10 @@ func _on_game_state_changed() -> void:
 func set_view_active(active: bool) -> void:
 	visible = active
 	_pan_dragging = false
+	_combat_pan_dragging = false
+	_combat_pan_moved = false
 	set_process(active)
+	set_process_input(active)
 	set_process_unhandled_input(active)
 	if _overlay_layer != null:
 		_overlay_layer.visible = active
@@ -149,6 +159,26 @@ func refresh_combat_stage() -> void:
 	IsoCombatStage3DScript.sync_combat_grid_3d(self, _combat_tiles_root, _combat_tile_pool, _combat_arrow_root)
 	queue_redraw()
 
+func adjust_combat_zoom(delta_zoom: float) -> void:
+	if not _combat_stage_mode:
+		return
+	_combat_cam_zoom = clampf(_combat_cam_zoom + delta_zoom, _combat_min_zoom, _combat_max_zoom)
+	_apply_camera_transform()
+	refresh_combat_stage()
+
+func pan_combat_by_screen_delta(d_screen: Vector2) -> void:
+	if not _combat_stage_mode or _camera == null or _camera_rig == null:
+		return
+	var right_xz: Vector3 = Vector3(_camera_rig.global_transform.basis.x.x, 0.0, _camera_rig.global_transform.basis.x.z).normalized()
+	var fwd_xz: Vector3 = Vector3(_camera_rig.global_transform.basis.z.x, 0.0, _camera_rig.global_transform.basis.z.z).normalized()
+	var vp_h: float = maxf(get_viewport().get_visible_rect().size.y, 1.0) if get_viewport() != null else 720.0
+	var scale_p: float = _camera.size / vp_h
+	var d_world: Vector3 = (-right_xz * d_screen.x - fwd_xz * (d_screen.y * 2.0)) * scale_p
+	_focus_world += d_world
+	_clamp_camera_focus()
+	_apply_camera_transform()
+	refresh_combat_stage()
+
 func get_combat_stage_positions() -> Array[Dictionary]:
 	var res: Array[Dictionary] = []
 	for he in _combat_hit_entries:
@@ -163,6 +193,8 @@ func get_combat_stage_positions() -> Array[Dictionary]:
 
 func set_combat_stage_mode(enabled: bool) -> void:
 	_combat_stage_mode = enabled
+	_combat_pan_dragging = false
+	_combat_pan_moved = false
 	_combat_hovered_kind = ""
 	_combat_hovered_id = ""
 	_combat_ext_hovered_kind = ""
@@ -179,6 +211,7 @@ func set_combat_stage_mode(enabled: bool) -> void:
 	if enabled:
 		_manual_pan_offset = Vector3.ZERO
 		_focus_world = Vector3.ZERO
+		_combat_cam_zoom = 0.82 if _is_backdrop_mode else 0.89
 	else:
 		_combat_hit_entries.clear()
 		for ek_var in _combat_enemy_actors.keys():
@@ -245,6 +278,9 @@ func set_location(loc_id: String) -> void:
 		_cam_follow_squad = false
 
 	_manual_pan_offset = Vector3.ZERO
+	_pan_dragging = false
+	_combat_pan_dragging = false
+	_combat_pan_moved = false
 	_focus_world = Prop3DFactoryScript.grid_to_world(pawn_grid_pos.x, pawn_grid_pos.y, grid_w, grid_h) if _cam_follow_squad else Vector3.ZERO
 	var is_night: bool = (GameState.phase == "night")
 	_room_night_cached = is_night
@@ -323,8 +359,8 @@ func _apply_camera_transform() -> void:
 			_camera.v_offset = -_title_cam_drift.y / (ppm * tz)
 			return
 		if _combat_stage_mode:
-			var cz: float = 0.82
-			_camera_rig.position = Vector3.ZERO
+			var cz: float = clampf(_combat_cam_zoom, _combat_min_zoom, _combat_max_zoom)
+			_camera_rig.position = _focus_world
 			_camera.size = 720.0 / (ppm * cz)
 			_camera.h_offset = 0.0
 			_camera.v_offset = -42.0 / (ppm * cz)
@@ -345,9 +381,10 @@ func _apply_camera_transform() -> void:
 		_camera.v_offset = _title_cam_drift.y * 0.025
 		return
 	if _combat_stage_mode:
-		_camera_rig.position = Vector3.ZERO
+		var cz_m: float = clampf(_combat_cam_zoom, _combat_min_zoom, _combat_max_zoom)
+		_camera_rig.position = _focus_world
 		_camera_rig.rotation.y = _cam_yaw_rad
-		_camera.size = base_ortho * 1.12
+		_camera.size = base_ortho / cz_m
 		_camera.h_offset = 0.0
 		_camera.v_offset = _camera.size * (38.0 / 720.0)
 		return
@@ -494,6 +531,23 @@ func _build_ghost_train_3d() -> Node3D:
 		win.set_instance_shader_parameter(&"emission_strength", 1.5)
 		root.add_child(win)
 	return root
+
+func _input(event: InputEvent) -> void:
+	if not visible:
+		return
+	if _combat_stage_mode and _combat_pan_dragging and not combat_input_blocked:
+		if event is InputEventMouseMotion:
+			IsoCombatStage3DScript.handle_combat_input(self, event)
+			return
+		if event is InputEventMouseButton:
+			var mb_c: InputEventMouseButton = event as InputEventMouseButton
+			if mb_c.button_index == MOUSE_BUTTON_RIGHT and not mb_c.pressed:
+				IsoCombatStage3DScript.handle_combat_input(self, event)
+				return
+	elif not _combat_stage_mode and _pan_dragging and event is InputEventMouseButton:
+		var mb_e: InputEventMouseButton = event as InputEventMouseButton
+		if mb_e.button_index == MOUSE_BUTTON_RIGHT and not mb_e.pressed:
+			_pan_dragging = false
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible:

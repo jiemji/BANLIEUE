@@ -1,0 +1,7 @@
+{
+  "resources": [
+    { "id": "res_budget", "label": "Ressource A", "suffix": "A", "default": 100, "min": 0, "show_in_hud": true },
+    { "id": "res_jetons", "label": "Jeton Bonus", "suffix": "J", "default": 2, "min": 0, "show_in_hud": true },
+    { "id": "res_tension", "label": "Tension", "suffix": "", "default": 0, "min": 0, "show_in_hud": true }
+  ]
+}

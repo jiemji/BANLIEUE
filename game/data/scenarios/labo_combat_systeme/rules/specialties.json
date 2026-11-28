@@ -1,0 +1,100 @@
+{
+  "specialties": [
+    {
+      "id": "spec_bouclier",
+      "name": "Réaction : Bouclier",
+      "has_interruption": true,
+      "intercept_skills": ["comp_melee", "comp_soutien"],
+      "modes": [
+        {
+          "when": "always",
+          "target_kind": "none",
+          "shake": false,
+          "effects": [
+            { "op": "add_shield", "amount": 2, "absorb": 6 }
+          ],
+          "log": "RÉACTION [Bouclier] — {actor} génère +2 Boucliers (absorb. 6 Vitalité).",
+          "preview_summary": "+2 Boucliers (absorb 6)"
+        }
+      ]
+    },
+    {
+      "id": "spec_recul",
+      "name": "Réaction : Repousser",
+      "has_interruption": true,
+      "intercept_skills": ["comp_melee", "comp_controle"],
+      "modes": [
+        {
+          "when": "has_enemy",
+          "target_kind": "enemy",
+          "shake": true,
+          "effects": [
+            { "op": "damage_resolve", "amount": 1, "scope": "target" },
+            { "op": "push_ticks", "amount": 2 }
+          ],
+          "log": "RÉACTION [Repousser] — {actor} repousse {target} (-{dmg} Résist., +{push} Crans) !",
+          "preview_summary": "{target} : -1 Résist · Cran {from_tick} → {to_tick}"
+        }
+      ]
+    },
+    {
+      "id": "spec_stabiliser",
+      "name": "Réaction : Stabiliser",
+      "has_interruption": true,
+      "intercept_skills": ["comp_soutien", "comp_technique"],
+      "modes": [
+        {
+          "when": "has_crisis",
+          "target_kind": "ally_crisis",
+          "shake": false,
+          "effects": [
+            { "op": "cancel_crisis" },
+            { "op": "modify_moral", "target": "crisis_ally", "amount": 10, "use_shield": false }
+          ],
+          "log": "RÉACTION [Stabiliser] — {actor} annule l'État Critique de {target} (+10 Vitalité) !",
+          "preview_summary": "Annule État Critique ({target}) +10 Vitalité"
+        },
+        {
+          "when": "always",
+          "target_kind": "none",
+          "shake": false,
+          "effects": [
+            { "op": "modify_moral", "target": "self", "amount": 6, "use_shield": false }
+          ],
+          "log": "RÉACTION [Stabiliser] — {actor} restaure +6 Vitalité.",
+          "preview_summary": "Auto-soin (+6 Vitalité)"
+        }
+      ]
+    },
+    {
+      "id": "spec_tempo",
+      "name": "Réaction : Tempo",
+      "has_interruption": true,
+      "intercept_skills": ["comp_mobilite", "comp_distance"],
+      "modes": [
+        {
+          "when": "has_escalation_clock",
+          "target_kind": "none",
+          "shake": false,
+          "effects": [
+            { "op": "modify_escalation_clock", "amount": 2 },
+            { "op": "advance_escape", "amount": 1 }
+          ],
+          "log": "RÉACTION [Tempo] — {actor} retarde {clock_short} (+2 Crans) et progresse Sortie (+1) !",
+          "preview_summary": "+2 Crans {clock_short} · +1 Sortie"
+        },
+        {
+          "when": "always",
+          "target_kind": "none",
+          "shake": false,
+          "effects": [
+            { "op": "advance_escape", "amount": 1 },
+            { "op": "modify_moral", "target": "self", "amount": 4, "use_shield": false }
+          ],
+          "log": "RÉACTION [Tempo] — {actor} avance Sortie (+1) et gagne +4 Vitalité.",
+          "preview_summary": "+1 Sortie · +4 Vitalité"
+        }
+      ]
+    }
+  ]
+}

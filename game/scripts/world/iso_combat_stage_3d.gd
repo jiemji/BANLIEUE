@@ -11,6 +11,20 @@ static func handle_combat_input(view: Node3D, event: InputEvent) -> void:
 	var grid_h: int = int(view.get("grid_h"))
 	if event is InputEventMouseMotion:
 		var mm: InputEventMouseMotion = event as InputEventMouseMotion
+		if bool(view.get("_combat_pan_dragging")):
+			var start_pos: Vector2 = view.get("_combat_pan_start_screen") as Vector2
+			var was_moved: bool = bool(view.get("_combat_pan_moved"))
+			if not was_moved and mm.position.distance_to(start_pos) > 4.0:
+				was_moved = true
+				view.set("_combat_pan_moved", true)
+			if was_moved:
+				var last_pos: Vector2 = view.get("_combat_pan_last_screen") as Vector2
+				var d_screen: Vector2 = mm.position - last_pos
+				view.set("_combat_pan_last_screen", mm.position)
+				if d_screen != Vector2.ZERO:
+					view.call("pan_combat_by_screen_delta", d_screen)
+			view.get_viewport().set_input_as_handled()
+			return
 		if mm.position.y < 126.0 or mm.position.y > 478.0:
 			var need_redraw_out: bool = false
 			if (view.get("_combat_hovered_cell") as Vector2i) != Vector2i(-1, -1):
@@ -51,9 +65,36 @@ static func handle_combat_input(view: Node3D, event: InputEvent) -> void:
 
 	if event is InputEventMouseButton:
 		var mb: InputEventMouseButton = event as InputEventMouseButton
-		if mb.button_index == MOUSE_BUTTON_RIGHT and mb.pressed:
-			view.combat_cancel_requested.emit()
-			view.get_viewport().set_input_as_handled()
+		if mb.button_index == MOUSE_BUTTON_RIGHT:
+			if mb.pressed:
+				if mb.position.y >= 126.0 and mb.position.y <= 478.0:
+					view.set("_combat_pan_dragging", true)
+					view.set("_combat_pan_start_screen", mb.position)
+					view.set("_combat_pan_last_screen", mb.position)
+					view.set("_combat_pan_moved", false)
+				else:
+					view.combat_cancel_requested.emit()
+				view.get_viewport().set_input_as_handled()
+				return
+			else:
+				var was_drag: bool = bool(view.get("_combat_pan_dragging"))
+				var did_move: bool = bool(view.get("_combat_pan_moved"))
+				view.set("_combat_pan_dragging", false)
+				view.set("_combat_pan_moved", false)
+				if was_drag:
+					if not did_move:
+						view.combat_cancel_requested.emit()
+					view.get_viewport().set_input_as_handled()
+				return
+		if mb.button_index == MOUSE_BUTTON_WHEEL_UP and mb.pressed:
+			if mb.position.y >= 126.0 and mb.position.y <= 478.0:
+				view.call("adjust_combat_zoom", 0.10)
+				view.get_viewport().set_input_as_handled()
+			return
+		if mb.button_index == MOUSE_BUTTON_WHEEL_DOWN and mb.pressed:
+			if mb.position.y >= 126.0 and mb.position.y <= 478.0:
+				view.call("adjust_combat_zoom", -0.10)
+				view.get_viewport().set_input_as_handled()
 			return
 		if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
 			if mb.position.y < 126.0 or mb.position.y > 478.0:

@@ -1,0 +1,32 @@
+{
+  "ruleset": {
+    "characteristics": [
+      { "id": "stat_tactique", "label": "Tactique" },
+      { "id": "stat_impact", "label": "Impact" },
+      { "id": "stat_vitesse", "label": "Vitesse" }
+    ],
+    "vital_gauge": {
+      "label": "Vitalité",
+      "crisis_label": "État Critique"
+    },
+    "movement": {
+      "stat_id": "stat_vitesse",
+      "stat_threshold": 4,
+      "skill_id": "comp_mobilite",
+      "skill_threshold": 2,
+      "base_mp": 2,
+      "bonus_mp": 3
+    },
+    "intercept": {
+      "stat_id": "stat_impact",
+      "evade_skill_id": "comp_mobilite",
+      "default_skill_id": "comp_melee"
+    },
+    "charge_window": {
+      "mode": "energy_diff",
+      "base_seconds": 6.0,
+      "min_seconds": 5.0,
+      "stat_id": "stat_vitesse"
+    }
+  }
+}

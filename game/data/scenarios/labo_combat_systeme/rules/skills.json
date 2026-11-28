@@ -1,0 +1,10 @@
+{
+  "skills_catalog": [
+    { "id": "comp_melee", "name": "Mêlée", "charac": "stat_impact", "desc": "Attaque au contact (1c), Charge (2-5c) et Interception." },
+    { "id": "comp_distance", "name": "Distance", "charac": "stat_tactique", "desc": "Projectile (2-4c) et Tir équipé (2-6c)." },
+    { "id": "comp_controle", "name": "Contrôle", "charac": "stat_tactique", "desc": "Brise-Garde (1-5c) et neutralisation de réactions adverses." },
+    { "id": "comp_mobilite", "name": "Mobilité", "charac": "stat_vitesse", "desc": "PM bonus (seuil +2), esquive d'interception et Objectif Sortie." },
+    { "id": "comp_technique", "name": "Technique", "charac": "stat_tactique", "desc": "Manipulation d'interactifs de terrain ⚙." },
+    { "id": "comp_soutien", "name": "Soutien", "charac": "stat_vitesse", "desc": "Restauration de Vitalité et temporisation." }
+  ]
+}

@@ -941,6 +941,8 @@ func _select_specialty_mode(spec_def: Dictionary) -> Dictionary:
 			return md
 		if cond == "has_enemy" and has_en:
 			return md
+		if cond == "has_escalation_clock" and is_escalation_enabled():
+			return md
 		if cond == "always":
 			return md
 	return {}

@@ -1,0 +1,7 @@
+{
+  "equipment_slots": [
+    { "id": "slot_armure", "label": "Défense", "is_visual_layer": false },
+    { "id": "slot_arme", "label": "Arme / Outil", "is_visual_layer": false },
+    { "id": "slot_module", "label": "Module Actif ★", "is_visual_layer": false }
+  ]
+}

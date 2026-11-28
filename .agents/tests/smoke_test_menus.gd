@@ -749,6 +749,25 @@ func _run_unit_checks() -> void:
 	_assert(int(gs.call("get_resource", "oxygene", 0)) == 80, "station_omega loads SF resource oxygene=80")
 	_assert(dl.get("audio_config") is Dictionary and (dl.get("audio_config") as Dictionary).has("music"), "station_omega loads audio.json configuration")
 
+	# Vérification pack générique labo_combat_systeme
+	dl.call("load_all", "labo_combat_systeme")
+	_assert(str(dl.get("active_scenario_id")) == "labo_combat_systeme", "DataLoader loads labo_combat_systeme sandbox pack")
+	gs.call("reset_new_slice", {"scenario_id": "labo_combat_systeme", "name": "Unité 01", "archetype_id": "profil_equilibre"})
+	var rs_labo: Dictionary = dl.get("ruleset") as Dictionary
+	var vg_labo: Dictionary = rs_labo.get("vital_gauge", {}) as Dictionary
+	_assert(str(vg_labo.get("label", "")) == "Vitalité" and str(vg_labo.get("crisis_label", "")) == "État Critique", "labo_combat_systeme uses generic vital/crisis labels")
+	_assert((gs.get("squad_members") as Array).size() == 4, "labo_combat_systeme deploys 4 generic test units")
+	tl.call("start_encounter", "enc_labo_complet")
+	_assert(bool(tl.get("active")) and (tl.get("enemies") as Array).size() == 3, "enc_labo_complet initializes 3 generic enemy archetypes")
+	var pv_tempo_on: Dictionary = tl.call("preview_interruption", "unite_soutien") as Dictionary
+	_assert(bool(pv_tempo_on.get("valid", false)) and int(pv_tempo_on.get("crs_delta", 0)) == 2 and int(pv_tempo_on.get("escape_delta", 0)) == 1, "spec_tempo selects has_escalation_clock mode (+2 Crans, +1 Sortie) when clock enabled")
+	tl.set("active", false)
+	tl.call("start_encounter", "enc_labo_duel")
+	_assert(bool(tl.get("active")) and (tl.get("enemies") as Array).size() == 1, "enc_labo_duel initializes isolated 1v1 duel without clock")
+	var pv_tempo_off: Dictionary = tl.call("preview_interruption", "unite_soutien") as Dictionary
+	_assert(bool(pv_tempo_off.get("valid", false)) and int(pv_tempo_off.get("crs_delta", 0)) == 0 and int(pv_tempo_off.get("moral_delta", 0)) == 4, "spec_tempo falls back to always mode (+4 Vitalite) when clock disabled")
+	tl.set("active", false)
+
 	# Recharger directement la Cassette C (slot 3) bascule automatiquement DataLoader vers couvre_feu_galaxian
 	_assert(bool(svm.call("load_slot", 3)), "Loading slot 3 from arene_tactique_quai succeeds")
 	_assert(str(dl.get("active_scenario_id")) == "couvre_feu_galaxian" and (dl.get("locations") as Dictionary).size() == 11, "load_slot(3) automatically switches pack back to couvre_feu_galaxian (11 interiors)")
@@ -926,6 +945,61 @@ func _run_ui_checks() -> void:
 
 	tlp.call("select_action", "act_tchatche")
 	_assert(bool(tlp.call("has_pending_targeting")), "Selectionner act_tchatche active le ciblage sur pion")
+
+	# Test zoom molette & pan clic droit en fenêtre combat
+	var cam_3d: Camera3D = iso_v.get_node_or_null("%StageCamera") as Camera3D
+	var zoom_init: float = float(iso_v.get("_combat_cam_zoom"))
+	var cam_size_init: float = cam_3d.size if cam_3d != null else 0.0
+	var ev_wu: InputEventMouseButton = InputEventMouseButton.new()
+	ev_wu.button_index = MOUSE_BUTTON_WHEEL_UP
+	ev_wu.pressed = true
+	ev_wu.position = Vector2(640.0, 300.0)
+	iso_v.call("_unhandled_input", ev_wu)
+	var zoom_up: float = float(iso_v.get("_combat_cam_zoom"))
+	_assert(zoom_up > zoom_init and (cam_3d == null or cam_3d.size < cam_size_init), "Molette haut sur le plateau zoome la camera combat (%.2f -> %.2f)" % [zoom_init, zoom_up])
+	var ev_wd: InputEventMouseButton = InputEventMouseButton.new()
+	ev_wd.button_index = MOUSE_BUTTON_WHEEL_DOWN
+	ev_wd.pressed = true
+	ev_wd.position = Vector2(640.0, 300.0)
+	iso_v.call("_unhandled_input", ev_wd)
+	_assert(absf(float(iso_v.get("_combat_cam_zoom")) - zoom_init) < 0.001, "Molette bas sur le plateau dezoome la camera combat")
+	var ev_wu_hud: InputEventMouseButton = InputEventMouseButton.new()
+	ev_wu_hud.button_index = MOUSE_BUTTON_WHEEL_UP
+	ev_wu_hud.pressed = true
+	ev_wu_hud.position = Vector2(640.0, 600.0)
+	iso_v.call("_unhandled_input", ev_wu_hud)
+	_assert(absf(float(iso_v.get("_combat_cam_zoom")) - zoom_init) < 0.001, "Molette dans la zone Minutes (y>478) ne modifie pas le zoom combat")
+
+	var ev_rp: InputEventMouseButton = InputEventMouseButton.new()
+	ev_rp.button_index = MOUSE_BUTTON_RIGHT
+	ev_rp.pressed = true
+	ev_rp.position = Vector2(640.0, 300.0)
+	iso_v.call("_unhandled_input", ev_rp)
+	var ev_rm: InputEventMouseMotion = InputEventMouseMotion.new()
+	ev_rm.position = Vector2(700.0, 340.0)
+	iso_v.call("_input", ev_rm)
+	var ev_rr: InputEventMouseButton = InputEventMouseButton.new()
+	ev_rr.button_index = MOUSE_BUTTON_RIGHT
+	ev_rr.pressed = false
+	ev_rr.position = Vector2(700.0, 340.0)
+	iso_v.call("_input", ev_rr)
+	var focus_after_drag: Vector3 = iso_v.get("_focus_world") as Vector3
+	_assert(focus_after_drag.length() > 0.05 and bool(tlp.call("has_pending_targeting")), "Clic droit glisse deplace la carte combat sans annuler le ciblage")
+
+	var ev_rc_p: InputEventMouseButton = InputEventMouseButton.new()
+	ev_rc_p.button_index = MOUSE_BUTTON_RIGHT
+	ev_rc_p.pressed = true
+	ev_rc_p.position = Vector2(640.0, 300.0)
+	iso_v.call("_unhandled_input", ev_rc_p)
+	var ev_rc_r: InputEventMouseButton = InputEventMouseButton.new()
+	ev_rc_r.button_index = MOUSE_BUTTON_RIGHT
+	ev_rc_r.pressed = false
+	ev_rc_r.position = Vector2(641.0, 300.0)
+	iso_v.call("_input", ev_rc_r)
+	_assert(not bool(tlp.call("has_pending_targeting")), "Clic droit court annule toujours le ciblage en cours")
+	tlp.call("select_action", "act_tchatche")
+	_assert(bool(tlp.call("has_pending_targeting")), "Re-selection act_tchatche apres test clic droit")
+
 	tlp.call("on_stage_actor_hovered", "enemy", "cousin_so")
 	_assert(hover_p.visible, "Survol d'un PNJ affiche la fiche equivalente en bas a droite")
 	var cousin_pre: int = 4

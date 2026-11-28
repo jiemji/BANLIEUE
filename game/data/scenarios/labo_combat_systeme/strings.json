@@ -1,0 +1,13 @@
+{
+  "game_title": "LABO COMBAT — SYSTÈME",
+  "game_subtitle": "SANDBOX TACTIQUE · TERMES GÉNÉRIQUES",
+  "new_game_title": "CONFIGURATION — UNITÉS & PROFILS",
+  "fresh_start_label": "Nouvelle session",
+  "save_slot_prefix": "Slot",
+  "save_slot_empty_badge": "SLOT\nVIDE",
+  "save_modal_subtitle": "3 emplacements de session — Slots 1, 2, 3.",
+  "no_save_tooltip": "Aucune session enregistrée",
+  "empty_slot_tooltip": "Emplacement vide",
+  "squad_header": "UNITÉS ACTIVES (Touches 1–6)",
+  "journal_header": "JOURNAL SYSTÈME"
+}

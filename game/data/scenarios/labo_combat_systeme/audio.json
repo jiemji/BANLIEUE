@@ -1,0 +1,13 @@
+{
+  "music": {
+    "day": "",
+    "night": "",
+    "combat": ""
+  },
+  "sfx": {
+    "click": "",
+    "hit": "",
+    "buzz": "",
+    "charge_alert": ""
+  }
+}

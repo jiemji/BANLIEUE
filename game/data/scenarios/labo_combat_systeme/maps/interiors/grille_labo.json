@@ -1,0 +1,53 @@
+{
+  "id": "grille_labo",
+  "parent_city_id": "",
+  "zoom_level": 4,
+  "type": "interior",
+  "name": "Grille Tactique 8x8 — Labo",
+  "sector": "Environnement Neutre",
+  "day_desc": "Grille 8x8 neutre équipée de 3 couverts et 3 interactifs génériques.",
+  "night_desc": "Grille 8x8 en mode Contraste.",
+  "day_tint": "#d2d6dc",
+  "night_tint": "#1b2029",
+  "render_mode": "modular",
+  "tile_w": 84,
+  "tile_h": 42,
+  "grid_w": 8,
+  "grid_h": 8,
+  "camera": {
+    "default_zoom": 1.0,
+    "min_zoom": 0.85,
+    "max_zoom": 1.45,
+    "follow_squad": false
+  },
+  "spawn": [3.5, 5.5],
+  "blocked_cells": [],
+  "zones": [],
+  "exits": [],
+  "lights": [
+    { "grid_x": 4.0, "grid_y": 4.0, "radius": 340.0, "strength": 1.0 }
+  ],
+  "occluders": [],
+  "props": [
+    { "type": "wall_back", "x": 0, "y": 0, "w": 8, "h": 1, "label": "Bord Nord" },
+    { "type": "oil_drum", "x": 2, "y": 4, "w": 1, "h": 1, "label": "Couvert Lourd (2,4)" },
+    { "type": "bollards", "x": 5, "y": 4, "w": 1, "h": 1, "label": "Couvert Bas (5,4)" },
+    { "type": "pallet_stack", "x": 6, "y": 3, "w": 1, "h": 1, "label": "Obstacle (6,3)" },
+    { "type": "console", "x": 1, "y": 5, "w": 1, "h": 1, "label": "Interactif A (1,5)" },
+    { "type": "workbench", "x": 4, "y": 5, "w": 1, "h": 1, "label": "Interactif B (4,5)" },
+    { "type": "table", "x": 6, "y": 5, "w": 1, "h": 1, "label": "Interactif C (6,5)" }
+  ],
+  "hotspots": [
+    {
+      "id": "hs_lancer_labo",
+      "label": "Lancer Test Combat",
+      "grid_x": 4,
+      "grid_y": 3,
+      "dialogue_id": "labo_briefing",
+      "phase": "any",
+      "color_hex": "#38bdf8"
+    }
+  ],
+  "npcs": [],
+  "neighbors": {}
+}

@@ -1,0 +1,12 @@
+{
+  "props": {
+    "wall_back": { "height_px": 46.0, "shape": "wall_back", "day_color": "#64748b", "night_color": "#334155" },
+    "box": { "height_px": 24.0, "shape": "box", "day_color": "#94a3b8", "night_color": "#475569" },
+    "oil_drum": { "height_px": 24.0, "shape": "box", "day_color": "#64748b", "night_color": "#334155" },
+    "bollards": { "height_px": 14.0, "shape": "box", "day_color": "#475569", "night_color": "#334155" },
+    "pallet_stack": { "height_px": 22.0, "shape": "box", "day_color": "#78716c", "night_color": "#44403c" },
+    "console": { "height_px": 26.0, "shape": "box", "day_color": "#38bdf8", "night_color": "#0284c7" },
+    "workbench": { "height_px": 22.0, "shape": "box", "day_color": "#64748b", "night_color": "#334155" },
+    "table": { "height_px": 18.0, "shape": "box", "day_color": "#94a3b8", "night_color": "#475569" }
+  }
+}

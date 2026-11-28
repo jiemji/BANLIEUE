@@ -1,0 +1,54 @@
+{
+  "dialogues": {
+    "labo_briefing": {
+      "speaker_id": "leader",
+      "speaker_name": "Console Système — Banc d'Essai",
+      "text": "Sélectionne le scénario de test à exécuter sur la grille 8x8 :\n\n• Test Complet : 3 cibles (Chargeur, Abrité, Garde ⚠), 3 couverts 🛡, 3 interactifs ⚙, Horloge Globale (6 Crans) et Objectif Sortie.\n• Test Isolé 1v1 : Duel contre une cible unique (Charge + Garde ⚠) sans horloge pour mesurer la boucle de Crans.",
+      "choices": [
+        {
+          "label": "Lancer Test Complet (3 Cibles + Horloge + Couverts)",
+          "tag": "Complet",
+          "effects": { "start_encounter": "enc_labo_complet" },
+          "next": ""
+        },
+        {
+          "label": "Lancer Test Isolé 1v1 (Tempo, Crans, Garde & Charge)",
+          "tag": "Duel 1v1",
+          "effects": { "start_encounter": "enc_labo_duel" },
+          "next": ""
+        },
+        {
+          "label": "Configurer l'équipement / modules ★ dans le Carnet [F]",
+          "tag": "Préparation",
+          "effects": {},
+          "next": ""
+        }
+      ]
+    },
+    "labo_epilogue": {
+      "speaker_id": "leader",
+      "speaker_name": "Console Système — Fin de Passe",
+      "text": "Passe tactique terminée. Relancer une configuration ?",
+      "choices": [
+        {
+          "label": "Relancer Test Complet",
+          "tag": "Complet",
+          "effects": { "start_encounter": "enc_labo_complet" },
+          "next": ""
+        },
+        {
+          "label": "Relancer Test Isolé 1v1",
+          "tag": "Duel 1v1",
+          "effects": { "start_encounter": "enc_labo_duel" },
+          "next": ""
+        },
+        {
+          "label": "Clore la session de test",
+          "tag": "Rapport final",
+          "effects": { "finish_slice": true },
+          "next": ""
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "colors": {
+    "bg_panel": "#11161ff2",
+    "bg_side": "#161c26ed",
+    "bg_card": "#1e2633",
+    "border_primary": "#38bdf8",
+    "border_secondary": "#475569",
+    "accent_primary": "#f59e0b",
+    "accent_secondary": "#38bdf8"
+  },
+  "features": {
+    "show_radio_widget": false,
+    "show_aura_in_hud": true,
+    "cold_wave_ambience": false
+  }
+}
