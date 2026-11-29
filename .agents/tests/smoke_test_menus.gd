@@ -759,6 +759,39 @@ func _run_unit_checks() -> void:
 	_assert((gs.get("squad_members") as Array).size() == 4, "labo_combat_systeme deploys 4 generic test units")
 	tl.call("start_encounter", "enc_labo_complet")
 	_assert(bool(tl.get("active")) and (tl.get("enemies") as Array).size() == 3, "enc_labo_complet initializes 3 generic enemy archetypes")
+	# Vérification Q1-A (FIFO premier arrivé, premier servi) & slot_order sur la Frise
+	var rail_t0: Array = tl.call("get_ordered_rail_entries") as Array
+	var u02_ord: int = 0
+	var ca_ord: int = 0
+	for re_t0 in rail_t0:
+		if re_t0 is Dictionary:
+			var red: Dictionary = re_t0 as Dictionary
+			if str(red.get("id", "")) == "unite_choc":
+				u02_ord = int(red.get("slot_order", 0))
+			elif str(red.get("id", "")) == "cible_chargeur":
+				ca_ord = int(red.get("slot_order", 0))
+	_assert(ca_ord == 1 and u02_ord == 2, "FIFO initial cran +1 : cible_chargeur (1er) devant unite_choc (2e)")
+	tl.call("end_active_ally_turn_wait")
+	var rail_t1: Array = tl.call("get_ordered_rail_entries") as Array
+	var u01_ord: int = 0
+	for re_t1 in rail_t1:
+		if re_t1 is Dictionary and str((re_t1 as Dictionary).get("id", "")) == "leader":
+			u01_ord = int((re_t1 as Dictionary).get("slot_order", 0))
+	_assert(u01_ord == 3, "FIFO arrivee : leader (+1c) se place 3e derriere cible_chargeur et unite_choc")
+	tl.call("step_next_beat")
+	var act_after_tick: Dictionary = tl.call("get_active_turn_entity") as Dictionary
+	_assert(str(act_after_tick.get("id", "")) == "cible_chargeur" and str(act_after_tick.get("kind", "")) == "enemy", "Au passage au cran 0, cible_chargeur (1er) agit avant unite_choc")
+	tl.call("step_next_beat")
+	if bool(tl.call("is_charge_window_active")):
+		tl.call("resolve_pending_enemy_charge")
+	var act_second: Dictionary = tl.call("get_active_turn_entity") as Dictionary
+	_assert(str(act_second.get("id", "")) == "unite_choc" and str(act_second.get("kind", "")) == "ally", "Apres cible_chargeur, unite_choc (2e) agit avant leader (3e) sur le meme cran 0")
+	var rail_t2: Array = tl.call("get_ordered_rail_entries") as Array
+	var ca_ord2: int = 0
+	for re_t2 in rail_t2:
+		if re_t2 is Dictionary and str((re_t2 as Dictionary).get("id", "")) == "cible_chargeur":
+			ca_ord2 = int((re_t2 as Dictionary).get("slot_order", 0))
+	_assert(ca_ord2 == 3, "Apres son tour (+2c), cible_chargeur se place 3e derriere cible_abritee et unite_distance")
 	var pv_tempo_on: Dictionary = tl.call("preview_interruption", "unite_soutien") as Dictionary
 	_assert(bool(pv_tempo_on.get("valid", false)) and int(pv_tempo_on.get("crs_delta", 0)) == 2 and int(pv_tempo_on.get("escape_delta", 0)) == 1, "spec_tempo selects has_escalation_clock mode (+2 Crans, +1 Sortie) when clock enabled")
 	tl.set("active", false)
@@ -1018,7 +1051,7 @@ func _run_ui_checks() -> void:
 	var saw_enemy_sheet: bool = false
 	while bool(tl_node.get("active")) and guard_en < 8:
 		var aent: Dictionary = tl_node.call("get_active_turn_entity") as Dictionary
-		if str(aent.get("kind", "")) == "enemy":
+		if str(aent.get("kind", "")) == "enemy" and not bool(aent.get("is_waiting_tick", false)):
 			saw_enemy_sheet = true
 			break
 		if bool(tl_node.get("awaiting_step")):

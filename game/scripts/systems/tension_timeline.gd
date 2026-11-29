@@ -58,6 +58,37 @@ var _escape_cfg: Dictionary = {}
 var _timed_events: Array[Dictionary] = []
 var _fired_timed_events: Dictionary = {}
 var _escape_unlocked_by_event: bool = false
+var _arrival_seq_counter: int = 0
+
+## Alloue un numéro d'ordre d'arrivée (FIFO) strictement croissant pour départager les égalités de cran.
+func allocate_arrival_seq() -> int:
+	_arrival_seq_counter += 1
+	return _arrival_seq_counter
+
+## Retourne l'ID de la caractéristique de vitesse du pack actif (ex. stat_vitesse, energie, agilite).
+func get_speed_stat_id() -> String:
+	var mv_v: Variant = DataLoader.get_ruleset_value("movement", {})
+	if mv_v is Dictionary and str((mv_v as Dictionary).get("stat_id", "")) != "":
+		return str((mv_v as Dictionary).get("stat_id", "energie"))
+	var cw_v: Variant = DataLoader.get_ruleset_value("charge_window", {})
+	if cw_v is Dictionary and str((cw_v as Dictionary).get("stat_id", "")) != "":
+		return str((cw_v as Dictionary).get("stat_id", "energie"))
+	return "energie"
+
+## Retourne la valeur de Vitesse/Énergie/Agilité d'un allié pour le tri intra-cran (plus grand = agit avant).
+func get_ally_speed_stat(char_id: String) -> int:
+	return GameState.get_effective_characteristic(char_id, get_speed_stat_id())
+
+## Retourne la valeur de Vitesse/Énergie/Agilité d'un ennemi pour le tri intra-cran.
+## Si non renseignée explicitement, dérive de son délai speed (speed 2 -> 3, speed 3 -> 2).
+func get_enemy_speed_stat(enemy: Dictionary) -> int:
+	var st_id: String = get_speed_stat_id()
+	var ch_v: Variant = enemy.get("characteristics", {})
+	if ch_v is Dictionary and (ch_v as Dictionary).has(st_id):
+		return int((ch_v as Dictionary).get(st_id, 3))
+	if enemy.has(st_id):
+		return int(enemy.get(st_id, 3))
+	return maxi(1, 5 - int(enemy.get("speed", 2)))
 
 func set_squad_manager(sm: Node) -> void:
 	_squad_manager = sm
@@ -146,6 +177,7 @@ func start_encounter(enc_id: String) -> void:
 	_pending_enemy_ids.clear()
 	_pending_crisis_ids.clear()
 	_used_equip_actions.clear()
+	_arrival_seq_counter = 0
 	_interposition_absorb = 6
 	_explicit_ally_target_id = ""
 	_explicit_crisis_target_id = ""
@@ -261,6 +293,11 @@ func start_encounter(enc_id: String) -> void:
 		if is_here:
 			idx += 1
 
+	for e_init in enemies:
+		e_init["arrival_seq"] = allocate_arrival_seq()
+	for a_init in allies:
+		a_init["arrival_seq"] = allocate_arrival_seq()
+
 	_push_log(intro_text)
 	_apply_encounter_pre_modifiers(enc)
 	var enc_hook: String = str(enc.get("custom_script", ""))
@@ -348,20 +385,45 @@ func _invoke_custom_hook(script_path: String, method_name: String, ctx: Dictiona
 	return null
 
 ## Retourne l'allié présent prêt à agir au cran 0, ou un dictionnaire vide.
+func _get_earliest_tick_zero_ally() -> Dictionary:
+	var best: Dictionary = {}
+	var best_spd: int = -999999
+	var best_seq: int = 999999999
+	for a in allies:
+		if bool(a.get("present", false)) and int(a.get("next_tick", 99)) == 0:
+			var cid: String = str(a.get("char_id", ""))
+			var spd: int = get_ally_speed_stat(cid)
+			var seq: int = int(a.get("arrival_seq", 0))
+			if best.is_empty() or spd > best_spd or (spd == best_spd and seq < best_seq):
+				best_spd = spd
+				best_seq = seq
+				best = a
+	return best
+
+func _is_enemy_before_ally_at_zero() -> bool:
+	if _pending_enemy_ids.is_empty():
+		return false
+	var ally_zero: Dictionary = _get_earliest_tick_zero_ally()
+	if ally_zero.is_empty():
+		return true
+	var eid: String = _pending_enemy_ids[0]
+	var ed: Dictionary = _find_enemy(eid)
+	if ed.is_empty():
+		return false
+	var e_spd: int = get_enemy_speed_stat(ed)
+	var a_spd: int = get_ally_speed_stat(str(ally_zero.get("char_id", "")))
+	if e_spd != a_spd:
+		return e_spd > a_spd
+	return int(ed.get("arrival_seq", 0)) < int(ally_zero.get("arrival_seq", 0))
+
 func get_acting_ally() -> Dictionary:
 	if is_charge_window_active():
 		return {}
-	var best: Dictionary = {}
-	var best_tick: int = 999
-	for a in allies:
-		if bool(a.get("present", false)):
-			var t: int = int(a.get("next_tick", 99))
-			if t < best_tick:
-				best_tick = t
-				best = a
-	if best_tick == 0:
-		return best
-	return {}
+	if not _pending_crisis_ids.is_empty():
+		return {}
+	if _is_enemy_before_ally_at_zero():
+		return {}
+	return _get_earliest_tick_zero_ally()
 
 ## Indique si une fenêtre temps réel de 10 s d'interception contre une Charge PNJ est ouverte.
 func is_charge_window_active() -> bool:
@@ -498,7 +560,8 @@ func get_available_combat_interactables() -> Array[Dictionary]:
 			"chance_pct": int(rp.get("chance_pct", 50)),
 			"roll_formula": str(rp.get("roll_formula", "")),
 			"skill_name": str(rp.get("skill_name", sk_id)),
-			"dc": dc_val
+			"dc": dc_val,
+			"cost_tick": maxi(1, int(item.get("cost_tick", 2)))
 		})
 	return out
 
@@ -567,6 +630,7 @@ func trigger_combat_interactable(prop_id: String) -> Dictionary:
 
 	var tick_cost: int = maxi(1, int(item.get("cost_tick", 2)))
 	actor["next_tick"] = int(actor.get("next_tick", 0)) + tick_cost
+	actor["arrival_seq"] = allocate_arrival_seq()
 	actor["move_points_left"] = 0
 	AudioRadio.play_cassette_click() if success else AudioRadio.play_crisis_buzz()
 	_emit_feedback("ally_brilliant" if success else "ally_flaw", actor_id, actor_name, final_msg, success)
@@ -593,6 +657,7 @@ func end_active_ally_turn_wait() -> void:
 	actor["move_points_left"] = 0
 	actor["reaction_ready"] = true
 	actor["next_tick"] = 1
+	actor["arrival_seq"] = allocate_arrival_seq()
 	var w_msg: String = "%s tient sa position (+1 cran, Réaction prête)." % cname
 	_push_log(w_msg)
 	_emit_feedback("move", cid, cname, w_msg, false)
@@ -825,6 +890,7 @@ func execute_player_action(action_id: String) -> void:
 				actor["reaction_ready"] = false
 				actor["move_points_left"] = 0
 				actor["next_tick"] = base_cost + CHARGE_STUN_RANK_PENALTY
+				actor["arrival_seq"] = allocate_arrival_seq()
 				var stun_msg: String = "💥 INTERCEPTION ! %s brise la charge de %s : %s est ASSOMMÉ et perd 2 rangs (+%d crans) !" % [
 					str(target.get("name", "")), actor_name, actor_name, base_cost + CHARGE_STUN_RANK_PENALTY
 				]
@@ -915,6 +981,7 @@ func execute_player_action(action_id: String) -> void:
 	actor["reaction_ready"] = true
 	actor["move_points_left"] = 0
 	actor["next_tick"] = tick_cost
+	actor["arrival_seq"] = allocate_arrival_seq()
 	AudioRadio.play_cassette_click()
 
 	if _all_enemies_defeated():
@@ -1097,7 +1164,7 @@ func step_next_beat() -> void:
 			if str(crisis_queue[i].get("char_id", "")) == cid:
 				crisis_queue.remove_at(i)
 		_execute_autonomous_crisis(cid)
-	elif not _pending_enemy_ids.is_empty():
+	elif _is_enemy_before_ally_at_zero():
 		var eid: String = _pending_enemy_ids[0]
 		_pending_enemy_ids.remove_at(0)
 		var ed: Dictionary = _find_enemy(eid)
@@ -1651,13 +1718,17 @@ func get_ordered_rail_entries() -> Array[Dictionary]:
 			var in_crisis: bool = crisis_map.has(cid)
 			var cr_ticks: int = -1
 			var cr_label: String = ""
+			var cr_arr_seq: int = int(a.get("arrival_seq", 0))
 			if in_crisis:
 				var cr_d: Dictionary = crisis_map[cid] as Dictionary
 				cr_ticks = int(cr_d.get("ticks_left", 1))
 				cr_label = str(cr_d.get("label", "Crise d'autonomie"))
+				cr_arr_seq = int(cr_d.get("arrival_seq", cr_arr_seq))
 			var is_acting_now: bool = (cid == acting_id and not awaiting_step) or (not _pending_crisis_ids.is_empty() and _pending_crisis_ids[0] == cid)
 			var eff_tick: int = mini(nt, cr_ticks) if in_crisis else nt
-			var s_rank: int = 0 if is_acting_now else (1 if in_crisis else 2)
+			var is_cr_first: bool = in_crisis and cr_ticks <= nt
+			var eff_arr_seq: int = cr_arr_seq if is_cr_first else int(a.get("arrival_seq", 0))
+			var s_rank: int = 0 if is_acting_now else (1 if is_cr_first else 2)
 			var sub_lbl: String = "💫 Assommé" if is_stun else ("Prêt" if (nt == 0 and cid == acting_id) else ("Réact." if r_ready else ""))
 			entries.append({
 				"kind": "ally",
@@ -1665,6 +1736,7 @@ func get_ordered_rail_entries() -> Array[Dictionary]:
 				"label": str(a.get("name", "")).split(" ")[0],
 				"tick": eff_tick,
 				"turn_tick": nt,
+				"arrival_seq": eff_arr_seq,
 				"color": str(a.get("color_hex", "#f28c28")),
 				"sub": sub_lbl,
 				"portrait": portrait_p,
@@ -1695,6 +1767,7 @@ func get_ordered_rail_entries() -> Array[Dictionary]:
 				"id": cid,
 				"label": "Renfort " + str(a.get("name", "")).split(" ")[0],
 				"tick": int(a.get("reinforce_in_ticks", 2)),
+				"arrival_seq": int(a.get("arrival_seq", 0)),
 				"color": "#7ec4cf",
 				"sub": "En route",
 				"portrait": portrait_p,
@@ -1706,12 +1779,12 @@ func get_ordered_rail_entries() -> Array[Dictionary]:
 				"aura": aura_val,
 				"moral": moral_val,
 				"moral_max": moral_max_val,
-				"sort_rank": 4
+				"sort_rank": 3
 			})
 	for e in enemies:
 		if not bool(e.get("defeated", false)):
 			var eid: String = str(e.get("id", ""))
-			var is_e_acting: bool = (eid == charging_eid) or (not _pending_enemy_ids.is_empty() and _pending_enemy_ids[0] == eid)
+			var is_e_acting: bool = (eid == charging_eid) or (not _pending_enemy_ids.is_empty() and _pending_enemy_ids[0] == eid and _pending_crisis_ids.is_empty() and _is_enemy_before_ally_at_zero())
 			var is_e_stun: bool = bool(e.get("stunned", false))
 			var e_res: int = int(e.get("resolve", 1))
 			var e_res_max: int = int(e.get("resolve_max", 1))
@@ -1720,6 +1793,7 @@ func get_ordered_rail_entries() -> Array[Dictionary]:
 				"id": eid,
 				"label": str(e.get("name", "")),
 				"tick": int(e.get("next_tick", 1)),
+				"arrival_seq": int(e.get("arrival_seq", 0)),
 				"color": "#d92b2b",
 				"sub": "💫 Assommé" if is_e_stun else ("Rés.%d/%d" % [e_res, e_res_max]),
 				"portrait": str(e.get("portrait", "res://assets/portraits/so_agent.png")),
@@ -1735,7 +1809,7 @@ func get_ordered_rail_entries() -> Array[Dictionary]:
 				"resolve_max": e_res_max,
 				"role": str(e.get("role", "")),
 				"selected": (eid == selected_target_id),
-				"sort_rank": 0 if is_e_acting else 3
+				"sort_rank": 0 if is_e_acting else 2
 			})
 	if is_escalation_enabled():
 		entries.append({
@@ -1744,6 +1818,7 @@ func get_ordered_rail_entries() -> Array[Dictionary]:
 			"label": str(_escalation_cfg.get("label", "Patrouille")),
 			"tick": maxi(0, crs_ticks),
 			"clock_max": maxi(6, int(_escalation_cfg.get("start_ticks", 6))),
+			"arrival_seq": 999999999,
 			"color": str(_escalation_cfg.get("color", "#3d85ff")),
 			"sub": str(_escalation_cfg.get("sub", "Urgence")),
 			"portrait": str(_escalation_cfg.get("portrait", "")),
@@ -1751,15 +1826,38 @@ func get_ordered_rail_entries() -> Array[Dictionary]:
 			"intent": str(_escalation_cfg.get("intent", "")),
 			"counter_ready": false,
 			"selected": false,
-			"sort_rank": 5
+			"sort_rank": 4
 		})
 	entries.sort_custom(func(x: Dictionary, y: Dictionary) -> bool:
 		var tx: int = int(x.get("tick", 0))
 		var ty: int = int(y.get("tick", 0))
 		if tx != ty:
 			return tx < ty
-		return int(x.get("sort_rank", 9)) < int(y.get("sort_rank", 9))
+		var rx: int = int(x.get("sort_rank", 9))
+		var ry: int = int(y.get("sort_rank", 9))
+		if rx != ry:
+			return rx < ry
+		return int(x.get("arrival_seq", 0)) < int(y.get("arrival_seq", 0))
 	)
+	var tick_counts: Dictionary = {}
+	for ed_c in entries:
+		if str(ed_c.get("kind", "")) == "crs":
+			continue
+		var tk_c: int = int(ed_c.get("tick", 0))
+		tick_counts[tk_c] = int(tick_counts.get(tk_c, 0)) + 1
+	var tick_seen: Dictionary = {}
+	for i in range(entries.size()):
+		var ed_o: Dictionary = entries[i]
+		if str(ed_o.get("kind", "")) == "crs":
+			ed_o["slot_order"] = 0
+			ed_o["slot_count"] = 0
+		else:
+			var tk_o: int = int(ed_o.get("tick", 0))
+			var ord_idx: int = int(tick_seen.get(tk_o, 0)) + 1
+			tick_seen[tk_o] = ord_idx
+			ed_o["slot_order"] = ord_idx
+			ed_o["slot_count"] = int(tick_counts.get(tk_o, 1))
+		entries[i] = ed_o
 	return entries
 
 func _advance_one_world_tick() -> void:
@@ -1778,6 +1876,7 @@ func _advance_one_world_tick() -> void:
 				var mp_m: int = compute_ally_move_points(cid_a)
 				a["present"] = true
 				a["next_tick"] = 0
+				a["arrival_seq"] = allocate_arrival_seq()
 				a["reaction_ready"] = true
 				a["stunned"] = false
 				a["grid_x"] = sp_pos.x
@@ -1797,7 +1896,8 @@ func _advance_one_world_tick() -> void:
 				a["move_points_max"] = mp_m2
 				a["move_points_left"] = mp_m2
 
-	# Crises d'autonomie en préavis
+	# Crises d'autonomie en préavis (triées par ordre d'arrivée FIFO)
+	var new_crises: Array[Dictionary] = []
 	for i in range(crisis_queue.size()):
 		var cr: Dictionary = crisis_queue[i]
 		var tl: int = maxi(0, int(cr.get("ticks_left", 1)) - 1)
@@ -1806,9 +1906,15 @@ func _advance_one_world_tick() -> void:
 		if tl <= 0:
 			var cr_cid: String = str(cr.get("char_id", ""))
 			if not _pending_crisis_ids.has(cr_cid):
-				_pending_crisis_ids.append(cr_cid)
+				new_crises.append({"id": cr_cid, "seq": int(cr.get("arrival_seq", 0))})
+	new_crises.sort_custom(func(x: Dictionary, y: Dictionary) -> bool:
+		return int(x.get("seq", 0)) < int(y.get("seq", 0))
+	)
+	for nc in new_crises:
+		_pending_crisis_ids.append(str(nc.get("id", "")))
 
-	# Ennemis avancent et s'inscrivent en file pas-à-pas à 0
+	# Ennemis avancent et s'inscrivent en file FIFO à 0
+	var new_enemies: Array[Dictionary] = []
 	for e in enemies:
 		if bool(e.get("defeated", false)):
 			continue
@@ -1817,7 +1923,12 @@ func _advance_one_world_tick() -> void:
 		if nt <= 0:
 			var eid: String = str(e.get("id", ""))
 			if not _pending_enemy_ids.has(eid):
-				_pending_enemy_ids.append(eid)
+				new_enemies.append({"id": eid, "seq": int(e.get("arrival_seq", 0))})
+	new_enemies.sort_custom(func(x: Dictionary, y: Dictionary) -> bool:
+		return int(x.get("seq", 0)) < int(y.get("seq", 0))
+	)
+	for ne in new_enemies:
+		_pending_enemy_ids.append(str(ne.get("id", "")))
 
 	_check_timed_events()
 
@@ -1875,6 +1986,7 @@ func _execute_enemy_turn(enemy: Dictionary) -> void:
 	var tgt_ally: Dictionary = _pick_closest_present_ally(ex, ey)
 	if tgt_ally.is_empty():
 		enemy["next_tick"] = int(enemy.get("speed", 2))
+		enemy["arrival_seq"] = allocate_arrival_seq()
 		return
 	var target_aid: String = str(tgt_ally.get("char_id", DataLoader.get_leader_char_id()))
 	var target_aname: String = str(tgt_ally.get("name", target_aid))
@@ -1885,6 +1997,7 @@ func _execute_enemy_turn(enemy: Dictionary) -> void:
 	if dist <= 1:
 		_apply_enemy_attack_hit(eid, enemy, target_aid, target_aname, false)
 		enemy["next_tick"] = int(enemy.get("speed", 2))
+		enemy["arrival_seq"] = allocate_arrival_seq()
 		var line_m: String = bark if bark != "" else ("%s frappe au contact sur %s !" % [ename, target_aname])
 		_emit_feedback("enemy", eid, ename, line_m, true)
 		return
@@ -1931,6 +2044,7 @@ func _execute_enemy_turn(enemy: Dictionary) -> void:
 		_push_log("%s avance sur (%d, %d) face à %s (dist. %dc)." % [ename, int(enemy.get("grid_x", ex)), int(enemy.get("grid_y", ey)), target_aname, new_dist])
 	_apply_enemy_attack_hit(eid, enemy, target_aid, target_aname, false)
 	enemy["next_tick"] = int(enemy.get("speed", 2))
+	enemy["arrival_seq"] = allocate_arrival_seq()
 	var line_msg: String = bark if bark != "" else ("%s passe à l'offensive !" % ename)
 	_emit_feedback("enemy", eid, ename, line_msg, true)
 
@@ -2048,6 +2162,7 @@ func _check_crisis_triggers() -> void:
 			crisis_queue.append({
 				"char_id": cid,
 				"ticks_left": 2,
+				"arrival_seq": allocate_arrival_seq(),
 				"label": str(cdef.get("crisis_label", "Crise d'autonomie"))
 			})
 			AudioRadio.play_crisis_buzz()
@@ -2102,18 +2217,18 @@ func _sync_step_state() -> void:
 		awaiting_step = true
 		pending_beat_label = "Crise : %s !" % cname
 		return
-	if not _pending_enemy_ids.is_empty():
+	if _is_enemy_before_ally_at_zero():
 		var eid: String = _pending_enemy_ids[0]
 		var ed: Dictionary = _find_enemy(eid)
 		awaiting_step = true
 		pending_beat_label = "Action : %s" % str(ed.get("name", eid))
 		return
-	if get_acting_ally().is_empty():
-		awaiting_step = true
-		pending_beat_label = "Avancer au cran suivant"
+	if not _get_earliest_tick_zero_ally().is_empty():
+		awaiting_step = false
+		pending_beat_label = ""
 		return
-	awaiting_step = false
-	pending_beat_label = ""
+	awaiting_step = true
+	pending_beat_label = "Avancer au cran suivant"
 
 func _emit_feedback(kind: String, actor_id: String, actor_name: String, text: String, shake: bool) -> void:
 	last_event = {
@@ -2270,7 +2385,7 @@ func get_active_turn_entity() -> Dictionary:
 		return {"kind": "enemy", "id": str(pending_enemy_charge.get("enemy_id", "")), "is_crisis_turn": false, "is_waiting_tick": false, "is_charge_window": true}
 	if not _pending_crisis_ids.is_empty():
 		return {"kind": "ally", "id": _pending_crisis_ids[0], "is_crisis_turn": true, "is_waiting_tick": false}
-	if not _pending_enemy_ids.is_empty():
+	if _is_enemy_before_ally_at_zero():
 		return {"kind": "enemy", "id": _pending_enemy_ids[0], "is_crisis_turn": false, "is_waiting_tick": false}
 	var acting: Dictionary = get_acting_ally()
 	if not acting.is_empty():
@@ -2559,6 +2674,7 @@ func _delay_crises_by(ticks_add: int) -> void:
 	for i in range(crisis_queue.size()):
 		var cr: Dictionary = crisis_queue[i]
 		cr["ticks_left"] = int(cr.get("ticks_left", 1)) + ticks_add
+		cr["arrival_seq"] = allocate_arrival_seq()
 		crisis_queue[i] = cr
 		_remove_pending_crisis(str(cr.get("char_id", "")))
 
@@ -2568,5 +2684,6 @@ func _delay_crisis_for(char_id: String, ticks_add: int) -> void:
 		var cr: Dictionary = crisis_queue[i]
 		if str(cr.get("char_id", "")) == char_id:
 			cr["ticks_left"] = int(cr.get("ticks_left", 1)) + ticks_add
+			cr["arrival_seq"] = allocate_arrival_seq()
 			crisis_queue[i] = cr
 			_remove_pending_crisis(char_id)

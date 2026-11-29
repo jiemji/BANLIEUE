@@ -147,6 +147,7 @@ static func execute_effects(tl: Node, effects_var: Variant, ctx: Dictionary) -> 
 				push_c += int(eff.get("scaled_bonus", 0))
 			if not target_enemy.is_empty():
 				target_enemy["next_tick"] = int(target_enemy.get("next_tick", 1)) + push_c
+				target_enemy["arrival_seq"] = int(tl.call("allocate_arrival_seq"))
 				tl.call("_remove_pending_enemy", str(target_enemy.get("id", "")))
 				ctx["push"] = push_c
 

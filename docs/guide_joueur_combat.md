@@ -49,7 +49,10 @@ Tout affrontement oppose deux camps sur un plateau isométrique `8×8` autour de
 +------------------------+-------------------------+--------------------------+
 ```
 
-* **Frise chronologique (haut)** : les cartes les plus à gauche (cran `0`) agissent en premier. Chaque carte affiche le portrait, la jauge de Vitalité/Résistance/Horloge et les alertes `💫 ASSOMMÉ` ou `🔥`.
+* **Frise chronologique en règle graduée (haut)** : la Frise affiche chaque cran (`CRAN 0`, `CRAN +1`, `CRAN +2`… jusqu'à l'**Horloge Globale**), y compris les crans vides (`—`) pour matérialiser les écarts de temps réels.
+  * **Égalité sur un même cran — Premier arrivé, premier servi (FIFO)** : quand plusieurs cartes (alliés ou cibles) partagent un même cran, elles sont regroupées dans la boîte de ce cran de gauche à droite avec un badge **`1er`**, **`2e`**, **`3e`**.
+  * Toute unité qui termine son tour (`+2c`, `+1c`…) ou qui est repoussée arrive sur son nouveau cran **derrière** les cartes déjà présentes sur ce cran (`2e`, `3e`…). Quand ce cran remonte à **`CRAN 0`**, le **`1er`** agit en premier, puis le **`2e`**, quel que soit son camp (les Crises d'autonomie arrivées à `0` restent prioritaires en tête).
+  * Chaque carte affiche le portrait, la pastille de cran, la jauge de Vitalité/Résistance/Horloge et les alertes `💫 ASSOMMÉ` ou `🔥`.
 * **Fiche Active (bas-gauche)** : affiche les boutons `[1–9]` quand c'est le tour d'un allié, ou l'intention et la réplique quand vient le tour d'une cible adverse.
 * **Fiche Survolée (bas-droite)** : apparaît au survol d'un pion sur le plateau ou d'une carte sur la Frise. Elle indique la distance exacte, le couvert (`🛡`), la Garde (`⚠`), les failles (`⚠`) et la probabilité réelle (`🎲 %`).
 * **Caméra tactique** :
@@ -59,7 +62,68 @@ Tout affrontement oppose deux camps sur un plateau isométrique `8×8` autour de
 
 ---
 
-## 3. Les Jets `2d6`, les 4 issues & les Failles (`⚠`)
+## 3. Comprendre la Frise et les « Crans » (Comment fonctionnent les tours)
+
+Imagine la **Frise en haut de l'écran** comme un **tapis roulant** composé de boîtes numérotées : `▶ CRAN 0`, `CRAN +1`, `CRAN +2`, `CRAN +3`…
+
+### D'abord : qu'est-ce qu'un « Cran » ?
+* **Un Cran = une case d'attente avant de pouvoir jouer.** *(Il n'y a rien d'autre à retenir, oublie tout jargon technique.)*
+* **`▶ CRAN 0` (tout à gauche)** : c'est le présent, la case **« C'est à moi de jouer maintenant »**.
+* **`CRAN +1`** : *« J'attends 1 cran avant de jouer »*.
+* **`CRAN +2`** : *« J'attends 2 crans avant de jouer »*, et ainsi de suite.
+* Les boîtes marquées **`—`** sont des crans vides : personne n'agit à ce moment-là, mais ils montrent l'écart de temps réel avant la carte bleue **Horloge Globale**.
+
+---
+
+### Comment tourne le jeu ? (Les 3 règles simples)
+
+1. **On vide d'abord la boîte `▶ CRAN 0`**
+   Tant qu'il y a au moins une carte dans `▶ CRAN 0`, le temps ne s'écoule pas : les cartes présentes dans `▶ CRAN 0` jouent leur tour l'une après l'autre, de gauche à droite (`1er`, puis `2e`, puis `3e`…).
+2. **Dès qu'un personnage finit son tour, sa carte repart vers la droite**
+   Selon ce qu'il vient de faire, sa carte est envoyée plus ou moins loin sur le tapis roulant :
+   * **Marcher sur les cases bleues (`PM`)** : **reste dans `▶ CRAN 0`** (se déplacer ne termine pas ton tour).
+   * **Bouton `⏳ Fin (+1c)`** (passer sans attaquer) : va dans **`CRAN +1`** (il rejouera dès le prochain cran !).
+   * **Attaque, `Module ★` ou `Interactif ⚙`** : va dans **`CRAN +2`**. *(Un ennemi normal qui vient d'agir repart lui aussi dans **`CRAN +2`**, ou `CRAN +3` s'il est lent).*
+   * **Charge interceptée (`💫 ASSOMMÉ`)** : si le personnage se fait stopper en plein élan, il est envoyé loin derrière, dans **`CRAN +4`**.
+3. **Quand `▶ CRAN 0` est vide, tout le tapis roulant avance d'une case vers la gauche (`[Espace]`)**
+   Quand il n'y a plus personne dans `▶ CRAN 0`, tu appuies sur **`[Espace] Avancer au cran suivant ▶`** :
+   * Toutes les cartes de **`CRAN +1`** glissent dans **`▶ CRAN 0`** (c'est maintenant à elles de jouer !).
+   * Toutes les cartes de **`CRAN +2`** glissent dans **`CRAN +1`**.
+   * Toutes les cartes de **`CRAN +3`** glissent dans **`CRAN +2`**, etc.
+   * Et la carte bleue **Horloge Globale** avance elle aussi d'une case vers `0` (si elle atteint `0`, le combat s'arrête par manque de temps).
+
+---
+
+### Que se passe-t-il quand deux cartes sont dans la même boîte ? (`1er`, `2e`, `3e`)
+* **Premier arrivé, premier servi** : quand une carte arrive dans une boîte où il y a déjà du monde, elle se range **à droite (derrière)** les cartes déjà présentes.
+* Un petit badge sur le portrait affiche **`1er`**, **`2e`**, **`3e`** : quand cette boîte atteindra `▶ CRAN 0`, le **`1er`** jouera d'abord, puis le **`2e`**, puis le **`3e`**, quel que soit son camp (allié ou ennemi).
+
+---
+
+### À quoi sert de « repousser » un ennemi (`+1 Cran` ou `+2 Crans`) ?
+* Quand une attaque (`Mêlée`, `Charge`, `⚡ Repousser`, `Module ★ Rupture`) indique **`+1 Cran`** ou **`+2 Crans`** sur la cible, **tu décales de force sa carte de 1 ou 2 boîtes vers la droite**.
+* **Exemple 1** : un ennemi est dans `CRAN +1` (il allait jouer juste après). Tu le frappes en `Mêlée` (`+1 Cran`) → sa carte glisse brutalement dans `CRAN +2`.
+* **Exemple 2 (le plus fort)** : un ennemi est déjà dans **`▶ CRAN 0`** (sur le point de frapper) et tu déclenches la réaction hors-tour **`⚡ Repousser (+2 Crans)`** sur lui → sa carte est éjectée dans **`CRAN +2`** : **il perd son tour immédiat !**
+* *(À l'inverse, quand une action indique **`+1` ou `+2 Crans Horloge`**, tu repousses uniquement la carte bleue **Horloge Globale** vers la droite pour acheter du temps.)*
+
+---
+
+### Schéma visuel en 3 images (ce que tu vois à l'écran)
+
+```text
+IMAGE 1 — Départ : c'est le tour d'Unité 01 (dans CRAN 0)
+[▶ CRAN 0: Unité 01 ▶]  [CRAN +1: Cible A (1er) | Unité 02 (2e)]  [CRAN +2: Cible B (1er) | Unité 03 (2e)]  ...  [+6: Horl.]
+
+IMAGE 2 — Unité 01 attaque : sa carte repart dans CRAN +2 (en 3e, derrière Cible B et Unité 03)
+[▶ CRAN 0: — (vide)]    [CRAN +1: Cible A (1er) | Unité 02 (2e)]  [CRAN +2: Cible B (1er) | Unité 03 (2e) | Unité 01 (3e)]  ...  [+6: Horl.]
+
+IMAGE 3 — Tu appuies sur [Espace] : tout le tapis roulant glisse d'une case vers la gauche !
+[▶ CRAN 0: Cible A (1er) | Unité 02 (2e)]  [CRAN +1: Cible B (1er) | Unité 03 (2e) | Unité 01 (3e)]  ...  [+5: Horl.]
+```
+
+---
+
+## 4. Les Jets `2d6`, les 4 issues & les Failles (`⚠`)
 
 Chaque action ou manipulation d'interactif lance **`2d6` + Caractéristique + Compétence + Bonus éventuels** contre une difficulté (**DD**) :
 
@@ -70,7 +134,7 @@ Chaque action ou manipulation d'interactif lance **`2d6` + Caractéristique + Co
 
 ---
 
-## 4. Combat pas-à-pas dans l'Arène standardisée (*Labo Combat — Test Complet*)
+## 5. Combat pas-à-pas dans l'Arène standardisée (*Labo Combat — Test Complet*)
 
 Pour observer toutes les mécaniques sans bruit narratif, lançons le scénario **`Labo Combat — Sandbox Systémique`**, rencontre **`Test Complet — 3 Cibles, Couverts, Interactifs & Horloge`** (`enc_labo_complet` sur `Grille Tactique 8×8`).
 
@@ -84,7 +148,8 @@ Pour observer toutes les mécaniques sans bruit narratif, lançons le scénario 
   * **Cible A — Chargeur** en `(2,2)` (`3` Résist., cran `1`, `PM 3`, charge à `2–5c`).
   * **Cible B — Abritée** en `(5,2)` (`4` Résist., cran `2`, derrière `Obstacle (6,3)`).
   * **Cible C — Garde Active** en `(4,2)` (`5` Résist., cran `3`, **`Garde Active ⚠ prête`**).
-* **Terrain** : 3 couverts `🛡` en `(2,4)` (Lourd bloquant), `(5,4)` (Bas franchissable) et `(6,3)` (Obstacle bloquant) ; 3 interactifs `⚙` en `(1,5)`, `(4,5)` et `(6,5)` ; **Horloge Globale** à `6` crans.
+* **Terrain** : 3 couverts `🛡` en `(2,4)` (Lourd bloquant), `(5,4)` (Bas franchissable) et `(6,3)` (Obstacle bloquant) ; 3 interactifs `⚙` en `(1,5)`, `(4,5)` et `(6,5)` ; **Horloge Globale** à `6` crans (les crans `+4` et `+5` apparaissent vides `—` sur la règle graduée).
+* **Ordre initial à égalité de cran** : les cibles déjà en place sur la scène sont **`1er`** sur leur cran (`Cible A` devant *Unité 02* au `CRAN +1`, `Cible B` devant *Unité 03* au `CRAN +2`, `Cible C` devant *Unité 04* au `CRAN +3`). Si *Unité 01* choisit `⏳ Fin (+1c)`, elle arrive au `CRAN +1` **après** eux (`3e`).
 
 ---
 
@@ -95,7 +160,7 @@ C'est le tour d'**Unité 01** (`cran 0`, `3 PM`). Les cases accessibles s'illumi
 1. Juste devant elle en `(5,4)` se trouve le **Couvert Bas (`+1 DD` / franchissable)**.
 2. **Tu cliques sur la case bleue `(5,4)`** : *Unité 01* dépense `2 PM` (il lui reste `1 PM`) et conserve son action du tour.
    * **Ce que le couvert apporte réellement** :
-     * Sur toute attaque subie : **`-2` dégâts de Vitalité** (amortissement direct dans `_apply_moral_hit`).
+     * Sur toute attaque subie : **`-2` dégâts de Vitalité** (amortissement direct à chaque impact).
      * Sur les attaques adverses à distance (`min_range ≥ 2`) : **`+1 DD`** pour un couvert bas franchissable (`+2 DD` pour un obstacle bloquant comme `(2,4)` ou `(6,3)`, qui protège aussi les 8 cases adjacentes).
 
 ---
@@ -129,7 +194,7 @@ Quand **Cible A `(2,2)`** agit et vise **Unité 02 `(3,6)`** (distance `4` cases
   * Dans le Labo (`mode: energy_diff`), la formule est `max(5, 6 + Vitesse_défenseur + (Vitesse_défenseur - Vitesse_attaquant))` secondes (soit **`9 s`** si *Unité 02* avec `Vitesse 3` est visée par *Cible A* à `Vitesse 3`, ou **`11 s`** si c'est *Unité 01* à `Vitesse 4`).
 * **Intercepter la Charge** : toutes les unités alliées présentes avec leur **Réaction prête** (non assommées) apparaissent sur le bandeau. Les unités visées ou à distance `≤ 3` cases reçoivent un bonus **`+1 En ligne`**.
 * Tu cliques sur une unité prête (ex. *Unité 01* ou le pion rouge de *Cible A*) :
-  * **Réussite** : *Cible A* est stoppée net (`0` dégât), reçoit **`💫 ASSOMMÉ`**, perd sa Garde éventuelle et recule de `speed + 2` crans (`4` crans). En **Coup d'éclat**, elle encaisse en plus **`-1` Résistance**.
+  * **Réussite** : *Cible A* est stoppée net (`0` dégât), reçoit **`💫 ASSOMMÉ`**, perd sa Garde éventuelle et repart au **`CRAN +4`** (au lieu de `+2`). En **Coup d'éclat**, elle encaisse en plus **`-1` Résistance**.
   * **Échec** : s'il reste un autre allié avec sa Réaction prête, la fenêtre reste ouverte pour un second essai ; sinon la Charge aboutit (`-8` Vitalité amorti par le couvert/bouclier).
 
 *(Note : ouvrir le Menu Pause avec `Échap` met automatiquement le chronomètre de Charge en pause.)*
@@ -150,9 +215,9 @@ Quand vient le tour d'**Unité 03 — Distance** en `(1,6)` :
 
 ### Scène 5 — Le double piège de la Garde Active (`⚠`), Modules `★` & Charge alliée
 
-**Cible C — Garde Active `(4,2)`** démarre avec **`counter_ready = true`** (et la réarme après chacune de ses attaques). Tant qu'elle est prête, elle déclenche **deux mécanismes distincts** :
+**Cible C — Garde Active `(4,2)`** démarre avec sa **Garde Active `⚠` allumée** (et la réarme après chacune de ses attaques). Tant qu'elle est prête, elle déclenche **deux mécanismes distincts** :
 
-1. **Interception de Charge** : si tu lances **`[4] Charge [2-5c]`** sur *Cible C*, elle tente un jet d'interception (`2d6 + 3` vs `DD`). Si elle réussit, ton unité est stoppée sur place (`0` dégât), **`💫 ASSOMMÉ`** et repoussée de `+2` rangs (`next_tick = 4`).
+1. **Interception de Charge** : si tu lances **`[4] Charge [2-5c]`** sur *Cible C*, elle tente un jet d'interception (`2d6 + 3` vs `DD`). Si elle réussit, ton unité est stoppée sur place (`0` dégât), **`💫 ASSOMMÉ`** et envoyée directement au **`CRAN +4`**.
 2. **Contre-interruption sur Réactions `⚡`** : tant qu'une cible ennemie a sa Garde prête, **n'importe quelle Réaction hors-frise `⚡`** déclenche automatiquement sa Contre-attaque (**`-6` Vitalité** sur le lanceur de la Réaction, avant de consommer sa garde).
 
 **Comment couper la Garde `⚠` proprement ?**
@@ -188,7 +253,7 @@ Une fois la Garde coupée, lance **`[4] Charge [2-5c]`** : le plateau trace une 
 
 ---
 
-## 5. Récapitulatif des options tactiques (*Labo standardisé*)
+## 6. Récapitulatif des options tactiques (*Labo standardisé*)
 
 | Option | Portée | Où cliquer | Coût | Effet clé |
 |---|---|---|---|---|
@@ -206,7 +271,7 @@ Une fois la Garde coupée, lance **`[4] Charge [2-5c]`** : le plateau trace une 
 
 ---
 
-## 6. Mémo des Commandes & 5 Réflexes pour Gagner
+## 7. Mémo des Commandes & 5 Réflexes pour Gagner
 
 | Commande | Action |
 |---|---|

@@ -5,6 +5,11 @@ signal targeting_state_changed(target_kind: String, valid_ids: Array, action_id:
 signal frise_actor_hovered(kind: String, entity_id: String)
 
 const UiThemeFactoryScript: GDScript = preload("res://scripts/ui/ui_theme_factory.gd")
+const FRISE_CARD_W: float = 76.0
+const FRISE_CARD_H: float = 84.0
+const FRISE_BUCKET_H: float = 104.0
+const FRISE_EMPTY_W: float = 38.0
+const FRISE_RAIL_SEP: float = 7.0
 
 var input_blocked: bool = false
 
@@ -617,7 +622,31 @@ func refresh() -> void:
 	_rebuild_minutes_panel(is_waiting, step_lbl)
 	_rebuild_hover_panel()
 
+## Clé stable d'une carte de Frise (un Renfort qui arrive garde la même carte que l'allié présent).
+func _frise_key(ed: Dictionary) -> String:
+	var k: String = str(ed.get("kind", ""))
+	if k == "reinforcement":
+		k = "ally"
+	return "%s:%s" % [k, str(ed.get("id", ""))]
+
+## Reconstruit la Frise en règle graduée (Cran 0, +1, +2… avec crans vides) et animation « FLIP » :
+## chaque carte repart de sa position visuelle précédente et glisse vers son nouveau cran.
 func _rebuild_top_frise() -> void:
+	var prev_x: Dictionary = {}
+	var prev_index: Dictionary = {}
+	var prev_tick: Dictionary = {}
+	var prev_acting: Dictionary = {}
+	for i in range(_frise_cards.size()):
+		var old_card: Control = _frise_cards[i]
+		if not is_instance_valid(old_card):
+			continue
+		var ok_key: String = str(old_card.get_meta("frise_key", ""))
+		if ok_key == "":
+			continue
+		prev_x[ok_key] = float(old_card.get_meta("frise_slot_x", 0.0)) + old_card.position.x
+		prev_index[ok_key] = int(old_card.get_meta("frise_index", i))
+		prev_tick[ok_key] = int(old_card.get_meta("frise_tick", 0))
+		prev_acting[ok_key] = bool(old_card.get_meta("frise_acting", false))
 	for c in _rail_hbox.get_children():
 		c.queue_free()
 	_frise_cards.clear()
@@ -625,13 +654,146 @@ func _rebuild_top_frise() -> void:
 	var entries_var: Variant = _timeline.call("get_ordered_rail_entries")
 	if not (entries_var is Array):
 		return
+	var by_tick: Dictionary = {}
+	var max_tick: int = 4
 	for ed_var in (entries_var as Array):
 		if not (ed_var is Dictionary):
 			continue
 		var ed: Dictionary = ed_var as Dictionary
-		var card: Control = _build_frise_vertical_card(ed)
-		_rail_hbox.add_child(card)
-		_frise_cards.append(card)
+		var tk: int = maxi(0, int(ed.get("tick", 0)))
+		max_tick = maxi(max_tick, tk)
+		if not by_tick.has(tk):
+			var arr: Array[Dictionary] = []
+			by_tick[tk] = arr
+		(by_tick[tk] as Array[Dictionary]).append(ed)
+	max_tick = clampi(max_tick, 4, 14)
+
+	var first_build: bool = prev_x.is_empty()
+	var cursor_x: float = 0.0
+	var flat_idx: int = 0
+	for t in range(max_tick + 1):
+		var bucket_entries: Array = by_tick.get(t, []) as Array
+		var n_cards: int = bucket_entries.size()
+		var is_zero: bool = (t == 0)
+		var bucket_w: float = FRISE_EMPTY_W if n_cards == 0 else maxf(82.0, float(n_cards) * FRISE_CARD_W + float(maxi(0, n_cards - 1)) * 4.0 + 8.0)
+
+		var bucket: PanelContainer = PanelContainer.new()
+		bucket.custom_minimum_size = Vector2(bucket_w, FRISE_BUCKET_H)
+		bucket.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var b_border: Color = Color(1.0, 0.80, 0.24, 0.92) if is_zero else (Color(0.34, 0.38, 0.48, 0.65) if n_cards > 0 else Color(0.22, 0.24, 0.30, 0.40))
+		var b_bg: Color = Color(0.14, 0.11, 0.06, 0.88) if is_zero else (Color(0.08, 0.09, 0.12, 0.82) if n_cards > 0 else Color(0.05, 0.06, 0.08, 0.50))
+		bucket.add_theme_stylebox_override("panel", _make_box(b_bg, b_border, 2 if is_zero else 1, 3))
+		_rail_hbox.add_child(bucket)
+
+		var b_vbox: VBoxContainer = VBoxContainer.new()
+		b_vbox.add_theme_constant_override("separation", 2)
+		b_vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bucket.add_child(b_vbox)
+
+		var hdr: Label = Label.new()
+		hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		hdr.add_theme_font_size_override("font_size", 9)
+		if is_zero:
+			hdr.text = "▶ CRAN 0"
+			hdr.add_theme_color_override("font_color", Color(1.0, 0.88, 0.42))
+		elif n_cards > 1:
+			hdr.text = "CRAN +%d · ORDRE →" % t
+			hdr.add_theme_color_override("font_color", Color(0.74, 0.86, 0.98))
+		else:
+			hdr.text = "+%d" % t if n_cards == 0 else "CRAN +%d" % t
+			hdr.add_theme_color_override("font_color", Color(0.58, 0.62, 0.70) if n_cards == 0 else Color(0.76, 0.80, 0.88))
+		hdr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b_vbox.add_child(hdr)
+
+		if n_cards == 0:
+			var empty_lbl: Label = Label.new()
+			empty_lbl.text = "—"
+			empty_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
+			empty_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			empty_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			empty_lbl.add_theme_font_size_override("font_size", 14)
+			empty_lbl.add_theme_color_override("font_color", Color(0.36, 0.40, 0.48, 0.65))
+			empty_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			b_vbox.add_child(empty_lbl)
+		else:
+			var row: HBoxContainer = HBoxContainer.new()
+			row.add_theme_constant_override("separation", 4)
+			row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			b_vbox.add_child(row)
+			for j in range(n_cards):
+				var ed: Dictionary = bucket_entries[j] as Dictionary
+				var key: String = _frise_key(ed)
+				var slot_x: float = cursor_x + 4.0 + float(j) * (FRISE_CARD_W + 4.0)
+				var slot: Control = Control.new()
+				slot.custom_minimum_size = Vector2(FRISE_CARD_W, FRISE_CARD_H)
+				slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				var card: Control = _build_frise_vertical_card(ed)
+				card.set_meta("frise_key", key)
+				card.set_meta("frise_slot_x", slot_x)
+				card.set_meta("frise_tick", t)
+				card.set_meta("frise_index", flat_idx)
+				card.set_meta("frise_acting", bool(ed.get("acting", false)))
+				slot.add_child(card)
+				card.position = Vector2.ZERO
+				card.size = Vector2(FRISE_CARD_W, FRISE_CARD_H)
+				card.pivot_offset = Vector2(FRISE_CARD_W * 0.5, FRISE_CARD_H * 0.5)
+				row.add_child(slot)
+				_frise_cards.append(card)
+				if not first_build:
+					_animate_frise_card(card, key, slot_x, t, flat_idx, prev_x, prev_tick, prev_index, prev_acting)
+				flat_idx += 1
+
+		cursor_x += bucket_w + FRISE_RAIL_SEP
+
+## Anime une carte vers son nouveau cran selon la nature du déplacement :
+## « end_turn » (l'agissant file en queue), « pushed » (renvoyé en arrière : glissade brutale + secousse),
+## « advance » (les suivants remontent d'un cran), « enter » (nouvelle carte), « settle » (reprise en vol).
+func _animate_frise_card(card: Control, key: String, new_x: float, new_t: int, new_i: int, prev_x: Dictionary, prev_tick: Dictionary, prev_index: Dictionary, prev_acting: Dictionary) -> void:
+	if not prev_x.has(key):
+		card.modulate = Color(1, 1, 1, 0)
+		card.position = Vector2(0, -18)
+		var tw_in: Tween = card.create_tween().set_parallel(true)
+		tw_in.tween_property(card, "modulate:a", 1.0, 0.28)
+		tw_in.tween_property(card, "position:y", 0.0, 0.32).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		return
+	var offset: float = float(prev_x[key]) - new_x
+	if absf(offset) < 0.5:
+		return
+	var old_t: int = int(prev_tick.get(key, new_t))
+	var old_i: int = int(prev_index.get(key, new_i))
+	var was_acting: bool = bool(prev_acting.get(key, false))
+	var style: String = "settle"
+	if new_t > old_t or (new_t == old_t and new_i > old_i):
+		style = "end_turn" if was_acting else "pushed"
+	elif new_t < old_t or (new_t == old_t and new_i < old_i):
+		style = "advance"
+	card.position = Vector2(offset, 0)
+	match style:
+		"end_turn":
+			card.z_index = 6
+			card.modulate = Color(1.35, 1.2, 0.85)
+			var tw_e: Tween = card.create_tween()
+			tw_e.tween_property(card, "scale", Vector2(1.08, 1.08), 0.10)
+			tw_e.tween_property(card, "position:x", 0.0, 0.55).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_IN_OUT)
+			tw_e.parallel().tween_property(card, "modulate", Color.WHITE, 0.55)
+			tw_e.tween_property(card, "scale", Vector2.ONE, 0.12)
+			tw_e.tween_callback(func() -> void: card.z_index = 0)
+		"pushed":
+			card.z_index = 5
+			card.modulate = Color(1.7, 0.55, 0.5)
+			var tw_p: Tween = card.create_tween()
+			tw_p.tween_property(card, "position:x", 0.0, 0.16).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+			for sx in [7.0, -5.0, 3.0, 0.0]:
+				tw_p.tween_property(card, "position:x", float(sx), 0.04)
+			tw_p.parallel().tween_property(card, "modulate", Color.WHITE, 0.30)
+			tw_p.tween_callback(func() -> void: card.z_index = 0)
+		"advance":
+			var tw_a: Tween = card.create_tween()
+			tw_a.tween_interval(0.12)
+			tw_a.tween_property(card, "position:x", 0.0, 0.30).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		_:
+			var tw_s: Tween = card.create_tween()
+			tw_s.tween_property(card, "position:x", 0.0, 0.20).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 func _build_frise_vertical_card(ed: Dictionary) -> Control:
 	var kind: String = str(ed.get("kind", ""))
@@ -639,14 +801,23 @@ func _build_frise_vertical_card(ed: Dictionary) -> Control:
 	var is_acting: bool = bool(ed.get("acting", false))
 	var in_crisis: bool = bool(ed.get("in_crisis", false))
 	var is_stun: bool = bool(ed.get("stunned", false))
+	var tick_val: int = int(ed.get("tick", 0))
+	var slot_ord: int = int(ed.get("slot_order", 1))
+	var slot_cnt: int = int(ed.get("slot_count", 1))
 
 	var card: PanelContainer = PanelContainer.new()
-	card.custom_minimum_size = Vector2(82, 104)
+	card.custom_minimum_size = Vector2(FRISE_CARD_W, FRISE_CARD_H)
 	card.mouse_filter = Control.MOUSE_FILTER_STOP
+	var ord_txt: String = "1er" if slot_ord == 1 else ("%de" % slot_ord)
+	card.tooltip_text = "%s — Cran %s%s" % [
+		str(ed.get("label", eid)),
+		("0 (Agit)" if tick_val == 0 else "+%d" % tick_val),
+		(" · %s sur ce cran (premier arrivé, premier servi)" % ord_txt if slot_cnt >= 2 else "")
+	]
 	var col_char: Color = Color.html(str(ed.get("color", "#f28c28")))
 	var b_col: Color = Color(1.0, 0.82, 0.24) if is_acting else (Color(1.0, 0.28, 0.28) if in_crisis else (Color(0.76, 0.52, 0.98) if is_stun else col_char))
 	var bg_col: Color = Color(0.20, 0.14, 0.08, 0.96) if is_acting else (Color(0.22, 0.08, 0.09, 0.96) if in_crisis else (Color(0.16, 0.10, 0.22, 0.95) if is_stun else Color(0.10, 0.11, 0.14, 0.94)))
-	card.add_theme_stylebox_override("panel", _make_box(bg_col, b_col, 3 if (is_acting or in_crisis or is_stun) else 1, 4))
+	card.add_theme_stylebox_override("panel", _make_box(bg_col, b_col, 3 if (is_acting or in_crisis or is_stun) else 1, 3))
 
 	if kind == "ally" or kind == "enemy":
 		var k_cap: String = kind
@@ -666,7 +837,7 @@ func _build_frise_vertical_card(ed: Dictionary) -> Control:
 	card.add_child(cv)
 
 	var ptex: TextureRect = TextureRect.new()
-	ptex.custom_minimum_size = Vector2(72, 62)
+	ptex.custom_minimum_size = Vector2(68, 48)
 	ptex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	ptex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	ptex.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -676,6 +847,27 @@ func _build_frise_vertical_card(ed: Dictionary) -> Control:
 	if kind == "reinforcement":
 		ptex.modulate = Color(0.68, 0.76, 0.84)
 	cv.add_child(ptex)
+	# Pastille de cran (haut-gauche) + badge d'ordre FIFO 1er/2e (haut-droite si partage de cran)
+	var badge: Label = Label.new()
+	badge.text = "C0" if tick_val == 0 else "+%d" % tick_val
+	badge.position = Vector2(0, 0)
+	badge.add_theme_font_size_override("font_size", 9)
+	badge.add_theme_color_override("font_color", Color(0.08, 0.06, 0.04) if is_acting else Color(0.98, 0.95, 0.88))
+	badge.add_theme_stylebox_override("normal", _make_box(Color(1.0, 0.82, 0.24, 0.95) if is_acting else Color(0.05, 0.05, 0.07, 0.85), b_col, 1, 2))
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ptex.add_child(badge)
+
+	if is_acting or (kind != "crs" and slot_cnt >= 2):
+		var ord_badge: Label = Label.new()
+		ord_badge.text = "▶" if is_acting else ord_txt
+		ord_badge.position = Vector2(44, 0)
+		ord_badge.add_theme_font_size_override("font_size", 9)
+		var is_first_fifo: bool = is_acting or slot_ord == 1
+		ord_badge.add_theme_color_override("font_color", Color(0.06, 0.08, 0.06) if is_first_fifo else Color(0.92, 0.94, 0.98))
+		var ord_bg: Color = Color(1.0, 0.84, 0.28, 0.96) if is_acting else (Color(0.36, 0.86, 0.58, 0.95) if slot_ord == 1 else Color(0.18, 0.20, 0.26, 0.92))
+		ord_badge.add_theme_stylebox_override("normal", _make_box(ord_bg, b_col, 1, 2))
+		ord_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ptex.add_child(ord_badge)
 
 	var l_name: Label = Label.new()
 	l_name.text = ("💫 " if is_stun else "") + str(ed.get("label", eid))
