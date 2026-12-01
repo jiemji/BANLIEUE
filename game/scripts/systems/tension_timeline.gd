@@ -1326,6 +1326,7 @@ func get_available_actions_for_actor() -> Array[Dictionary]:
 		var slbl: String = str(ad.get("label", str(ad.get("short_label", aid))))
 		if req_tool and has_ranged and str(rprof.get("ranged_label", "")) != "":
 			slbl = "%s (%s)" % [slbl, str(rprof.get("ranged_label", ""))]
+		var base_cost_tick: int = maxi(1, int(ad.get("cost_tick", 2)))
 		out.append({
 			"id": aid,
 			"short_label": slbl,
@@ -1333,15 +1334,17 @@ func get_available_actions_for_actor() -> Array[Dictionary]:
 			"is_flaw": bool(pv.get("is_flaw", false)),
 			"is_equipment": false,
 			"used": false,
+			"cost_tick": base_cost_tick,
 			"min_range": min_r,
 			"max_range": max_r,
 			"range_label": r_tag,
 			"in_range_count": valid_targets.size(),
 			"usable": usable,
 			"locked_reason": lock_reason,
-			"tooltip": "%s\nPortée : %s\n%s%s" % [
+			"tooltip": "%s\nPortée : %s · Coût : → CRAN +%d\n%s%s" % [
 				str(ad.get("desc", "")),
 				r_tag,
+				base_cost_tick,
 				str(pv.get("roll_formula", "")),
 				("\n🔒 " + lock_reason) if lock_reason != "" else ""
 			]
@@ -1363,6 +1366,7 @@ func get_available_actions_for_actor() -> Array[Dictionary]:
 		var vtgts_e: Array[String] = get_valid_target_ids_for_action(eq_id)
 		var eq_usable: bool = (not is_used) and (tke != "enemy" or not vtgts_e.is_empty())
 		var eq_lock: String = "Déjà utilisé" if is_used else ("Hors portée (%s)" % r_tage if (tke == "enemy" and vtgts_e.is_empty()) else "")
+		var eq_cost_tick: int = maxi(1, int(eq_def.get("cost_tick", 2)))
 		out.append({
 			"id": eq_id,
 			"short_label": str(eq_def.get("short_label", eq_act.get("label", eq_id))),
@@ -1370,13 +1374,14 @@ func get_available_actions_for_actor() -> Array[Dictionary]:
 			"is_flaw": bool(pv_eq.get("is_flaw", false)),
 			"is_equipment": true,
 			"used": is_used,
+			"cost_tick": eq_cost_tick,
 			"min_range": min_re,
 			"max_range": max_re,
 			"range_label": r_tage,
 			"in_range_count": vtgts_e.size(),
 			"usable": eq_usable,
 			"locked_reason": eq_lock,
-			"tooltip": "%s\nPortée : %s\n%s" % [str(eq_act.get("desc", str(eq_def.get("desc", "")))), r_tage, str(pv_eq.get("roll_formula", ""))]
+			"tooltip": "%s\nPortée : %s · Coût : → CRAN +%d\n%s" % [str(eq_act.get("desc", str(eq_def.get("desc", "")))), r_tage, eq_cost_tick, str(pv_eq.get("roll_formula", ""))]
 		})
 
 	if can_escape_now():
@@ -1387,6 +1392,7 @@ func get_available_actions_for_actor() -> Array[Dictionary]:
 			"is_flaw": false,
 			"is_equipment": false,
 			"used": false,
+			"cost_tick": 0,
 			"min_range": 0,
 			"max_range": 0,
 			"range_label": "∞",
@@ -1730,6 +1736,7 @@ func get_ordered_rail_entries() -> Array[Dictionary]:
 			var eff_arr_seq: int = cr_arr_seq if is_cr_first else int(a.get("arrival_seq", 0))
 			var s_rank: int = 0 if is_acting_now else (1 if is_cr_first else 2)
 			var sub_lbl: String = "💫 Assommé" if is_stun else ("Prêt" if (nt == 0 and cid == acting_id) else ("Réact." if r_ready else ""))
+			var spd_stat: int = get_ally_speed_stat(cid)
 			entries.append({
 				"kind": "ally",
 				"id": cid,
@@ -1737,6 +1744,7 @@ func get_ordered_rail_entries() -> Array[Dictionary]:
 				"tick": eff_tick,
 				"turn_tick": nt,
 				"arrival_seq": eff_arr_seq,
+				"speed_stat": spd_stat,
 				"color": str(a.get("color_hex", "#f28c28")),
 				"sub": sub_lbl,
 				"portrait": portrait_p,
@@ -1768,6 +1776,7 @@ func get_ordered_rail_entries() -> Array[Dictionary]:
 				"label": "Renfort " + str(a.get("name", "")).split(" ")[0],
 				"tick": int(a.get("reinforce_in_ticks", 2)),
 				"arrival_seq": int(a.get("arrival_seq", 0)),
+				"speed_stat": get_ally_speed_stat(cid),
 				"color": "#7ec4cf",
 				"sub": "En route",
 				"portrait": portrait_p,
@@ -1794,6 +1803,7 @@ func get_ordered_rail_entries() -> Array[Dictionary]:
 				"label": str(e.get("name", "")),
 				"tick": int(e.get("next_tick", 1)),
 				"arrival_seq": int(e.get("arrival_seq", 0)),
+				"speed_stat": get_enemy_speed_stat(e),
 				"color": "#d92b2b",
 				"sub": "💫 Assommé" if is_e_stun else ("Rés.%d/%d" % [e_res, e_res_max]),
 				"portrait": str(e.get("portrait", "res://assets/portraits/so_agent.png")),
@@ -1819,6 +1829,7 @@ func get_ordered_rail_entries() -> Array[Dictionary]:
 			"tick": maxi(0, crs_ticks),
 			"clock_max": maxi(6, int(_escalation_cfg.get("start_ticks", 6))),
 			"arrival_seq": 999999999,
+			"speed_stat": -999,
 			"color": str(_escalation_cfg.get("color", "#3d85ff")),
 			"sub": str(_escalation_cfg.get("sub", "Urgence")),
 			"portrait": str(_escalation_cfg.get("portrait", "")),
@@ -1837,6 +1848,10 @@ func get_ordered_rail_entries() -> Array[Dictionary]:
 		var ry: int = int(y.get("sort_rank", 9))
 		if rx != ry:
 			return rx < ry
+		var sx: int = int(x.get("speed_stat", 0))
+		var sy: int = int(y.get("speed_stat", 0))
+		if sx != sy:
+			return sx > sy
 		return int(x.get("arrival_seq", 0)) < int(y.get("arrival_seq", 0))
 	)
 	var tick_counts: Dictionary = {}
@@ -1913,7 +1928,7 @@ func _advance_one_world_tick() -> void:
 	for nc in new_crises:
 		_pending_crisis_ids.append(str(nc.get("id", "")))
 
-	# Ennemis avancent et s'inscrivent en file FIFO à 0
+	# Ennemis avancent et s'inscrivent en file (Vitesse DESC, puis FIFO ASC) à 0
 	var new_enemies: Array[Dictionary] = []
 	for e in enemies:
 		if bool(e.get("defeated", false)):
@@ -1923,8 +1938,12 @@ func _advance_one_world_tick() -> void:
 		if nt <= 0:
 			var eid: String = str(e.get("id", ""))
 			if not _pending_enemy_ids.has(eid):
-				new_enemies.append({"id": eid, "seq": int(e.get("arrival_seq", 0))})
+				new_enemies.append({"id": eid, "spd": get_enemy_speed_stat(e), "seq": int(e.get("arrival_seq", 0))})
 	new_enemies.sort_custom(func(x: Dictionary, y: Dictionary) -> bool:
+		var sx: int = int(x.get("spd", 0))
+		var sy: int = int(y.get("spd", 0))
+		if sx != sy:
+			return sx > sy
 		return int(x.get("seq", 0)) < int(y.get("seq", 0))
 	)
 	for ne in new_enemies:

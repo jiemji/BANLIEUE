@@ -809,10 +809,12 @@ func _build_frise_vertical_card(ed: Dictionary) -> Control:
 	card.custom_minimum_size = Vector2(FRISE_CARD_W, FRISE_CARD_H)
 	card.mouse_filter = Control.MOUSE_FILTER_STOP
 	var ord_txt: String = "1er" if slot_ord == 1 else ("%de" % slot_ord)
+	var spd_v: int = int(ed.get("speed_stat", 0))
+	var ord_info: String = (" · %s sur ce cran (Vitesse %d, puis ordre d'arrivée)" % [ord_txt, spd_v]) if slot_cnt >= 2 else ((" · Vitesse %d" % spd_v) if (kind == "ally" or kind == "enemy") else "")
 	card.tooltip_text = "%s — Cran %s%s" % [
 		str(ed.get("label", eid)),
 		("0 (Agit)" if tick_val == 0 else "+%d" % tick_val),
-		(" · %s sur ce cran (premier arrivé, premier servi)" % ord_txt if slot_cnt >= 2 else "")
+		ord_info
 	]
 	var col_char: Color = Color.html(str(ed.get("color", "#f28c28")))
 	var b_col: Color = Color(1.0, 0.82, 0.24) if is_acting else (Color(1.0, 0.28, 0.28) if in_crisis else (Color(0.76, 0.52, 0.98) if is_stun else col_char))
@@ -1094,6 +1096,7 @@ func _populate_character_sheet_into(parent: VBoxContainer, sheet: Dictionary, mo
 				var lock_r: String = str(ad.get("locked_reason", ""))
 				var pct: int = int(ad.get("chance_pct", 0))
 				var is_fl: bool = bool(ad.get("is_flaw", false))
+				var c_tick: int = maxi(1, int(ad.get("cost_tick", 2)))
 				var r_tag: String = str(ad.get("range_label", ""))
 				var r_suffix: String = (" (%s)" % r_tag) if (r_tag != "" and r_tag != "∞") else ""
 				var slbl: String = str(ad.get("short_label", aid))
@@ -1123,13 +1126,13 @@ func _populate_character_sheet_into(parent: VBoxContainer, sheet: Dictionary, mo
 					elif not usable:
 						btn.text = "[%d] ★ %s%s [H.P.]" % [slot_num, slbl, r_suffix]
 					else:
-						btn.text = "[%d] ★ %s%s%s · %d%%%s" % [slot_num, slbl, r_suffix, tgt_mark, pct, (" ⚠" if is_fl else "")]
+						btn.text = "[%d] ★ %s%s%s · %d%% · +%dc%s" % [slot_num, slbl, r_suffix, tgt_mark, pct, c_tick, (" ⚠" if is_fl else "")]
 						btn.add_theme_stylebox_override("normal", _make_box(Color(0.18, 0.14, 0.08), Color(0.92, 0.70, 0.24), 1, 4))
 				elif not usable:
 					var lock_short: String = "Outil tir" if "Outil" in lock_r else "H.P."
 					btn.text = "[%d] 🔒 %s%s · %s" % [slot_num, slbl, r_suffix, lock_short]
 				else:
-					btn.text = "[%d] %s%s%s · %d%%%s" % [slot_num, slbl, r_suffix, tgt_mark, pct, (" ⚠" if is_fl else "")]
+					btn.text = "[%d] %s%s%s · %d%% · +%dc%s" % [slot_num, slbl, r_suffix, tgt_mark, pct, c_tick, (" ⚠" if is_fl else "")]
 					if is_fl:
 						btn.add_theme_color_override("font_color", Color(1.0, 0.56, 0.52))
 						btn.add_theme_stylebox_override("normal", _make_box(Color(0.16, 0.09, 0.10), Color(0.88, 0.34, 0.32), 1, 4))
@@ -1151,6 +1154,7 @@ func _populate_character_sheet_into(parent: VBoxContainer, sheet: Dictionary, mo
 					var iblbl: String = str(ibd.get("label", ibid))
 					var in_r_ib: bool = bool(ibd.get("in_range", false))
 					var pct_ib: int = int(ibd.get("chance_pct", 50))
+					var c_tick_ib: int = maxi(1, int(ibd.get("cost_tick", 2)))
 					var btn_ib: Button = Button.new()
 					btn_ib.custom_minimum_size = Vector2(0, 29)
 					btn_ib.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1159,7 +1163,7 @@ func _populate_character_sheet_into(parent: VBoxContainer, sheet: Dictionary, mo
 					btn_ib.disabled = not in_r_ib
 					btn_ib.add_theme_font_size_override("font_size", 10)
 					if in_r_ib:
-						btn_ib.text = "⚙ %s · %d%%" % [iblbl, pct_ib]
+						btn_ib.text = "⚙ %s · %d%% · +%dc" % [iblbl, pct_ib, c_tick_ib]
 						btn_ib.add_theme_stylebox_override("normal", _make_box(Color(0.14, 0.22, 0.14), Color(0.42, 0.88, 0.56), 1, 4))
 					else:
 						btn_ib.text = "⚙ %s (%d/%dc)" % [iblbl, int(ibd.get("distance", 0)), int(ibd.get("max_range", 2))]

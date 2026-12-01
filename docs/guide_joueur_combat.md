@@ -79,12 +79,13 @@ Imagine la **Frise en haut de l'écran** comme un **tapis roulant** composé de 
 
 1. **On vide d'abord la boîte `▶ CRAN 0`**
    Tant qu'il y a au moins une carte dans `▶ CRAN 0`, le temps ne s'écoule pas : les cartes présentes dans `▶ CRAN 0` jouent leur tour l'une après l'autre, de gauche à droite (`1er`, puis `2e`, puis `3e`…).
-2. **Dès qu'un personnage finit son tour, sa carte repart vers la droite**
-   Selon ce qu'il vient de faire, sa carte est envoyée plus ou moins loin sur le tapis roulant :
+2. **Dès qu'un personnage finit son tour, sa carte repart vers la droite (indiqué sur chaque bouton : `+1c`, `+2c`, `+3c`)**
+   Le bouton utilisé décide directement dans quelle boîte ta carte repart :
    * **Marcher sur les cases bleues (`PM`)** : **reste dans `▶ CRAN 0`** (se déplacer ne termine pas ton tour).
-   * **Bouton `⏳ Fin (+1c)`** (passer sans attaquer) : va dans **`CRAN +1`** (il rejouera dès le prochain cran !).
-   * **Attaque, `Module ★` ou `Interactif ⚙`** : va dans **`CRAN +2`**. *(Un ennemi normal qui vient d'agir repart lui aussi dans **`CRAN +2`**, ou `CRAN +3` s'il est lent).*
-   * **Charge interceptée (`💫 ASSOMMÉ`)** : si le personnage se fait stopper en plein élan, il est envoyé loin derrière, dans **`CRAN +4`**.
+   * **Actions rapides (`→ CRAN +1`)** : **`⏳ Fin (+1c)`**, **`[2] Projectile [2-4c]`**, **`[5] Brise-Garde [1-5c]`** → tu rejoues dès le cran suivant !
+   * **Actions standard (`→ CRAN +2`)** : **`[1] Mêlée [1c]`**, **`[3] Tir [2-6c]`**, **`[6] Obj. Sortie`**, **`★ Modules`** et **`⚙ Interactifs`** *(et tour d'un ennemi rapide)*.
+   * **Action lourde (`→ CRAN +3`)** : **`[4] Charge [2-5c]`** *(bond au contact + gros dégâts, mais te renvoie à `+3` ; un ennemi lourd repart lui aussi à `+3`)*.
+   * **Charge interceptée (`💫 ASSOMMÉ`)** : si le personnage se fait stopper en plein élan, il prend **`+2` crans de pénalité** (soit **`CRAN +5`** pour une Charge alliée à `+3c`, ou **`CRAN +4`** pour une Charge ennemie/standard à `+2c`).
 3. **Quand `▶ CRAN 0` est vide, tout le tapis roulant avance d'une case vers la gauche (`[Espace]`)**
    Quand il n'y a plus personne dans `▶ CRAN 0`, tu appuies sur **`[Espace] Avancer au cran suivant ▶`** :
    * Toutes les cartes de **`CRAN +1`** glissent dans **`▶ CRAN 0`** (c'est maintenant à elles de jouer !).
@@ -95,8 +96,9 @@ Imagine la **Frise en haut de l'écran** comme un **tapis roulant** composé de 
 ---
 
 ### Que se passe-t-il quand deux cartes sont dans la même boîte ? (`1er`, `2e`, `3e`)
-* **Premier arrivé, premier servi** : quand une carte arrive dans une boîte où il y a déjà du monde, elle se range **à droite (derrière)** les cartes déjà présentes.
-* Un petit badge sur le portrait affiche **`1er`**, **`2e`**, **`3e`** : quand cette boîte atteindra `▶ CRAN 0`, le **`1er`** jouera d'abord, puis le **`2e`**, puis le **`3e`**, quel que soit son camp (allié ou ennemi).
+1. **La `Vitesse` (ou `Énergie` / `Agilité`) décide d'abord** : dans une même boîte, le personnage le plus rapide passe **devant** (`1er`), même s'il vient tout juste d'y arriver ! *(Exemple : dans le Labo, **Unité 01** a `Vitesse 4`. Si elle va en `CRAN +1`, elle passe **`1er`** devant **Cible A** et **Unité 02** qui ont `Vitesse 3`.)*
+2. **À `Vitesse` égale : premier arrivé, premier servi** : celui qui attendait déjà dans la boîte reste devant celui qui vient d'y arriver.
+* Un petit badge sur le portrait affiche **`1er`**, **`2e`**, **`3e`** : quand cette boîte atteindra `▶ CRAN 0`, ils joueront exactement dans cet ordre, quel que soit leur camp (allié ou ennemi).
 
 ---
 
@@ -259,10 +261,10 @@ Une fois la Garde coupée, lance **`[4] Charge [2-5c]`** : le plateau trace une 
 |---|---|---|---|---|
 | **Déplacement (`PM`)** | `2–3` cases (BFS 4 dir.) | Case **bleue** | `0` cran | Prendre un couvert `🛡` ou entrer à portée sans perdre l'action |
 | **Mêlée** | `1` case | `[1]` → **pion cible** | `2` crans | `-2/-3` Résist. + `+1/+2` crans (partiel `-1`) |
-| **Projectile** | `2–4` cases | `[2]` → **pion cible** | `2` crans | `-2/-3` Résist. (`+1` cran en Coup d'éclat) |
+| **Projectile** | `2–4` cases | `[2]` → **pion cible** | `1` cran | Action rapide : `-2/-3` Résist. (`+1` cran en Coup d'éclat) |
 | **Tir** *(Arme Dist.)* | `2–6` cases | `[3]` → **pion cible** | `2` crans | `-2/-3` Résist. ; **coupe Garde** en Coup d'éclat |
-| **Charge** | `2–5` cases | `[4]` → **pion cible** | `2` crans | Bond adjacent + `-3/-4` Résist. (`⚠` si Garde active) |
-| **Brise-Garde** | `1–5` cases | `[5]` → **pion cible** | `2` crans | **Coupe Garde `⚠`** + `-2/-3` Résist. |
+| **Charge** | `2–5` cases | `[4]` → **pion cible** | `3` crans | Action lourde : bond adjacent + `-3/-4` Résist. (`⚠` si Garde active) |
+| **Brise-Garde** | `1–5` cases | `[5]` → **pion cible** | `1` cran | Action rapide : **coupe Garde `⚠`** + `-2/-3` Résist. |
 | **Obj. Sortie** | Partout | `[6]` | `2` crans | `+2/+3` crans Horloge + `+1` Sortie |
 | **Module `★`** | Variable (`1×/combat`) | Bouton doré `★` | `2` crans | Effet spécial d'équipement (`Rupture`, `Tempo`, `Ralliement`) |
 | **Interactif `⚙`** | `≤ max_range` (`2c`) | Case **ambre `⚙`** ou bouton `⚙` | `2` crans | Jet `2d6` sur le terrain (zone, brise-garde ou tempo) |
