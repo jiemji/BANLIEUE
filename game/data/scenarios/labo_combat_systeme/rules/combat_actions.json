@@ -2,7 +2,7 @@
   "actions": [
     {
       "id": "act_melee",
-      "label": "Mêlée [1c]",
+      "label": "Mêlée",
       "title": "Attaque Mêlée (1 case)",
       "desc": "Jet Mêlée (Impact, 1c) : -2/-3 Résistance et +1/+2 Crans sur la Frise. Bonus si Aura >= 5.",
       "target_kind": "enemy",
@@ -13,25 +13,46 @@
       "dc_source": "enemy_pression",
       "roll_bonuses": [
         {
-          "type": "aura_tiers",
+          "type": "body_tiers",
           "tiers": [
-            { "min_aura": 7, "val": 2 },
-            { "min_aura": 5, "val": 1 }
+            {
+              "min_val": 5,
+              "val": 2
+            },
+            {
+              "min_val": 4,
+              "val": 1
+            }
           ],
-          "label_prefix": "Aura"
+          "label_prefix": "Corps"
         }
       ],
       "on_success": {
         "shake": true,
         "effects": [
-          { "op": "damage_resolve", "amount": 2, "brilliant_amount": 3, "scope": "target" },
-          { "op": "push_ticks", "amount": 1, "crit_amount": 2 }
+          {
+            "op": "damage_resolve",
+            "amount": 2,
+            "brilliant_amount": 3,
+            "scope": "target",
+            "stat": "body"
+          },
+          {
+            "op": "push_ticks",
+            "amount": 1,
+            "crit_amount": 2
+          }
         ],
         "log": "[Mêlée] {actor} touche {target} (-{dmg} Résist., +{push} Cran)."
       },
       "on_fail": {
         "effects": [
-          { "op": "damage_resolve", "amount": 1, "scope": "target" }
+          {
+            "op": "damage_resolve",
+            "amount": 1,
+            "scope": "target",
+            "stat": "body"
+          }
         ],
         "log": "[Mêlée] Impact partiel ({actor} -> {target}) : -1 Résistance (0 Cran).",
         "preview_fail": "-1 Résist. (0 Cran)"
@@ -40,7 +61,13 @@
         "shake": true,
         "buzz": true,
         "effects": [
-          { "op": "modify_moral", "target": "self", "amount": -5, "use_shield": true }
+          {
+            "op": "modify_moral",
+            "target": "self",
+            "amount": -1,
+            "use_shield": true,
+            "stat": "mind"
+          }
         ],
         "log": "[Mêlée] Faille ({actor}) : 0 dégât, -5 Vitalité !",
         "preview_fail": "0 dégât & -5 Vitalité"
@@ -48,7 +75,7 @@
     },
     {
       "id": "act_lancer",
-      "label": "Projectile [2-4c]",
+      "label": "Projectile",
       "title": "Projectile Léger (2–4 cases)",
       "desc": "Jet Distance (Tactique, 2-4c, Coût : +1 Cran) : -2/-3 Résistance, +1 Cran si Coup d'éclat.",
       "target_kind": "enemy",
@@ -62,15 +89,30 @@
       "on_success": {
         "shake_on_brilliant": true,
         "effects": [
-          { "op": "damage_resolve", "amount": 2, "brilliant_amount": 3, "scope": "target" },
-          { "op": "push_ticks", "amount": 1, "only_if_brilliant": true }
+          {
+            "op": "damage_resolve",
+            "amount": 1,
+            "brilliant_amount": 2,
+            "scope": "target",
+            "stat": "body"
+          },
+          {
+            "op": "push_ticks",
+            "amount": 1,
+            "only_if_brilliant": true
+          }
         ],
         "log": "[Projectile] {actor} touche {target} (-{dmg} Résist.).",
         "brilliant_log": "[Projectile] Coup d'éclat ({actor} -> {target}) : -{dmg} Résist. et +1 Cran !"
       },
       "on_fail": {
         "effects": [
-          { "op": "damage_resolve", "amount": 1, "scope": "target" }
+          {
+            "op": "damage_resolve",
+            "amount": 1,
+            "scope": "target",
+            "stat": "body"
+          }
         ],
         "log": "[Projectile] Touche faible ({actor}) : -1 Résistance sur {target}.",
         "preview_fail": "-1 Résist."
@@ -79,7 +121,13 @@
         "shake": true,
         "buzz": true,
         "effects": [
-          { "op": "modify_moral", "target": "self", "amount": -4, "use_shield": true }
+          {
+            "op": "modify_moral",
+            "target": "self",
+            "amount": -1,
+            "use_shield": true,
+            "stat": "mind"
+          }
         ],
         "log": "[Projectile] Faille ({actor}) : 0 dégât, -4 Vitalité !",
         "preview_fail": "0 dégât & -4 Vitalité"
@@ -87,7 +135,7 @@
     },
     {
       "id": "act_tir",
-      "label": "Tir [2-6c]",
+      "label": "Tir",
       "title": "Tir Longue Portée ({tool})",
       "desc": "Jet Distance (Tactique, 2-6c, Arme Distance requise) : -2/-3 Résistance et coupe la Garde si Coup d'éclat.",
       "target_kind": "enemy",
@@ -102,14 +150,28 @@
       "on_success": {
         "shake_on_brilliant": true,
         "effects": [
-          { "op": "damage_resolve", "amount": 2, "brilliant_amount": 3, "scope": "target" },
-          { "op": "cut_counter", "only_if_brilliant": true }
+          {
+            "op": "damage_resolve",
+            "amount": 2,
+            "brilliant_amount": 3,
+            "scope": "target",
+            "stat": "body"
+          },
+          {
+            "op": "cut_counter",
+            "only_if_brilliant": true
+          }
         ],
         "log": "[{tool}] {actor} touche {target} : -{dmg} Résist.{cut_suffix}"
       },
       "on_fail": {
         "effects": [
-          { "op": "damage_resolve", "amount": 1, "scope": "target" }
+          {
+            "op": "damage_resolve",
+            "amount": 1,
+            "scope": "target",
+            "stat": "body"
+          }
         ],
         "log": "[{tool}] Tir partiel sur {target} (-1 Résist.).",
         "preview_fail": "-1 Résist."
@@ -118,7 +180,13 @@
         "shake": true,
         "buzz": true,
         "effects": [
-          { "op": "modify_moral", "target": "self", "amount": -4, "use_shield": true }
+          {
+            "op": "modify_moral",
+            "target": "self",
+            "amount": -1,
+            "use_shield": true,
+            "stat": "mind"
+          }
         ],
         "log": "[{tool}] Faille ({actor}) : 0 dégât, -4 Vitalité !",
         "preview_fail": "0 dégât & -4 Vitalité"
@@ -126,7 +194,7 @@
     },
     {
       "id": "act_charge",
-      "label": "Charge [2-5c]",
+      "label": "Charge",
       "title": "Charge Rapide (2–5 cases)",
       "desc": "Déplacement forcé (2-5c, Coût : +3 Crans) adjacent à la cible + frappe (-3/-4 Résist., +1/+2 Crans). Risque d'Interception !",
       "target_kind": "enemy",
@@ -138,25 +206,46 @@
       "dc_source": "enemy_pression",
       "roll_bonuses": [
         {
-          "type": "aura_tiers",
+          "type": "body_tiers",
           "tiers": [
-            { "min_aura": 7, "val": 2 },
-            { "min_aura": 5, "val": 1 }
+            {
+              "min_val": 5,
+              "val": 2
+            },
+            {
+              "min_val": 4,
+              "val": 1
+            }
           ],
-          "label_prefix": "Aura"
+          "label_prefix": "Corps"
         }
       ],
       "on_success": {
         "shake": true,
         "effects": [
-          { "op": "damage_resolve", "amount": 3, "brilliant_amount": 4, "scope": "target" },
-          { "op": "push_ticks", "amount": 1, "crit_amount": 2 }
+          {
+            "op": "damage_resolve",
+            "amount": 3,
+            "brilliant_amount": 4,
+            "scope": "target",
+            "stat": "body"
+          },
+          {
+            "op": "push_ticks",
+            "amount": 1,
+            "crit_amount": 2
+          }
         ],
         "log": "[Charge] {actor} percute {target} (-{dmg} Résist., +{push} Cran) !"
       },
       "on_fail": {
         "effects": [
-          { "op": "damage_resolve", "amount": 1, "scope": "target" }
+          {
+            "op": "damage_resolve",
+            "amount": 1,
+            "scope": "target",
+            "stat": "body"
+          }
         ],
         "log": "[Charge] Impact freiné ({actor} -> {target}) : -1 Résist.",
         "preview_fail": "-1 Résist."
@@ -165,7 +254,13 @@
         "shake": true,
         "buzz": true,
         "effects": [
-          { "op": "modify_moral", "target": "self", "amount": -5, "use_shield": true }
+          {
+            "op": "modify_moral",
+            "target": "self",
+            "amount": -1,
+            "use_shield": true,
+            "stat": "mind"
+          }
         ],
         "log": "[Charge] Faille ({actor}) : 0 dégât, -5 Vitalité !",
         "preview_fail": "0 dégât & -5 Vitalité"
@@ -173,7 +268,7 @@
     },
     {
       "id": "act_controle",
-      "label": "Brise-Garde [1-5c]",
+      "label": "Brise-Garde",
       "title": "Brise-Garde / Contrôle (1–5 cases)",
       "desc": "Jet Contrôle (Tactique, 1-5c, Coût : +1 Cran) : coupe la Garde ⚠ adverse et inflige -2/-3 Résistance.",
       "target_kind": "enemy",
@@ -193,14 +288,27 @@
       "on_success": {
         "shake_on_brilliant": true,
         "effects": [
-          { "op": "cut_counter" },
-          { "op": "damage_resolve", "amount": 2, "brilliant_amount": 3, "scope": "target" }
+          {
+            "op": "cut_counter"
+          },
+          {
+            "op": "damage_resolve",
+            "amount": 2,
+            "brilliant_amount": 3,
+            "scope": "target",
+            "stat": "body"
+          }
         ],
         "log": "[Brise-Garde] {actor} ouvre la garde de {target} (-{dmg} Résist.{cut_suffix}) !"
       },
       "on_fail": {
         "effects": [
-          { "op": "damage_resolve", "amount": 1, "scope": "target" }
+          {
+            "op": "damage_resolve",
+            "amount": 1,
+            "scope": "target",
+            "stat": "body"
+          }
         ],
         "log": "[Brise-Garde] Pression moyenne sur {target} (-1 Résist., garde intacte).",
         "preview_fail": "-1 Résist."
@@ -209,7 +317,13 @@
         "shake": true,
         "buzz": true,
         "effects": [
-          { "op": "modify_moral", "target": "self", "amount": -4, "use_shield": true }
+          {
+            "op": "modify_moral",
+            "target": "self",
+            "amount": -1,
+            "use_shield": true,
+            "stat": "mind"
+          }
         ],
         "log": "[Brise-Garde] Faille ({actor}) : -4 Vitalité !",
         "preview_fail": "0 dégât & -4 Vitalité"
@@ -217,7 +331,7 @@
     },
     {
       "id": "act_extraction",
-      "label": "Obj. Sortie [0c]",
+      "label": "Obj. Sortie",
       "title": "Objectif Sortie & Tempo Horloge",
       "desc": "Jet Mobilité (Vitesse, toute portée) : retarde Horloge Globale (+2/+3 Crans) et progresse Sortie (+1).",
       "target_kind": "none",
@@ -229,18 +343,31 @@
       "dc_source": "fixed",
       "dc_base": 10,
       "dc_modifiers": [
-        { "if_escalation_lte": 2, "delta": 1 }
+        {
+          "if_escalation_lte": 2,
+          "delta": 1
+        }
       ],
       "on_success": {
         "effects": [
-          { "op": "modify_escalation_clock", "amount": 2, "brilliant_amount": 3 },
-          { "op": "advance_escape", "amount": 1 }
+          {
+            "op": "modify_escalation_clock",
+            "amount": 2,
+            "brilliant_amount": 3
+          },
+          {
+            "op": "advance_escape",
+            "amount": 1
+          }
         ],
         "log": "[Obj. Sortie] {actor} gagne +{clock} Crans {clock_short}, Sortie {escape}/{escape_req}."
       },
       "on_fail": {
         "effects": [
-          { "op": "modify_escalation_clock", "amount": 1 }
+          {
+            "op": "modify_escalation_clock",
+            "amount": 1
+          }
         ],
         "log": "[Obj. Sortie] Progrès partiel (+1 Cran {clock_short}, 0 Sortie).",
         "preview_fail": "+1 Cran (0 Sortie)"
@@ -249,7 +376,13 @@
         "shake": true,
         "buzz": true,
         "effects": [
-          { "op": "modify_moral", "target": "self", "amount": -4, "use_shield": true }
+          {
+            "op": "modify_moral",
+            "target": "self",
+            "amount": -1,
+            "use_shield": true,
+            "stat": "mind"
+          }
         ],
         "log": "[Obj. Sortie] Faille ({actor}) : +0 Cran, -4 Vitalité !",
         "preview_fail": "+0 Cran & -4 Vitalité"

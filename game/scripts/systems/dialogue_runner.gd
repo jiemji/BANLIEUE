@@ -105,7 +105,7 @@ func pick_choice(choice_index: int) -> void:
 					for tk in ex_tr.keys():
 						triggers[tk] = ex_tr.get(tk)
 				else:
-					GameState.modify_moral(str(roll_res.get("char_id", leader_cid)), -4)
+					GameState.modify_charac_gauge(str(roll_res.get("char_id", leader_cid)), "mind", -1)
 			var fnext: String = str(choice.get("fail_next", ""))
 			if fnext != "":
 				next_id = fnext
@@ -224,10 +224,10 @@ func _check_conditions(cond_var: Variant) -> Dictionary:
 		var req_fv: int = int(cond.get("min_faveurs", 0))
 		if GameState.faveurs < req_fv:
 			return {"ok": false, "reason": "%d Faveur requise" % req_fv}
-	if cond.has("min_aura"):
-		var req_fa: int = int(cond.get("min_aura", 0))
-		if GameState.get_total_aura() < req_fa:
-			return {"ok": false, "reason": "Aura %d requis" % req_fa}
+	if cond.has("min_body") or cond.has("min_aura"):
+		var req_fa: int = int(cond.get("min_body", cond.get("min_aura", 0)))
+		if GameState.get_total_group_body() < req_fa:
+			return {"ok": false, "reason": "%s groupe %d requis" % [DataLoader.get_characteristic_label(DataLoader.get_body_stat_id()), req_fa]}
 	if cond.has("min_notoriete"):
 		var req_not: int = int(cond.get("min_notoriete", 0))
 		if GameState.notoriete < req_not:

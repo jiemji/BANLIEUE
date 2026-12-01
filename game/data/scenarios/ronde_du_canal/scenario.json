@@ -30,7 +30,6 @@
     "francs": 30,
     "faveurs": 0,
     "notoriete": 2,
-    "aura_bonus": 0,
     "stash_label": "CAISSE DU SQUAT",
     "stash_items": [
       "cuir_kepon",
@@ -46,7 +45,8 @@
     "initial_hint": "Prépare la défense de l'entrepôt avec Zoé et Manu.",
     "opening_log_with_arch": "21 h 45 — {leader_name} ({archetype_title}) rejoint les quais de l'Ourcq.",
     "opening_log_default": "21 h 45 — Nuit humide sur l'Entrepôt-Squat du canal.",
-    "recruit_log_template": "{name} rejoint l'équipe du canal !"
+    "recruit_log_template": "{name} rejoint l'équipe du canal !",
+    "body_bonus": 0
   },
   "phase_transitions": {
     "twilight_button_label": "Attendre la Nuit sur le Canal",
@@ -74,5 +74,6 @@
       }
     ],
     "footer_text": "Épisode 100 % piloté par pack JSON isolé, zéro modification du cœur GDScript."
-  }
+  },
+  "extends_rules": "res://data/shared_rules/banlieue_1982"
 }

@@ -13,14 +13,29 @@
       "dc_source": "enemy_social",
       "on_success": {
         "effects": [
-          { "op": "cut_counter" },
-          { "op": "damage_resolve", "amount": 2, "brilliant_amount": 3, "scope": "target" }
+          {
+            "op": "cut_counter"
+          },
+          {
+            "op": "damage_resolve",
+            "amount": 2,
+            "brilliant_amount": 3,
+            "scope": "target",
+            "stat": "body"
+          }
         ],
-        "log": "{actor} injecte un virus sur {target} (-{dmg} résol.{cut_suffix}) !"
+        "log": "{actor} injecte un virus sur {target} (-{dmg} Corps{cut_suffix}) !"
       },
       "on_fail": {
-        "effects": [{ "op": "damage_resolve", "amount": 1, "scope": "target" }],
-        "log": "Pare-feu résistant sur {target} (-1 résol.)."
+        "effects": [
+          {
+            "op": "damage_resolve",
+            "amount": 1,
+            "scope": "target",
+            "stat": "body"
+          }
+        ],
+        "log": "Pare-feu résistant sur {target} (-1 Corps)."
       }
     },
     {
@@ -39,12 +54,27 @@
       "default_tool_label": "Pistolet Impulsion",
       "on_success": {
         "shake": true,
-        "effects": [{ "op": "damage_resolve", "amount": 2, "brilliant_amount": 3, "scope": "target" }],
-        "log": "[{tool}] {actor} touche {target} (-{dmg} résol.) !"
+        "effects": [
+          {
+            "op": "damage_resolve",
+            "amount": 2,
+            "brilliant_amount": 3,
+            "scope": "target",
+            "stat": "body"
+          }
+        ],
+        "log": "[{tool}] {actor} touche {target} (-{dmg} Corps) !"
       },
       "on_fail": {
-        "effects": [{ "op": "damage_resolve", "amount": 1, "scope": "target" }],
-        "log": "[{tool}] Faisceau rasant {target} (-1 résol.)."
+        "effects": [
+          {
+            "op": "damage_resolve",
+            "amount": 1,
+            "scope": "target",
+            "stat": "body"
+          }
+        ],
+        "log": "[{tool}] Faisceau rasant {target} (-1 Corps)."
       }
     },
     {
@@ -57,10 +87,18 @@
       "skill": "pilote",
       "fixed_dc": 10,
       "on_success": {
-        "effects": [{ "op": "advance_escape", "amount": 1 }],
+        "effects": [
+          {
+            "op": "advance_escape",
+            "amount": 1
+          }
+        ],
         "log": "{actor} ouvre un verrou du sas (+1 évacuation)."
       },
-      "on_fail": { "effects": [], "log": "Verrou magnétique bloqué." }
+      "on_fail": {
+        "effects": [],
+        "log": "Verrou magnétique bloqué."
+      }
     }
   ]
 }

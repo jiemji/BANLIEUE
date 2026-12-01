@@ -14,14 +14,29 @@
       "on_success": {
         "shake": true,
         "effects": [
-          { "op": "damage_resolve", "amount": 2, "brilliant_amount": 3, "scope": "target" },
-          { "op": "push_ticks", "amount": 1, "crit_amount": 2 }
+          {
+            "op": "damage_resolve",
+            "amount": 2,
+            "brilliant_amount": 3,
+            "scope": "target",
+            "stat": "body"
+          },
+          {
+            "op": "push_ticks",
+            "amount": 1,
+            "crit_amount": 2
+          }
         ],
-        "log": "{actor} frappe au fer : {target} cède (-{dmg} résol., +{push} cran) !"
+        "log": "{actor} frappe au fer : {target} cède (-{dmg} Corps, +{push} cran) !"
       },
       "on_fail": {
         "effects": [
-          { "op": "damage_resolve", "amount": 1, "scope": "target" }
+          {
+            "op": "damage_resolve",
+            "amount": 1,
+            "scope": "target",
+            "stat": "body"
+          }
         ],
         "log": "Lame déviée ({actor}) : -1 détermination sur {target}.",
         "preview_fail": "-1 Résol."
@@ -44,16 +59,30 @@
       "on_success": {
         "shake_on_brilliant": true,
         "effects": [
-          { "op": "damage_resolve", "amount": 2, "brilliant_amount": 3, "scope": "target" },
-          { "op": "cut_counter", "only_if_brilliant": true }
+          {
+            "op": "damage_resolve",
+            "amount": 2,
+            "brilliant_amount": 3,
+            "scope": "target",
+            "stat": "body"
+          },
+          {
+            "op": "cut_counter",
+            "only_if_brilliant": true
+          }
         ],
-        "log": "[{tool}] {actor} décoche sur {target} (-{dmg} résol.){cut_suffix} !"
+        "log": "[{tool}] {actor} décoche sur {target} (-{dmg} Corps){cut_suffix} !"
       },
       "on_fail": {
         "effects": [
-          { "op": "damage_resolve", "amount": 1, "scope": "target" }
+          {
+            "op": "damage_resolve",
+            "amount": 1,
+            "scope": "target",
+            "stat": "body"
+          }
         ],
-        "log": "[{tool}] Carreau rasant {target} (-1 résol.).",
+        "log": "[{tool}] Carreau rasant {target} (-1 Corps).",
         "preview_fail": "-1 Résol."
       }
     },
@@ -71,16 +100,29 @@
       "on_success": {
         "shake_on_brilliant": true,
         "effects": [
-          { "op": "cut_counter" },
-          { "op": "damage_resolve", "amount": 2, "brilliant_amount": 3, "scope": "target" }
+          {
+            "op": "cut_counter"
+          },
+          {
+            "op": "damage_resolve",
+            "amount": 2,
+            "brilliant_amount": 3,
+            "scope": "target",
+            "stat": "body"
+          }
         ],
-        "log": "{actor} lance une sommation solennelle à {target} (-{dmg} résol.{cut_suffix}) !"
+        "log": "{actor} lance une sommation solennelle à {target} (-{dmg} Corps{cut_suffix}) !"
       },
       "on_fail": {
         "effects": [
-          { "op": "damage_resolve", "amount": 1, "scope": "target" }
+          {
+            "op": "damage_resolve",
+            "amount": 1,
+            "scope": "target",
+            "stat": "body"
+          }
         ],
-        "log": "Parole contenue sur {target} (-1 résol.).",
+        "log": "Parole contenue sur {target} (-1 Corps).",
         "preview_fail": "-1 Résol."
       }
     },
@@ -95,8 +137,16 @@
       "fixed_dc": 10,
       "on_success": {
         "effects": [
-          { "op": "advance_escape", "amount": 1 },
-          { "op": "modify_moral", "target": "self", "amount": 4 }
+          {
+            "op": "advance_escape",
+            "amount": 1
+          },
+          {
+            "op": "modify_moral",
+            "target": "self",
+            "amount": 1,
+            "stat": "mind"
+          }
         ],
         "log": "{actor} libère un verrou de la poterne (+1 percée, +4 Vigueur) !"
       },

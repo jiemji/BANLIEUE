@@ -12,11 +12,6 @@
         "default_top": "res://assets/modular/tops/bleu_atelier.png",
         "default_bottom": "res://assets/modular/bottoms/jean_atelier_boots.png"
       },
-      "attitude": 65,
-      "aura": 3,
-      "moral_start": 70,
-      "moral_max": 100,
-      "stress_threshold": 30,
       "stress_name": "Seuil Critique (30)",
       "crisis_label": "Débordement Automatique",
       "specialty_id": "spec_bouclier",
@@ -27,13 +22,35 @@
       "home_location": "grille_labo",
       "bio": "Unité de référence équilibrée (3/3/4). Démarre sans arme à distance pour tester le verrouillage Tir [2-6c].",
       "arc_summary": "Gabarit polyvalent.",
-      "characteristics": { "stat_tactique": 3, "stat_impact": 3, "stat_vitesse": 4 },
-      "skills": { "comp_melee": 2, "comp_distance": 1, "comp_controle": 1, "comp_mobilite": 2, "comp_technique": 1, "comp_soutien": 1 },
-      "default_equipment": { "slot_armure": "equip_armure_std", "slot_arme": "", "slot_module": "" },
+      "characteristics": {
+        "stat_tactique": 3,
+        "stat_impact": 3,
+        "stat_vitesse": 4
+      },
+      "skills": {
+        "comp_melee": 2,
+        "comp_distance": 1,
+        "comp_controle": 1,
+        "comp_mobilite": 2,
+        "comp_technique": 1,
+        "comp_soutien": 1
+      },
+      "default_equipment": {
+        "slot_armure": "equip_armure_std",
+        "slot_arme": "",
+        "slot_module": ""
+      },
       "relations": {},
       "crisis": {
         "log": "ÉTAT CRITIQUE ! Unité 01 subit une pénalité autonome (-5 Vitalité) !",
-        "effects": [{ "op": "modify_moral", "target": "self", "amount": -5, "use_shield": false }]
+        "effects": [
+          {
+            "op": "modify_moral",
+            "target": "self",
+            "amount": -5,
+            "use_shield": false
+          }
+        ]
       }
     },
     {
@@ -48,11 +65,6 @@
         "default_top": "res://assets/modular/tops/veste_survet.png",
         "default_bottom": "res://assets/modular/bottoms/bas_survet_baskets.png"
       },
-      "attitude": 60,
-      "aura": 4,
-      "moral_start": 44,
-      "moral_max": 100,
-      "stress_threshold": 40,
       "stress_name": "Seuil Critique (40)",
       "crisis_label": "Surcharge Offensive",
       "specialty_id": "spec_recul",
@@ -63,15 +75,38 @@
       "home_location": "grille_labo",
       "bio": "Unité frontale (Impact 4) proche de son seuil critique (44/40) avec une faille -1 en Contrôle.",
       "arc_summary": "Gabarit choc / test crise.",
-      "characteristics": { "stat_tactique": 2, "stat_impact": 4, "stat_vitesse": 3 },
-      "skills": { "comp_melee": 3, "comp_distance": 1, "comp_controle": -1, "comp_mobilite": 2, "comp_technique": 0, "comp_soutien": 1 },
-      "default_equipment": { "slot_armure": "equip_armure_std", "slot_arme": "", "slot_module": "" },
+      "characteristics": {
+        "stat_tactique": 2,
+        "stat_impact": 4,
+        "stat_vitesse": 3
+      },
+      "skills": {
+        "comp_melee": 3,
+        "comp_distance": 1,
+        "comp_controle": -1,
+        "comp_mobilite": 2,
+        "comp_technique": 0,
+        "comp_soutien": 1
+      },
+      "default_equipment": {
+        "slot_armure": "equip_armure_std",
+        "slot_arme": "",
+        "slot_module": ""
+      },
       "relations": {},
       "crisis": {
         "log": "ÉTAT CRITIQUE ! Unité 02 déclenche une Surcharge (-6 Vitalité, +1 Tension) !",
         "effects": [
-          { "op": "modify_moral", "target": "self", "amount": -6, "use_shield": false },
-          { "op": "modify_notoriete", "amount": 1 }
+          {
+            "op": "modify_moral",
+            "target": "self",
+            "amount": -6,
+            "use_shield": false
+          },
+          {
+            "op": "modify_notoriete",
+            "amount": 1
+          }
         ]
       }
     },
@@ -87,11 +122,6 @@
         "default_top": "res://assets/modular/tops/harrington_kaki.png",
         "default_bottom": "res://assets/modular/bottoms/jean_ardoise_baskets.png"
       },
-      "attitude": 65,
-      "aura": 3,
-      "moral_start": 74,
-      "moral_max": 100,
-      "stress_threshold": 25,
       "stress_name": "Seuil Critique (25)",
       "crisis_label": "Rupture de Ligne",
       "specialty_id": "spec_stabiliser",
@@ -102,13 +132,35 @@
       "home_location": "grille_labo",
       "bio": "Unité longue portée (Tactique 4, Vitesse 4, PM 3) équipée de l'Arme Distance [2-6c].",
       "arc_summary": "Gabarit distance / stabilisation.",
-      "characteristics": { "stat_tactique": 4, "stat_impact": 2, "stat_vitesse": 4 },
-      "skills": { "comp_melee": 0, "comp_distance": 3, "comp_controle": 2, "comp_mobilite": 2, "comp_technique": 2, "comp_soutien": 2 },
-      "default_equipment": { "slot_armure": "equip_armure_std", "slot_arme": "equip_arme_distance", "slot_module": "" },
+      "characteristics": {
+        "stat_tactique": 4,
+        "stat_impact": 2,
+        "stat_vitesse": 4
+      },
+      "skills": {
+        "comp_melee": 0,
+        "comp_distance": 3,
+        "comp_controle": 2,
+        "comp_mobilite": 2,
+        "comp_technique": 2,
+        "comp_soutien": 2
+      },
+      "default_equipment": {
+        "slot_armure": "equip_armure_std",
+        "slot_arme": "equip_arme_distance",
+        "slot_module": ""
+      },
       "relations": {},
       "crisis": {
         "log": "ÉTAT CRITIQUE ! Unité 03 perd sa concentration (-5 Vitalité) !",
-        "effects": [{ "op": "modify_moral", "target": "self", "amount": -5, "use_shield": false }]
+        "effects": [
+          {
+            "op": "modify_moral",
+            "target": "self",
+            "amount": -5,
+            "use_shield": false
+          }
+        ]
       }
     },
     {
@@ -123,11 +175,6 @@
         "default_top": "res://assets/modular/tops/blouson_jean.png",
         "default_bottom": "res://assets/modular/bottoms/jean_revers_baskets.png"
       },
-      "attitude": 62,
-      "aura": 3,
-      "moral_start": 78,
-      "moral_max": 100,
-      "stress_threshold": 25,
       "stress_name": "Seuil Critique (25)",
       "crisis_label": "Décalage Tempo",
       "specialty_id": "spec_tempo",
@@ -138,13 +185,35 @@
       "home_location": "grille_labo",
       "bio": "Unité de contrôle/tempo (Tactique 4) équipée du Module ★ Ralliement.",
       "arc_summary": "Gabarit soutien / tempo.",
-      "characteristics": { "stat_tactique": 4, "stat_impact": 2, "stat_vitesse": 3 },
-      "skills": { "comp_melee": 0, "comp_distance": 1, "comp_controle": 3, "comp_mobilite": 2, "comp_technique": 3, "comp_soutien": 3 },
-      "default_equipment": { "slot_armure": "equip_armure_std", "slot_arme": "", "slot_module": "equip_module_ralliement" },
+      "characteristics": {
+        "stat_tactique": 4,
+        "stat_impact": 2,
+        "stat_vitesse": 3
+      },
+      "skills": {
+        "comp_melee": 0,
+        "comp_distance": 1,
+        "comp_controle": 3,
+        "comp_mobilite": 2,
+        "comp_technique": 3,
+        "comp_soutien": 3
+      },
+      "default_equipment": {
+        "slot_armure": "equip_armure_std",
+        "slot_arme": "",
+        "slot_module": "equip_module_ralliement"
+      },
       "relations": {},
       "crisis": {
         "log": "ÉTAT CRITIQUE ! Unité 04 subit un décalage (-5 Vitalité) !",
-        "effects": [{ "op": "modify_moral", "target": "self", "amount": -5, "use_shield": false }]
+        "effects": [
+          {
+            "op": "modify_moral",
+            "target": "self",
+            "amount": -5,
+            "use_shield": false
+          }
+        ]
       }
     }
   ]

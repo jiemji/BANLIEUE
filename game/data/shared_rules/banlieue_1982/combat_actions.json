@@ -13,18 +13,18 @@
       "dc_source": "enemy_pression",
       "roll_bonuses": [
         {
-          "type": "aura_tiers",
+          "type": "body_tiers",
           "tiers": [
             {
-              "min_aura": 7,
+              "min_val": 5,
               "val": 2
             },
             {
-              "min_aura": 5,
+              "min_val": 4,
               "val": 1
             }
           ],
-          "label_prefix": "Aura"
+          "label_prefix": "Corps"
         }
       ],
       "on_success": {
@@ -34,7 +34,8 @@
             "op": "damage_resolve",
             "amount": 2,
             "brilliant_amount": 3,
-            "scope": "target"
+            "scope": "target",
+            "stat": "body"
           },
           {
             "op": "push_ticks",
@@ -42,17 +43,18 @@
             "crit_amount": 2
           }
         ],
-        "log": "{actor} impose son Aura : {target} recule (-{dmg} résol., +{push} cran) !"
+        "log": "{actor} impose sa carrure : {target} recule (-{dmg} Corps, +{push} cran) !"
       },
       "on_fail": {
         "effects": [
           {
             "op": "damage_resolve",
             "amount": 1,
-            "scope": "target"
+            "scope": "target",
+            "stat": "body"
           }
         ],
-        "log": "Pression hésitante ({actor}) : -1 résolution sur {target} sans le faire reculer.",
+        "log": "Pression hésitante ({actor}) : -1 Corps sur {target} sans le faire reculer.",
         "preview_fail": "-1 Résol. (0 recul)"
       },
       "on_flaw": {
@@ -62,23 +64,24 @@
           {
             "op": "modify_moral",
             "target": "self",
-            "amount": -5,
-            "use_shield": true
+            "amount": -1,
+            "use_shield": true,
+            "stat": "mind"
           }
         ],
-        "log": "Couac de pression ({actor}) : l'adversaire rigole sous ton nez (0 dégât, -5 Moral) !",
-        "preview_fail": "0 dégât & -5 Moral"
+        "log": "Couac de pression ({actor}) : l'adversaire rigole sous ton nez (0 dégât, -1 Esprit) !",
+        "preview_fail": "0 dégât & -1 Esprit"
       }
     },
     {
       "id": "act_lancer",
       "label": "Lancer",
-      "title": "Lancer à distance (2–4c)",
+      "title": "Lancer rapide (2–4c)",
       "desc": "Jet Caves & Esquive (Corps, 2–4 cases) : canette ou pavé (-2/-3 résolution, +1 cran si Coup d'éclat).",
       "target_kind": "enemy",
       "min_range": 2,
       "max_range": 4,
-      "cost_tick": 2,
+      "cost_tick": 1,
       "skill": "caves_esquive",
       "dc_source": "enemy_pression",
       "uses_throw_bonus": true,
@@ -88,9 +91,10 @@
         "effects": [
           {
             "op": "damage_resolve",
-            "amount": 2,
-            "brilliant_amount": 3,
-            "scope": "target"
+            "amount": 1,
+            "brilliant_amount": 2,
+            "scope": "target",
+            "stat": "body"
           },
           {
             "op": "push_ticks",
@@ -98,7 +102,7 @@
             "only_if_brilliant": true
           }
         ],
-        "log": "{actor} touche à distance ({tool}) : {target} perd {dmg} de résolution.",
+        "log": "{actor} touche à distance ({tool}) : {target} perd {dmg} de Corps.",
         "brilliant_log": "{actor} lance au but ({tool}) ! {target} prend -{dmg} résol. et +1 cran !"
       },
       "on_fail": {
@@ -106,10 +110,11 @@
           {
             "op": "damage_resolve",
             "amount": 1,
-            "scope": "target"
+            "scope": "target",
+            "stat": "body"
           }
         ],
-        "log": "Lancer court ({actor}) : {target} encaisse seulement -1 de résolution.",
+        "log": "Lancer court ({actor}) : {target} encaisse seulement -1 de Corps.",
         "preview_fail": "-1 Résol."
       },
       "on_flaw": {
@@ -119,12 +124,13 @@
           {
             "op": "modify_moral",
             "target": "self",
-            "amount": -4,
-            "use_shield": true
+            "amount": -1,
+            "use_shield": true,
+            "stat": "mind"
           }
         ],
-        "log": "Lancer raté ({actor}) : le projectile file dans la tôle (0 dégât, -4 Moral) !",
-        "preview_fail": "0 dégât & -4 Moral"
+        "log": "Lancer raté ({actor}) : le projectile file dans la tôle (0 dégât, -1 Esprit) !",
+        "preview_fail": "0 dégât & -1 Esprit"
       }
     },
     {
@@ -148,7 +154,8 @@
             "op": "damage_resolve",
             "amount": 2,
             "brilliant_amount": 3,
-            "scope": "target"
+            "scope": "target",
+            "stat": "body"
           },
           {
             "op": "cut_counter",
@@ -162,7 +169,8 @@
           {
             "op": "damage_resolve",
             "amount": 1,
-            "scope": "target"
+            "scope": "target",
+            "stat": "body"
           }
         ],
         "log": "[{tool}] Tir frôlant {target} (-1 Résol.).",
@@ -175,12 +183,13 @@
           {
             "op": "modify_moral",
             "target": "self",
-            "amount": -4,
-            "use_shield": true
+            "amount": -1,
+            "use_shield": true,
+            "stat": "mind"
           }
         ],
-        "log": "[{tool}] Tir manqué ({actor}) : -4 Moral !",
-        "preview_fail": "0 dégât & -4 Moral"
+        "log": "[{tool}] Tir manqué ({actor}) : -1 Esprit !",
+        "preview_fail": "0 dégât & -1 Esprit"
       }
     },
     {
@@ -192,23 +201,23 @@
       "movement_mode": "charge",
       "min_range": 2,
       "max_range": 5,
-      "cost_tick": 2,
+      "cost_tick": 3,
       "skill": "baston_pression",
       "dc_source": "enemy_pression",
       "roll_bonuses": [
         {
-          "type": "aura_tiers",
+          "type": "body_tiers",
           "tiers": [
             {
-              "min_aura": 7,
+              "min_val": 5,
               "val": 2
             },
             {
-              "min_aura": 5,
+              "min_val": 4,
               "val": 1
             }
           ],
-          "label_prefix": "Aura"
+          "label_prefix": "Corps"
         }
       ],
       "on_success": {
@@ -218,7 +227,8 @@
             "op": "damage_resolve",
             "amount": 3,
             "brilliant_amount": 4,
-            "scope": "target"
+            "scope": "target",
+            "stat": "body"
           },
           {
             "op": "push_ticks",
@@ -226,17 +236,18 @@
             "crit_amount": 2
           }
         ],
-        "log": "⚡ CHARGE ! {actor} percute {target} (-{dmg} résol., +{push} cran) !"
+        "log": "⚡ CHARGE ! {actor} percute {target} (-{dmg} Corps, +{push} cran) !"
       },
       "on_fail": {
         "effects": [
           {
             "op": "damage_resolve",
             "amount": 1,
-            "scope": "target"
+            "scope": "target",
+            "stat": "body"
           }
         ],
-        "log": "Charge contenue ({actor}) sur {target} (-1 résol.).",
+        "log": "Charge contenue ({actor}) sur {target} (-1 Corps).",
         "preview_fail": "-1 Résol."
       },
       "on_flaw": {
@@ -246,12 +257,13 @@
           {
             "op": "modify_moral",
             "target": "self",
-            "amount": -5,
-            "use_shield": true
+            "amount": -1,
+            "use_shield": true,
+            "stat": "mind"
           }
         ],
-        "log": "Charge déséquilibrée ({actor}) : esquive adverse (0 dégât, -5 Moral) !",
-        "preview_fail": "0 dégât & -5 Moral"
+        "log": "Charge déséquilibrée ({actor}) : esquive adverse (0 dégât, -1 Esprit) !",
+        "preview_fail": "0 dégât & -1 Esprit"
       }
     },
     {
@@ -262,7 +274,7 @@
       "target_kind": "enemy",
       "min_range": 1,
       "max_range": 5,
-      "cost_tick": 2,
+      "cost_tick": 1,
       "skill": "tchatche",
       "dc_source": "enemy_social",
       "dc_modifiers": [
@@ -285,24 +297,26 @@
         "effects": [
           {
             "op": "damage_resolve",
-            "amount": 2,
-            "brilliant_amount": 3,
+            "amount": 1,
+            "brilliant_amount": 2,
             "crit_bonus": 1,
             "bonus_if_roll_bonus": 1,
-            "scope": "target"
+            "scope": "target",
+            "stat": "mind"
           }
         ],
-        "log": "{actor} balance les preuves ! {target} perd {dmg} de résolution."
+        "log": "{actor} balance les preuves ! {target} perd {dmg} de Corps."
       },
       "on_fail": {
         "effects": [
           {
             "op": "damage_resolve",
             "amount": 1,
-            "scope": "target"
+            "scope": "target",
+            "stat": "mind"
           }
         ],
-        "log": "Tchatche tiède de {actor} : {target} encaisse seulement -1 de résolution.",
+        "log": "Tchatche tiède de {actor} : {target} encaisse seulement -1 de Corps.",
         "preview_fail": "-1 Résol."
       },
       "on_flaw": {
@@ -312,12 +326,13 @@
           {
             "op": "modify_moral",
             "target": "self",
-            "amount": -4,
-            "use_shield": true
+            "amount": -1,
+            "use_shield": true,
+            "stat": "mind"
           }
         ],
-        "log": "Couac de tchatche ({actor}) : bafouillage devant le quai (0 dégât, -4 Moral) !",
-        "preview_fail": "0 dégât & -4 Moral"
+        "log": "Couac de tchatche ({actor}) : bafouillage devant le quai (0 dégât, -1 Esprit) !",
+        "preview_fail": "0 dégât & -1 Esprit"
       }
     },
     {
@@ -370,12 +385,13 @@
           {
             "op": "modify_moral",
             "target": "self",
-            "amount": -4,
-            "use_shield": true
+            "amount": -1,
+            "use_shield": true,
+            "stat": "mind"
           }
         ],
-        "log": "Couac d'esquive ({actor}) : grille bloquée, zéro cran gagné (-4 Moral) !",
-        "preview_fail": "+0 CRS & -4 Moral"
+        "log": "Couac d'esquive ({actor}) : grille bloquée, zéro cran gagné (-1 Esprit) !",
+        "preview_fail": "+0 CRS & -1 Esprit"
       }
     },
     {
@@ -403,7 +419,8 @@
             "op": "damage_resolve",
             "amount": 3,
             "brilliant_amount": 4,
-            "scope": "target"
+            "scope": "target",
+            "stat": "body"
           },
           {
             "op": "push_ticks",
@@ -413,21 +430,22 @@
             "op": "cut_counter"
           }
         ],
-        "log": "[Perfecto] {actor} glace {target} (-{dmg} résol., +2 crans, contre coupé) !"
+        "log": "[Perfecto] {actor} glace {target} (-{dmg} Corps, +2 crans, contre coupé) !"
       },
       "on_fail": {
         "effects": [
           {
             "op": "damage_resolve",
             "amount": 1,
-            "scope": "target"
+            "scope": "target",
+            "stat": "body"
           },
           {
             "op": "push_ticks",
             "amount": 1
           }
         ],
-        "log": "[Perfecto] Pression partielle sur {target} (-1 résol., +1 cran).",
+        "log": "[Perfecto] Pression partielle sur {target} (-1 Corps, +1 cran).",
         "preview_fail": "-1 Résol · +1 cran"
       },
       "on_flaw": {
@@ -437,12 +455,13 @@
           {
             "op": "modify_moral",
             "target": "self",
-            "amount": -4,
-            "use_shield": true
+            "amount": -1,
+            "use_shield": true,
+            "stat": "mind"
           }
         ],
-        "log": "[Perfecto] Couac de dégaine ({actor}) : 0 dégât, -4 Moral !",
-        "preview_fail": "0 dégât & -4 Moral"
+        "log": "[Perfecto] Couac de dégaine ({actor}) : 0 dégât, -1 Esprit !",
+        "preview_fail": "0 dégât & -1 Esprit"
       }
     },
     {
@@ -479,7 +498,7 @@
           {
             "op": "add_shield",
             "amount": 1,
-            "absorb": 6
+            "absorb": 2
           }
         ],
         "log": "[Parka anonyme] {actor} se fond dans l'ombre (+{clock} crans {clock_short}, +1 échappée, +1 bouclier) !"
@@ -497,8 +516,9 @@
           {
             "op": "modify_moral",
             "target": "self",
-            "amount": -3,
-            "use_shield": true
+            "amount": -1,
+            "use_shield": true,
+            "stat": "mind"
           }
         ],
         "log": "[Parka anonyme] Passage serré (+1 {clock_short}, +1 échappée, -3 Moral).",
@@ -511,8 +531,9 @@
           {
             "op": "modify_moral",
             "target": "self",
-            "amount": -6,
-            "use_shield": true
+            "amount": -2,
+            "use_shield": true,
+            "stat": "mind"
           }
         ],
         "log": "[Parka anonyme] Lampadaire en pleine poire ! (-6 Moral, +0 {clock_short})",
@@ -543,9 +564,10 @@
           {
             "op": "modify_moral",
             "target": "all_allies",
-            "amount": 8,
+            "amount": 2,
             "brilliant_amount": 12,
-            "use_shield": false
+            "use_shield": false,
+            "stat": "mind"
           },
           {
             "op": "delay_crises",
@@ -560,8 +582,9 @@
           {
             "op": "modify_moral",
             "target": "all_allies",
-            "amount": 4,
-            "use_shield": false
+            "amount": 1,
+            "use_shield": false,
+            "stat": "mind"
           },
           {
             "op": "modify_escalation_clock",
@@ -579,8 +602,9 @@
           {
             "op": "modify_moral",
             "target": "all_allies",
-            "amount": 4,
-            "use_shield": false
+            "amount": 1,
+            "use_shield": false,
+            "stat": "mind"
           },
           {
             "op": "modify_escalation_clock",
@@ -617,35 +641,39 @@
             "op": "damage_resolve",
             "amount": 2,
             "brilliant_amount": 3,
-            "scope": "target"
+            "scope": "target",
+            "stat": "body"
           },
           {
             "op": "damage_resolve",
             "amount": 1,
-            "scope": "other_enemies"
+            "scope": "other_enemies",
+            "stat": "body"
           },
           {
             "op": "modify_notoriete",
             "amount": 1
           }
         ],
-        "log": "[Pochoir] Mot d'ordre claqué sous leur nez (-{dmg} résol. cible, -1 aux autres, +1 Notoriété) !"
+        "log": "[Pochoir] Mot d'ordre claqué sous leur nez (-{dmg} Corps cible, -1 aux autres, +1 Notoriété) !"
       },
       "on_fail": {
         "effects": [
           {
             "op": "damage_resolve",
             "amount": 1,
-            "scope": "target"
+            "scope": "target",
+            "stat": "body"
           },
           {
             "op": "modify_moral",
             "target": "self",
-            "amount": -3,
-            "use_shield": true
+            "amount": -1,
+            "use_shield": true,
+            "stat": "mind"
           }
         ],
-        "log": "[Pochoir] Slogan baveux sur {target} (-1 résol., -3 Moral).",
+        "log": "[Pochoir] Slogan baveux sur {target} (-1 Corps, -3 Moral).",
         "preview_fail": "-1 Résol cible, -3 Moral"
       },
       "on_flaw": {
@@ -655,8 +683,9 @@
           {
             "op": "modify_moral",
             "target": "self",
-            "amount": -6,
-            "use_shield": true
+            "amount": -2,
+            "use_shield": true,
+            "stat": "mind"
           }
         ],
         "log": "[Pochoir] Buse bouchée en pleine rue ! (-6 Moral)",
@@ -709,12 +738,13 @@
           {
             "op": "modify_moral",
             "target": "self",
-            "amount": -5,
-            "use_shield": true
+            "amount": -1,
+            "use_shield": true,
+            "stat": "mind"
           }
         ],
-        "log": "[Walkman FM] Friture parasite (+1 {clock_short}, -5 Moral).",
-        "preview_fail": "+1 CRS, -5 Moral"
+        "log": "[Walkman FM] Friture parasite (+1 {clock_short}, -1 Esprit).",
+        "preview_fail": "+1 CRS, -1 Esprit"
       },
       "on_flaw": {
         "shake": true,
@@ -723,8 +753,9 @@
           {
             "op": "modify_moral",
             "target": "self",
-            "amount": -8,
-            "use_shield": true
+            "amount": -2,
+            "use_shield": true,
+            "stat": "mind"
           }
         ],
         "log": "[Walkman FM] Larsen glaçant sur 104.7 FM ! (-8 Moral)",
@@ -755,7 +786,8 @@
             "op": "damage_resolve",
             "amount": 2,
             "brilliant_amount": 3,
-            "scope": "target"
+            "scope": "target",
+            "stat": "body"
           },
           {
             "op": "cut_counter"
@@ -765,24 +797,26 @@
             "amount": 1
           }
         ],
-        "log": "[Pass Mairie] {actor} sort la carte officielle : {target} se fige (-{dmg} résol., contre coupé, +1 {clock_short}) !"
+        "log": "[Pass Mairie] {actor} sort la carte officielle : {target} se fige (-{dmg} Corps, contre coupé, +1 {clock_short}) !"
       },
       "on_fail": {
         "effects": [
           {
             "op": "damage_resolve",
             "amount": 1,
-            "scope": "target"
+            "scope": "target",
+            "stat": "body"
           },
           {
             "op": "modify_moral",
             "target": "self",
-            "amount": -4,
-            "use_shield": true
+            "amount": -1,
+            "use_shield": true,
+            "stat": "mind"
           }
         ],
-        "log": "[Pass Mairie] Papier contesté (-1 résol., -4 Moral).",
-        "preview_fail": "-1 Résol, -4 Moral"
+        "log": "[Pass Mairie] Papier contesté (-1 Corps, -1 Esprit).",
+        "preview_fail": "-1 Résol, -1 Esprit"
       },
       "on_flaw": {
         "shake": true,
@@ -791,8 +825,9 @@
           {
             "op": "modify_moral",
             "target": "self",
-            "amount": -7,
-            "use_shield": true
+            "amount": -2,
+            "use_shield": true,
+            "stat": "mind"
           }
         ],
         "log": "[Pass Mairie] Le tampon sonne faux ! (-7 Moral)",
@@ -824,9 +859,10 @@
           {
             "op": "modify_moral",
             "target": "ally_target",
-            "amount": 10,
+            "amount": 2,
             "brilliant_amount": 14,
-            "use_shield": false
+            "use_shield": false,
+            "stat": "mind"
           },
           {
             "op": "delay_crises",
@@ -841,8 +877,9 @@
           {
             "op": "modify_moral",
             "target": "self",
-            "amount": 5,
-            "use_shield": false
+            "amount": 1,
+            "use_shield": false,
+            "stat": "mind"
           }
         ],
         "log": "[Cassettes TDK] Souffle court retrouvé (+5 Moral pour {actor}).",
@@ -898,8 +935,9 @@
           {
             "op": "modify_moral",
             "target": "self",
-            "amount": -3,
-            "use_shield": true
+            "amount": -1,
+            "use_shield": true,
+            "stat": "mind"
           }
         ],
         "log": "[Trousseau caves] Trappe grinçante (+1 {clock_short}, -3 Moral).",
@@ -912,8 +950,9 @@
           {
             "op": "modify_moral",
             "target": "self",
-            "amount": -6,
-            "use_shield": true
+            "amount": -2,
+            "use_shield": true,
+            "stat": "mind"
           }
         ],
         "log": "[Trousseau caves] Clé tordue dans la serrure (-6 Moral, +0 {clock_short}) !",

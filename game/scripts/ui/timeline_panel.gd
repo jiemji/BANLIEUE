@@ -319,6 +319,8 @@ func _clear_pending_targeting() -> void:
 	_pending_id = ""
 	_pending_target_kind = ""
 	_pending_valid_targets.clear()
+	if _timeline != null:
+		_timeline.set("auto_tick_paused_by_ui", false)
 
 func _start_targeting(pk: String, pid: String, tkind: String) -> void:
 	if _timeline == null:
@@ -594,6 +596,7 @@ func refresh() -> void:
 			_pending_valid_targets = valid_now
 			targeting_state_changed.emit(_pending_target_kind, _pending_valid_targets, _pending_id if _pending_kind == "action" else "")
 
+	_timeline.set("auto_tick_paused_by_ui", _pending_kind != "")
 	_sync_charge_alert_panel()
 
 	var turn_c: int = int(_timeline.get("turn_count"))
@@ -871,8 +874,11 @@ func _build_frise_vertical_card(ed: Dictionary) -> Control:
 		ord_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		ptex.add_child(ord_badge)
 
+	var is_anchored: bool = bool(ed.get("pushed_since_turn", false))
+	var is_ko: bool = bool(ed.get("ko", false))
+	var prefix_s: String = ("💀 " if is_ko else ("💫 " if is_stun else "")) + ("⚓ " if is_anchored else "")
 	var l_name: Label = Label.new()
-	l_name.text = ("💫 " if is_stun else "") + str(ed.get("label", eid))
+	l_name.text = prefix_s + str(ed.get("label", eid))
 	l_name.clip_text = true
 	l_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l_name.add_theme_font_size_override("font_size", 10)
@@ -880,27 +886,54 @@ func _build_frise_vertical_card(ed: Dictionary) -> Control:
 	l_name.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cv.add_child(l_name)
 
-	var gauge: ProgressBar = ProgressBar.new()
-	gauge.custom_minimum_size = Vector2(0, 8)
-	gauge.show_percentage = false
-	gauge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if kind == "enemy":
-		var rmax: int = maxi(1, int(ed.get("resolve_max", 1)))
-		gauge.max_value = rmax
-		gauge.value = clampi(int(ed.get("resolve", 1)), 0, rmax)
-		gauge.modulate = Color(0.95, 0.28, 0.26)
-	elif kind == "crs" or kind == "clock":
+	if kind == "crs" or kind == "clock":
+		var gauge: ProgressBar = ProgressBar.new()
+		gauge.custom_minimum_size = Vector2(0, 8)
+		gauge.show_percentage = false
+		gauge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var cmax: int = maxi(4, int(ed.get("clock_max", 6)))
 		gauge.max_value = cmax
 		gauge.value = clampi(int(ed.get("tick", 0)), 0, cmax)
 		gauge.modulate = Color(0.32, 0.68, 1.0)
+		cv.add_child(gauge)
 	else:
-		var mmax: int = maxi(1, int(ed.get("moral_max", 100)))
-		var mval: int = clampi(int(ed.get("moral", 60)), 0, mmax)
-		gauge.max_value = mmax
-		gauge.value = mval
-		gauge.modulate = Color(0.34, 0.86, 0.48) if not in_crisis else Color(0.98, 0.30, 0.28)
-	cv.add_child(gauge)
+		var gs_v: Variant = ed.get("gauges_summary", [])
+		if gs_v is Array and not (gs_v as Array).is_empty():
+			var bars_row: HBoxContainer = HBoxContainer.new()
+			bars_row.add_theme_constant_override("separation", 2)
+			bars_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var gs: Array = gs_v as Array
+			for gi in range(gs.size()):
+				var gd: Dictionary = gs[gi] as Dictionary
+				var g_cur: int = int(gd.get("cur", 0))
+				var g_max: int = maxi(1, int(gd.get("max", 1)))
+				var g_bar: ProgressBar = ProgressBar.new()
+				g_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				g_bar.custom_minimum_size = Vector2(0, 7)
+				g_bar.show_percentage = false
+				g_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				g_bar.max_value = g_max
+				g_bar.value = clampi(g_cur, 0, g_max)
+				if g_cur <= 0:
+					g_bar.modulate = Color(0.42, 0.42, 0.46)
+				elif g_cur <= 2 or in_crisis:
+					g_bar.modulate = Color(0.98, 0.30, 0.28)
+				elif kind == "enemy":
+					g_bar.modulate = Color(0.94, 0.42, 0.32) if gi == 1 else (Color(0.86, 0.56, 0.34) if gi == 0 else Color(0.96, 0.70, 0.28))
+				else:
+					g_bar.modulate = Color(0.38, 0.74, 0.96) if gi == 0 else (Color(0.34, 0.86, 0.48) if gi == 1 else Color(0.96, 0.78, 0.28))
+				bars_row.add_child(g_bar)
+			cv.add_child(bars_row)
+		else:
+			var gauge: ProgressBar = ProgressBar.new()
+			gauge.custom_minimum_size = Vector2(0, 8)
+			gauge.show_percentage = false
+			gauge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var rmax: int = maxi(1, int(ed.get("resolve_max", 1)))
+			gauge.max_value = rmax
+			gauge.value = clampi(int(ed.get("resolve", 1)), 0, rmax)
+			gauge.modulate = Color(0.95, 0.28, 0.26)
+			cv.add_child(gauge)
 
 	return card
 
@@ -1006,26 +1039,28 @@ func _populate_character_sheet_into(parent: VBoxContainer, sheet: Dictionary, mo
 	if kind == "ally":
 		var mp_l: int = int(sheet.get("move_points_left", 0))
 		var mp_m: int = int(sheet.get("move_points_max", 2))
-		var stun_s: String = "  ·  💫 ASSOMMÉ" if bool(sheet.get("stunned", false)) else ""
-		var cov_s: String = ("  ·  🛡 %s" % str(sheet.get("cover_label", "Abri"))) if bool(sheet.get("in_cover", false)) else ""
-		var vg_v: Variant = DataLoader.get_ruleset_value("vital_gauge", {})
-		var vg_d: Dictionary = vg_v as Dictionary if (vg_v is Dictionary) else {}
-		var vg_short: String = str(vg_d.get("label", "Mor")).substr(0, 3)
+		var stun_s: String = " · 💫 ASSOMMÉ" if bool(sheet.get("stunned", false)) else ""
+		var ko_s: String = " · 💀 KO" if bool(sheet.get("ko", false)) else (" · 🔥 CRITIQUE" if bool(sheet.get("critical", false)) else "")
+		var cov_s: String = (" · 🛡 %s" % str(sheet.get("cover_label", "Abri"))) if bool(sheet.get("in_cover", false)) else ""
+		var g_parts: Array[String] = []
+		var gs_ally_v: Variant = sheet.get("gauges_summary", [])
+		if gs_ally_v is Array:
+			for gd_v in (gs_ally_v as Array):
+				if gd_v is Dictionary:
+					var gd: Dictionary = gd_v as Dictionary
+					g_parts.append("%s %d/%d" % [str(gd.get("short", "St")), int(gd.get("cur", 0)), int(gd.get("max", 1))])
 		var l_st1: Label = Label.new()
 		l_st1.clip_text = true
-		l_st1.text = "%s %d/%d · PM %d/%d · Att %d · Aura %d%s%s" % [
-			vg_short,
-			int(sheet.get("moral", 60)),
-			int(sheet.get("moral_max", 100)),
+		l_st1.text = "%s · PM %d/%d%s%s%s" % [
+			" · ".join(g_parts),
 			mp_l,
 			mp_m,
-			int(sheet.get("attitude", 60)),
-			int(sheet.get("aura", 3)),
+			ko_s,
 			stun_s,
 			cov_s
 		]
 		l_st1.add_theme_font_size_override("font_size", 10)
-		l_st1.add_theme_color_override("font_color", Color(0.68, 0.96, 0.78) if bool(sheet.get("in_cover", false)) else Color(0.86, 0.90, 0.94))
+		l_st1.add_theme_color_override("font_color", Color(0.98, 0.44, 0.40) if bool(sheet.get("critical", false)) else (Color(0.68, 0.96, 0.78) if bool(sheet.get("in_cover", false)) else Color(0.86, 0.90, 0.94)))
 		info_v.add_child(l_st1)
 
 		var sk_var: Variant = sheet.get("top_skills", [])
@@ -1046,14 +1081,20 @@ func _populate_character_sheet_into(parent: VBoxContainer, sheet: Dictionary, mo
 		l_st2.add_theme_color_override("font_color", Color(0.95, 0.78, 0.42))
 		info_v.add_child(l_st2)
 	else:
-		var rmax_e: int = maxi(1, int(sheet.get("resolve_max", 1)))
-		var rcur_e: int = int(sheet.get("resolve", 1))
+		var g_eparts: Array[String] = []
+		var gs_en_v: Variant = sheet.get("gauges_summary", [])
+		if gs_en_v is Array:
+			for gd_v in (gs_en_v as Array):
+				if gd_v is Dictionary:
+					var gd: Dictionary = gd_v as Dictionary
+					g_eparts.append("%s %d/%d" % [str(gd.get("short", "St")), int(gd.get("cur", 0)), int(gd.get("max", 1))])
 		var stun_es: String = " · 💫 ASSOMMÉ" if bool(sheet.get("stunned", false)) else ""
+		var anch_es: String = " · ⚓ En appui" if bool(sheet.get("pushed_since_turn", false)) else ""
 		var cov_es: String = (" · 🛡 +%d dist" % int(sheet.get("cover_defense", 1))) if bool(sheet.get("in_cover", false)) else ""
 		var l_es1: Label = Label.new()
 		l_es1.clip_text = true
-		l_es1.text = "Résol. %d/%d · DD Soc %d · DD Pres %d%s%s" % [
-			rcur_e, rmax_e, int(sheet.get("dc_social", 11)), int(sheet.get("dc_pression", 11)), stun_es, cov_es
+		l_es1.text = "%s · DD Soc %d · DD Pres %d%s%s%s" % [
+			" · ".join(g_eparts), int(sheet.get("dc_social", 11)), int(sheet.get("dc_pression", 11)), stun_es, anch_es, cov_es
 		]
 		l_es1.add_theme_font_size_override("font_size", 10)
 		l_es1.add_theme_color_override("font_color", Color(1.0, 0.68, 0.64))
@@ -1070,6 +1111,20 @@ func _populate_character_sheet_into(parent: VBoxContainer, sheet: Dictionary, mo
 	var is_cw_sheet: bool = bool(_timeline.call("is_charge_window_active"))
 	if mode == "active":
 		if kind == "ally" and not is_crisis_turn and not is_waiting and not is_cw_sheet:
+			var lvl_legend: HBoxContainer = HBoxContainer.new()
+			lvl_legend.add_theme_constant_override("separation", 10)
+			for leg_d in [
+				{"txt": "▎Rapide (+1c)", "col": Color(0.28, 0.94, 0.80)},
+				{"txt": "▎Standard (+2c)", "col": Color(0.48, 0.74, 1.0)},
+				{"txt": "▎Lourde (+3c)", "col": Color(1.0, 0.60, 0.22)}
+			]:
+				var l_leg: Label = Label.new()
+				l_leg.text = str(leg_d["txt"])
+				l_leg.add_theme_font_size_override("font_size", 9)
+				l_leg.add_theme_color_override("font_color", leg_d["col"] as Color)
+				lvl_legend.add_child(l_leg)
+			parent.add_child(lvl_legend)
+
 			var act_scroll: ScrollContainer = ScrollContainer.new()
 			act_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 			act_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -1098,14 +1153,15 @@ func _populate_character_sheet_into(parent: VBoxContainer, sheet: Dictionary, mo
 				var is_fl: bool = bool(ad.get("is_flaw", false))
 				var c_tick: int = maxi(1, int(ad.get("cost_tick", 2)))
 				var r_tag: String = str(ad.get("range_label", ""))
-				var r_suffix: String = (" (%s)" % r_tag) if (r_tag != "" and r_tag != "∞") else ""
 				var slbl: String = str(ad.get("short_label", aid))
+				var has_r_in_lbl: bool = (r_tag != "" and (("[%s]" % r_tag) in slbl or ("(%s)" % r_tag) in slbl))
+				var r_suffix: String = (" (%s)" % r_tag) if (r_tag != "" and r_tag != "∞" and r_tag != "0c" and not has_r_in_lbl) else ""
 				var tkind: String = str(_timeline.call("get_action_target_kind", aid))
 				var tgt_mark: String = " 🎯" if (tkind != "none" and usable) else ""
 				_current_action_ids.append(aid)
 
 				var btn: Button = Button.new()
-				btn.custom_minimum_size = Vector2(0, 29)
+				btn.custom_minimum_size = Vector2(0, 26)
 				btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 				btn.clip_text = true
 				btn.focus_mode = Control.FOCUS_NONE
@@ -1121,21 +1177,20 @@ func _populate_character_sheet_into(parent: VBoxContainer, sheet: Dictionary, mo
 					btn.text = "[%d] 🎯 CLIC PION…" % slot_num
 					btn.add_theme_stylebox_override("normal", _make_box(Color(0.36, 0.22, 0.06), Color(1.0, 0.90, 0.34), 2, 4))
 				elif is_eq:
+					_apply_action_level_style(btn, c_tick, (is_used or not usable), is_fl)
 					if is_used:
 						btn.text = "[%d] ★ %s [Util.]" % [slot_num, slbl]
 					elif not usable:
 						btn.text = "[%d] ★ %s%s [H.P.]" % [slot_num, slbl, r_suffix]
 					else:
-						btn.text = "[%d] ★ %s%s%s · %d%% · +%dc%s" % [slot_num, slbl, r_suffix, tgt_mark, pct, c_tick, (" ⚠" if is_fl else "")]
-						btn.add_theme_stylebox_override("normal", _make_box(Color(0.18, 0.14, 0.08), Color(0.92, 0.70, 0.24), 1, 4))
+						btn.text = "[%d] ★ %s%s%s · %d%%%s" % [slot_num, slbl, r_suffix, tgt_mark, pct, (" ⚠" if is_fl else "")]
 				elif not usable:
+					_apply_action_level_style(btn, c_tick, true, false)
 					var lock_short: String = "Outil tir" if "Outil" in lock_r else "H.P."
 					btn.text = "[%d] 🔒 %s%s · %s" % [slot_num, slbl, r_suffix, lock_short]
 				else:
-					btn.text = "[%d] %s%s%s · %d%% · +%dc%s" % [slot_num, slbl, r_suffix, tgt_mark, pct, c_tick, (" ⚠" if is_fl else "")]
-					if is_fl:
-						btn.add_theme_color_override("font_color", Color(1.0, 0.56, 0.52))
-						btn.add_theme_stylebox_override("normal", _make_box(Color(0.16, 0.09, 0.10), Color(0.88, 0.34, 0.32), 1, 4))
+					_apply_action_level_style(btn, c_tick, false, is_fl)
+					btn.text = "[%d] %s%s%s · %d%%%s" % [slot_num, slbl, r_suffix, tgt_mark, pct, (" ⚠" if is_fl else "")]
 
 				var aid_cap: String = aid
 				btn.pressed.connect(func() -> void: select_action(aid_cap))
@@ -1156,18 +1211,18 @@ func _populate_character_sheet_into(parent: VBoxContainer, sheet: Dictionary, mo
 					var pct_ib: int = int(ibd.get("chance_pct", 50))
 					var c_tick_ib: int = maxi(1, int(ibd.get("cost_tick", 2)))
 					var btn_ib: Button = Button.new()
-					btn_ib.custom_minimum_size = Vector2(0, 29)
+					btn_ib.custom_minimum_size = Vector2(0, 26)
 					btn_ib.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 					btn_ib.clip_text = true
 					btn_ib.focus_mode = Control.FOCUS_NONE
 					btn_ib.disabled = not in_r_ib
 					btn_ib.add_theme_font_size_override("font_size", 10)
+					_apply_action_level_style(btn_ib, c_tick_ib, not in_r_ib, false)
 					if in_r_ib:
-						btn_ib.text = "⚙ %s · %d%% · +%dc" % [iblbl, pct_ib, c_tick_ib]
-						btn_ib.add_theme_stylebox_override("normal", _make_box(Color(0.14, 0.22, 0.14), Color(0.42, 0.88, 0.56), 1, 4))
+						btn_ib.text = "⚙ %s · %d%%" % [iblbl, pct_ib]
 					else:
 						btn_ib.text = "⚙ %s (%d/%dc)" % [iblbl, int(ibd.get("distance", 0)), int(ibd.get("max_range", 2))]
-					btn_ib.tooltip_text = "%s (%s vs DD %d)\nCase (%d,%d)" % [iblbl, str(ibd.get("skill_name", "")), int(ibd.get("dc", 9)), int(ibd.get("x", 0)), int(ibd.get("y", 1))]
+					btn_ib.tooltip_text = "%s (%s vs DD %d)\nCase (%d,%d) · Coût : → CRAN +%d" % [iblbl, str(ibd.get("skill_name", "")), int(ibd.get("dc", 9)), int(ibd.get("x", 0)), int(ibd.get("y", 1)), c_tick_ib]
 					var ibid_cap: String = ibid
 					btn_ib.pressed.connect(func() -> void:
 						if _timeline != null:
@@ -1194,9 +1249,12 @@ func _populate_character_sheet_into(parent: VBoxContainer, sheet: Dictionary, mo
 			elif kind == "enemy":
 				l_body.text = "Intention : %s\n%s" % [str(sheet.get("intent_label", "")), str(sheet.get("bark", ""))]
 				l_body.add_theme_color_override("font_color", Color(0.95, 0.88, 0.82))
+			elif bool(_timeline.get("auto_sliding_tick")):
+				l_body.text = "⏩ Les crans avancent automatiquement vers le prochain tour…\n(Réactions ⚡ hors-frise utilisables ci-dessous.)"
+				l_body.add_theme_color_override("font_color", Color(0.62, 0.88, 0.96))
 			else:
-				l_body.text = "En attente du prochain cran (%s) — hors-frise utilisables ci-dessous." % str(sheet.get("specialty_name", ""))
-				l_body.add_theme_color_override("font_color", Color(0.84, 0.88, 0.92))
+				l_body.text = "⚠ Dernier cran avant expiration de l'Horloge !\nUtilise une Réaction ⚡ maintenant ou valide avec [Espace]."
+				l_body.add_theme_color_override("font_color", Color(1.0, 0.78, 0.42))
 			desc_panel.add_child(l_body)
 
 		# Pied de fiche active : Fin tour (+1c) + Réactions hors-frise + Retenir crise
@@ -1206,11 +1264,12 @@ func _populate_character_sheet_into(parent: VBoxContainer, sheet: Dictionary, mo
 
 		if kind == "ally" and not is_crisis_turn and not is_waiting and not is_cw_sheet:
 			var btn_wait: Button = Button.new()
-			btn_wait.text = "⏳ Fin (+1c)"
-			btn_wait.custom_minimum_size = Vector2(76, 26)
+			btn_wait.text = "⏳ Fin"
+			btn_wait.custom_minimum_size = Vector2(58, 26)
 			btn_wait.focus_mode = Control.FOCUS_NONE
-			btn_wait.tooltip_text = "Clôturer le tour sans attaquer (+1 cran, garde Réaction)"
+			btn_wait.tooltip_text = "Clôturer le tour sans attaquer (Rapide → CRAN +1, garde Réaction)"
 			btn_wait.add_theme_font_size_override("font_size", 10)
+			_apply_action_level_style(btn_wait, 1, false, false)
 			btn_wait.pressed.connect(func() -> void:
 				if _timeline != null:
 					_clear_pending_targeting()
@@ -1333,12 +1392,16 @@ func _populate_character_sheet_into(parent: VBoxContainer, sheet: Dictionary, mo
 
 func _rebuild_minutes_panel(is_waiting: bool, step_lbl: String) -> void:
 	var is_cw_min: bool = bool(_timeline.call("is_charge_window_active"))
+	var is_auto_sl: bool = bool(_timeline.get("auto_sliding_tick"))
 	if is_cw_min:
 		_lbl_minutes_status.text = "⚡ CHARGE PNJ — INTERCEPTE OU ENCAISSE !"
 		_lbl_minutes_status.add_theme_color_override("font_color", Color(1.0, 0.36, 0.32))
 	elif _pending_kind != "":
 		_lbl_minutes_status.text = "🎯 Clique le pion ciblé sur la scène"
 		_lbl_minutes_status.add_theme_color_override("font_color", Color(1.0, 0.86, 0.30))
+	elif is_waiting and is_auto_sl:
+		_lbl_minutes_status.text = "⏩ Glissement automatique des crans…"
+		_lbl_minutes_status.add_theme_color_override("font_color", Color(0.42, 0.88, 0.96))
 	elif is_waiting:
 		_lbl_minutes_status.text = "BEAT PRÊT ([Espace])"
 		_lbl_minutes_status.add_theme_color_override("font_color", Color(0.98, 0.72, 0.24))
@@ -1364,8 +1427,12 @@ func _rebuild_minutes_panel(is_waiting: bool, step_lbl: String) -> void:
 	_btn_cancel_target.visible = (_pending_kind != "")
 	if is_waiting and not is_cw_min and _pending_kind == "":
 		_btn_step.disabled = false
-		_btn_step.text = "[Espace] %s ▶" % step_lbl
-		_btn_step.add_theme_stylebox_override("normal", _make_box(Color(0.46, 0.18, 0.10), Color(0.98, 0.72, 0.24), 2, 4))
+		if is_auto_sl:
+			_btn_step.text = "⏩ %s" % step_lbl
+			_btn_step.add_theme_stylebox_override("normal", _make_box(Color(0.10, 0.20, 0.26), Color(0.36, 0.78, 0.94), 1, 4))
+		else:
+			_btn_step.text = "[Espace] %s ▶" % step_lbl
+			_btn_step.add_theme_stylebox_override("normal", _make_box(Color(0.46, 0.18, 0.10), Color(0.98, 0.72, 0.24), 2, 4))
 	else:
 		_btn_step.disabled = true
 		_btn_step.text = "Alerte Charge (10 s) en cours…" if is_cw_min else ("Sélectionne un pion sur la scène…" if _pending_kind != "" else "Case bleue (PM) · Action [1–9] · ⚡")
@@ -1378,6 +1445,59 @@ func _make_box(bg: Color, border: Color, bw: int, pad: int) -> StyleBoxFlat:
 	sb.set_border_width_all(bw)
 	sb.set_content_margin_all(pad)
 	return sb
+
+## Applique un style visuel par niveau d'action (+1c Rapide, +2c Standard, +3c Lourde) avec liseré gauche 4 px.
+func _apply_action_level_style(btn: Button, cost_tick: int, is_disabled: bool, is_flaw: bool) -> void:
+	var accent: Color = Color(0.22, 0.90, 0.76)
+	var bg_norm: Color = Color(0.06, 0.19, 0.19, 0.96)
+	var bg_hov: Color = Color(0.10, 0.27, 0.27, 0.98)
+	var bg_dis: Color = Color(0.05, 0.11, 0.12, 0.78)
+	var bd_dis: Color = Color(0.16, 0.50, 0.44, 0.65)
+	var fg_norm: Color = Color(0.84, 1.0, 0.96)
+	var fg_dis: Color = Color(0.52, 0.74, 0.70, 0.80)
+	if cost_tick == 2:
+		accent = Color(0.38, 0.66, 0.98)
+		bg_norm = Color(0.08, 0.13, 0.22, 0.96)
+		bg_hov = Color(0.13, 0.20, 0.32, 0.98)
+		bg_dis = Color(0.06, 0.09, 0.14, 0.78)
+		bd_dis = Color(0.24, 0.38, 0.58, 0.65)
+		fg_norm = Color(0.88, 0.94, 1.0)
+		fg_dis = Color(0.56, 0.65, 0.78, 0.80)
+	elif cost_tick >= 3:
+		accent = Color(0.98, 0.54, 0.16)
+		bg_norm = Color(0.22, 0.12, 0.05, 0.96)
+		bg_hov = Color(0.31, 0.17, 0.07, 0.98)
+		bg_dis = Color(0.13, 0.08, 0.05, 0.78)
+		bd_dis = Color(0.56, 0.33, 0.14, 0.65)
+		fg_norm = Color(1.0, 0.90, 0.78)
+		fg_dis = Color(0.76, 0.62, 0.50, 0.80)
+
+	var make_lvl_sb: Callable = func(bg: Color, bd: Color) -> StyleBoxFlat:
+		var sb: StyleBoxFlat = StyleBoxFlat.new()
+		sb.bg_color = bg
+		sb.border_color = bd
+		sb.border_width_left = 4
+		sb.border_width_top = 1
+		sb.border_width_right = 1
+		sb.border_width_bottom = 1
+		sb.content_margin_left = 6
+		sb.content_margin_right = 4
+		sb.content_margin_top = 3
+		sb.content_margin_bottom = 3
+		return sb
+
+	if is_flaw and not is_disabled:
+		btn.add_theme_stylebox_override("normal", make_lvl_sb.call(Color(0.20, 0.09, 0.10, 0.96), accent) as StyleBoxFlat)
+		btn.add_theme_stylebox_override("hover", make_lvl_sb.call(Color(0.28, 0.12, 0.13, 0.98), Color(0.96, 0.42, 0.40)) as StyleBoxFlat)
+		btn.add_theme_stylebox_override("pressed", make_lvl_sb.call(Color(0.34, 0.14, 0.15, 0.98), accent) as StyleBoxFlat)
+		btn.add_theme_color_override("font_color", Color(1.0, 0.62, 0.58))
+	else:
+		btn.add_theme_stylebox_override("normal", make_lvl_sb.call(bg_norm, accent) as StyleBoxFlat)
+		btn.add_theme_stylebox_override("hover", make_lvl_sb.call(bg_hov, accent.lightened(0.15)) as StyleBoxFlat)
+		btn.add_theme_stylebox_override("pressed", make_lvl_sb.call(bg_hov.lightened(0.08), Color.WHITE) as StyleBoxFlat)
+		btn.add_theme_color_override("font_color", fg_norm)
+	btn.add_theme_stylebox_override("disabled", make_lvl_sb.call(bg_dis, bd_dis) as StyleBoxFlat)
+	btn.add_theme_color_override("font_disabled_color", fg_dis)
 
 func _load_texture_safe(res_path: String) -> Texture2D:
 	return DataLoader.load_texture_safe(res_path)

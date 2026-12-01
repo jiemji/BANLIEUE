@@ -12,11 +12,6 @@
         "default_top": "res://assets/modular/tops/parka_dalle.png",
         "default_bottom": "res://assets/modular/bottoms/jean_gris_training.png"
       },
-      "attitude": 64,
-      "aura": 3,
-      "moral_start": 74,
-      "moral_max": 100,
-      "stress_threshold": 28,
       "stress_name": "Épuisement",
       "crisis_label": "Garde ouverte par la fatigue",
       "specialty_id": "serment_acier",
@@ -27,8 +22,16 @@
       "home_location": "salle_garde",
       "bio": "Envoyé franchir les portes scellées du Bastion.",
       "arc_summary": "Préserver son honneur sans céder au chantage.",
-      "characteristics": { "sagesse": 3, "force": 4, "agilite": 4 },
-      "skills": { "escrime": 2, "diplomatie": 1, "esquive_lame": 2 },
+      "characteristics": {
+        "sagesse": 3,
+        "force": 4,
+        "agilite": 4
+      },
+      "skills": {
+        "escrime": 2,
+        "diplomatie": 1,
+        "esquive_lame": 2
+      },
       "default_equipment": {
         "look_top": "cotte_maille",
         "look_bottom": "bottes_cuir",
@@ -36,11 +39,21 @@
         "relique": ""
       },
       "relations": {
-        "elara": { "status": "soudes", "label": "Sœur d'armes" }
+        "elara": {
+          "status": "soudes",
+          "label": "Sœur d'armes"
+        }
       },
       "crisis": {
         "log": "DÉROUTE ! {actor} vacille sous les coups (-5 Vigueur).",
-        "effects": [{ "op": "modify_moral", "target": "self", "amount": -5, "use_shield": false }]
+        "effects": [
+          {
+            "op": "modify_moral",
+            "target": "self",
+            "amount": -5,
+            "use_shield": false
+          }
+        ]
       }
     },
     {
@@ -55,11 +68,6 @@
         "default_top": "res://assets/modular/tops/blouson_jean.png",
         "default_bottom": "res://assets/modular/bottoms/pantalon_velours_ville.png"
       },
-      "attitude": 60,
-      "aura": 4,
-      "moral_start": 68,
-      "moral_max": 100,
-      "stress_threshold": 30,
       "stress_name": "Doute",
       "crisis_label": "Cherche les plans de la poterne",
       "specialty_id": "édit_conseil",
@@ -70,8 +78,16 @@
       "home_location": "salle_garde",
       "bio": "Gardienne des registres scellés du Bastion.",
       "arc_summary": "Retrouver le décret volé par la Garde Noire.",
-      "characteristics": { "sagesse": 4, "force": 2, "agilite": 3 },
-      "skills": { "diplomatie": 3, "arcanes": 3, "escrime": -1 },
+      "characteristics": {
+        "sagesse": 4,
+        "force": 2,
+        "agilite": 3
+      },
+      "skills": {
+        "diplomatie": 3,
+        "arcanes": 3,
+        "escrime": -1
+      },
       "default_equipment": {
         "look_top": "tunique_scribe",
         "look_bottom": "bottes_cuir",
@@ -79,13 +95,24 @@
         "relique": "sceau_valdor"
       },
       "relations": {
-        "leader": { "status": "soudes", "label": "Frère d'armes" }
+        "leader": {
+          "status": "soudes",
+          "label": "Frère d'armes"
+        }
       },
       "crisis": {
         "log": "DÉROUTE ! Élara force le verrou (+1 percée, -5 Vigueur).",
         "effects": [
-          { "op": "advance_escape", "amount": 1 },
-          { "op": "modify_moral", "target": "self", "amount": -5, "use_shield": false }
+          {
+            "op": "advance_escape",
+            "amount": 1
+          },
+          {
+            "op": "modify_moral",
+            "target": "self",
+            "amount": -5,
+            "use_shield": false
+          }
         ]
       }
     }

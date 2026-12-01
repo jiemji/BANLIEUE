@@ -28,8 +28,9 @@
           {
             "op": "modify_moral",
             "target": "all_allies",
-            "amount": -5,
-            "use_shield": false
+            "amount": -1,
+            "use_shield": false,
+            "stat": "mind"
           }
         ]
       },
@@ -88,8 +89,9 @@
               {
                 "op": "modify_moral",
                 "target": "target_ally",
-                "amount": -7,
-                "use_shield": true
+                "amount": -2,
+                "use_shield": true,
+                "stat": "mind"
               }
             ]
           },
@@ -99,10 +101,16 @@
               {
                 "op": "modify_moral",
                 "target": "target_ally",
-                "amount": -6,
-                "use_shield": true
+                "amount": -2,
+                "use_shield": true,
+                "stat": "mind"
               }
             ]
+          },
+          "characteristics": {
+            "esprit": 2,
+            "corps": 4,
+            "energie": 3
           }
         }
       ],

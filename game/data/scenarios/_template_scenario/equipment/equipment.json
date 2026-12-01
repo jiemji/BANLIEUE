@@ -19,9 +19,7 @@
       "slot": "look_top",
       "sprite": "res://assets/modular/tops/blouson_jean.png",
       "desc": "Veste en denim pratique pour poser sa tchatche.",
-      "stat_mods": {
-        "attitude": 2
-      },
+      "stat_mods": {},
       "skill_mods": {
         "tchatche": 1
       },
@@ -35,7 +33,7 @@
       "sprite": "res://assets/modular/tops/imper_vigile.png",
       "desc": "Exemple d'équipement déclarant son action tactique combat_action directement en JSON.",
       "stat_mods": {
-        "aura": 1
+        "corps": 1
       },
       "skill_mods": {
         "lecture_rue": 1
@@ -131,9 +129,7 @@
       "slot": "look_bottom",
       "sprite": "res://assets/modular/bottoms/pantalon_velours_ville.png",
       "desc": "Coupe propre pour passer sans éveiller l'attention.",
-      "stat_mods": {
-        "attitude": 2
-      },
+      "stat_mods": {},
       "skill_mods": {
         "tchatche": 1
       },

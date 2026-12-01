@@ -49,8 +49,9 @@
           {
             "op": "modify_moral",
             "target": "all_allies",
-            "amount": -8,
-            "use_shield": false
+            "amount": -2,
+            "use_shield": false,
+            "stat": "mind"
           },
           {
             "op": "modify_notoriete",
@@ -123,8 +124,9 @@
               {
                 "op": "modify_moral",
                 "target": "target_ally",
-                "amount": -8,
-                "use_shield": true
+                "amount": -2,
+                "use_shield": true,
+                "stat": "mind"
               }
             ]
           },
@@ -134,16 +136,23 @@
               {
                 "op": "modify_moral",
                 "target": "target_ally",
-                "amount": -7,
-                "use_shield": true
+                "amount": -2,
+                "use_shield": true,
+                "stat": "mind"
               },
               {
                 "op": "modify_moral",
                 "target": "second_ally",
-                "amount": -4,
-                "use_shield": true
+                "amount": -1,
+                "use_shield": true,
+                "stat": "mind"
               }
             ]
+          },
+          "characteristics": {
+            "esprit": 2,
+            "corps": 4,
+            "energie": 3
           }
         },
         {
@@ -182,8 +191,9 @@
               {
                 "op": "modify_moral",
                 "target": "target_ally",
-                "amount": -9,
-                "use_shield": true
+                "amount": -2,
+                "use_shield": true,
+                "stat": "mind"
               }
             ]
           },
@@ -197,10 +207,16 @@
               {
                 "op": "modify_moral",
                 "target": "target_ally",
-                "amount": -8,
-                "use_shield": true
+                "amount": -2,
+                "use_shield": true,
+                "stat": "mind"
               }
             ]
+          },
+          "characteristics": {
+            "esprit": 2,
+            "corps": 4,
+            "energie": 3
           }
         },
         {
@@ -243,8 +259,9 @@
               {
                 "op": "modify_moral",
                 "target": "target_ally",
-                "amount": -9,
-                "use_shield": true
+                "amount": -2,
+                "use_shield": true,
+                "stat": "mind"
               }
             ]
           },
@@ -258,10 +275,16 @@
               {
                 "op": "modify_moral",
                 "target": "all_allies",
-                "amount": -5,
-                "use_shield": true
+                "amount": -1,
+                "use_shield": true,
+                "stat": "mind"
               }
             ]
+          },
+          "characteristics": {
+            "esprit": 2,
+            "corps": 4,
+            "energie": 3
           }
         }
       ],
@@ -330,7 +353,8 @@
             {
               "op": "damage_resolve",
               "amount": 1,
-              "scope": "all_enemies"
+              "scope": "all_enemies",
+              "stat": "body"
             },
             {
               "op": "modify_escalation_clock",
@@ -341,8 +365,9 @@
             {
               "op": "modify_moral",
               "target": "self",
-              "amount": -3,
-              "use_shield": true
+              "amount": -1,
+              "use_shield": true,
+              "stat": "mind"
             }
           ],
           "log_success": "🧯 {actor} vide l'extincteur du quai : brouillard blanc (-1 résol. à tous les ennemis, +{clock} cran {clock_short}) !",

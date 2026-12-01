@@ -209,19 +209,26 @@ func start_scenario_session(profile: Dictionary = {}, scenario_id: String = "", 
 		var cdef: Dictionary = DataLoader.get_character(cid)
 		var in_default: bool = bool(cdef.get("in_squad_default", false))
 		_ensure_progression_entry(cid, 40 if cid == leader_cid else (20 if in_default else 0))
-		var m_start: int = int(cdef.get("moral_start", 60))
-		var m_max: int = get_effective_moral_max(cid)
-		var threshold: int = get_effective_stress_threshold(cid)
+		var g_map: Dictionary = {}
+		var g_max_map: Dictionary = {}
+		var start_g_v: Variant = cdef.get("start_gauges", {})
+		var start_g: Dictionary = start_g_v as Dictionary if (start_g_v is Dictionary) else {}
+		for ch_id in DataLoader.get_characteristic_ids():
+			var gm: int = get_gauge_max(cid, ch_id)
+			var gcur: int = int(start_g.get(ch_id, gm))
+			g_max_map[ch_id] = gm
+			g_map[ch_id] = clampi(gcur, 0, gm)
 		member_states[cid] = {
-			"moral": clampi(m_start, 0, m_max),
-			"moral_max": m_max,
+			"gauges": g_map,
+			"gauges_max": g_max_map,
 			"location_id": start_loc_id,
 			"grid_x": sp_x,
 			"grid_y": sp_y,
 			"group_id": 0,
 			"order_label": "En bande",
-			"stress_active": m_start <= threshold
+			"stress_active": false
 		}
+		member_states[cid]["stress_active"] = is_member_critical(cid)
 		if in_default:
 			squad_members.append(cid)
 
@@ -458,15 +465,20 @@ func is_member_in_active_group(char_id: String) -> bool:
 	var active_ids: Array[String] = get_active_group_members()
 	return active_ids.has(char_id)
 
-func get_total_aura() -> int:
-	var best_aura: int = 0
+## Retourne le meilleur score Corps/Impact effectif du sous-groupe actif + bonus de bande.
+func get_total_group_body() -> int:
+	var best_body: int = 0
 	var active_ids: Array[String] = get_active_group_members()
+	var body_id: String = DataLoader.get_body_stat_id()
 	for cid in active_ids:
-		var cf: int = get_effective_aura_for(cid)
-		if cf > best_aura:
-			best_aura = cf
+		var cb: int = get_effective_characteristic(cid, body_id)
+		if cb > best_body:
+			best_body = cb
 	var size_bonus: int = max(0, active_ids.size() - 1)
-	return best_aura + aura_bonus + size_bonus
+	return best_body + aura_bonus + size_bonus
+
+func get_total_aura() -> int:
+	return get_total_group_body()
 
 func _ensure_progression_entry(char_id: String, initial_xp: int = 0) -> void:
 	if member_progression.has(char_id):
@@ -563,14 +575,85 @@ func get_character_pawn_texture(char_id: String) -> Texture2D:
 func _sum_equipment_stat_mod(char_id: String, stat_key: String) -> int:
 	return ProgressionServiceScript.sum_equipment_stat_mod(_get_equipped_item_ids(char_id), stat_key)
 
-## Calcule la caractéristique effective (1..5) d'un PJ en cumulant base et bonus d'équipement.
-func get_effective_characteristic(char_id: String, charac_id: String) -> int:
+## Calcule la caractéristique maximale (1..5) d'un PJ en cumulant base et bonus d'équipement.
+func get_max_characteristic(char_id: String, charac_id: String) -> int:
 	var cdef: Dictionary = DataLoader.get_character(char_id)
 	var ch_var: Variant = cdef.get("characteristics", {})
 	var base: int = 3
 	if ch_var is Dictionary:
 		base = int((ch_var as Dictionary).get(charac_id, 3))
 	return clampi(base + _sum_equipment_stat_mod(char_id, charac_id), 1, 5)
+
+## Retourne la jauge maximale C2 (Carac × 2) d'un PJ pour une caractéristique donnée.
+func get_gauge_max(char_id: String, charac_id: String) -> int:
+	return clampi(get_max_characteristic(char_id, charac_id) * 2 + _sum_equipment_stat_mod(char_id, charac_id + "_gauge"), 2, 12)
+
+## Retourne la jauge courante C2 (0..Max) d'un PJ pour une caractéristique donnée.
+func get_gauge_value(char_id: String, charac_id: String) -> int:
+	var gmax: int = get_gauge_max(char_id, charac_id)
+	if member_states.has(char_id):
+		var st: Dictionary = member_states[char_id] as Dictionary
+		var gv: Variant = st.get("gauges", {})
+		if gv is Dictionary and (gv as Dictionary).has(charac_id):
+			return clampi(int((gv as Dictionary).get(charac_id, gmax)), 0, gmax)
+	return gmax
+
+## Calcule la caractéristique effective (0..5) d'un PJ : ceil(jauge_courante / 2).
+func get_effective_characteristic(char_id: String, charac_id: String) -> int:
+	if member_states.has(char_id):
+		var st: Dictionary = member_states[char_id] as Dictionary
+		var gv: Variant = st.get("gauges", {})
+		if gv is Dictionary and (gv as Dictionary).has(charac_id):
+			var cur: int = clampi(int((gv as Dictionary).get(charac_id, 6)), 0, get_gauge_max(char_id, charac_id))
+			return clampi(int((cur + 1) / 2), 0, 5)
+	return get_max_characteristic(char_id, charac_id)
+
+## Retourne le résumé ordonné des 3 jauges C2 d'un PJ.
+func get_member_gauges_summary(char_id: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for cdef in DataLoader.get_characteristics_catalog():
+		var ch_id: String = str(cdef.get("id", "")).strip_edges()
+		if ch_id == "":
+			continue
+		var lbl: String = str(cdef.get("label", ch_id))
+		var cur: int = get_gauge_value(char_id, ch_id)
+		var gmax: int = get_gauge_max(char_id, ch_id)
+		out.append({
+			"id": ch_id,
+			"label": lbl,
+			"short": lbl.substr(0, 3),
+			"cur": cur,
+			"max": gmax,
+			"eff": clampi(int((cur + 1) / 2), 0, 5)
+		})
+	return out
+
+func is_member_ko(char_id: String) -> bool:
+	for ch_id in DataLoader.get_characteristic_ids():
+		if get_gauge_value(char_id, ch_id) <= 0:
+			return true
+	return false
+
+func is_member_critical(char_id: String) -> bool:
+	if is_member_ko(char_id):
+		return false
+	for ch_id in DataLoader.get_characteristic_ids():
+		if get_gauge_value(char_id, ch_id) <= 2:
+			return true
+	return false
+
+## Retourne l'ID de caractéristique le plus entamé (ou le plus bas si prefer_lowest).
+func get_most_wounded_stat_id(char_id: String, prefer_lowest: bool = false) -> String:
+	var best_id: String = DataLoader.get_body_stat_id()
+	var best_score: int = -999
+	for ch_id in DataLoader.get_characteristic_ids():
+		var cur: int = get_gauge_value(char_id, ch_id)
+		var gmax: int = get_gauge_max(char_id, ch_id)
+		var score: int = (100 - cur) if prefer_lowest else ((gmax - cur) * 10 + (10 - cur))
+		if score > best_score:
+			best_score = score
+			best_id = ch_id
+	return best_id
 
 ## Retourne la valeur de base (-3..+5) d'une compétence sur la fiche du PJ.
 func get_base_skill(char_id: String, skill_id: String) -> int:
@@ -786,49 +869,105 @@ func equip_item(char_id: String, item_id: String) -> bool:
 func unequip_slot(char_id: String, slot_name: String) -> bool:
 	return ProgressionServiceScript.unequip_slot(self, char_id, slot_name)
 
-func _sync_moral_bounds_for(char_id: String) -> void:
+func _sync_gauge_bounds_for(char_id: String) -> void:
 	if not member_states.has(char_id):
 		return
 	var st: Dictionary = get_member_state(char_id)
-	var m_max: int = get_effective_moral_max(char_id)
-	var threshold: int = get_effective_stress_threshold(char_id)
-	var cur_m: int = clampi(int(st.get("moral", 60)), 0, m_max)
-	st["moral"] = cur_m
-	st["moral_max"] = m_max
-	st["stress_active"] = cur_m <= threshold
+	var gv: Variant = st.get("gauges", {})
+	var g_map: Dictionary = (gv as Dictionary).duplicate(true) if (gv is Dictionary) else {}
+	var gmv: Variant = st.get("gauges_max", {})
+	var gm_map: Dictionary = (gmv as Dictionary).duplicate(true) if (gmv is Dictionary) else {}
+	for ch_id in DataLoader.get_characteristic_ids():
+		var new_max: int = get_gauge_max(char_id, ch_id)
+		var old_max: int = int(gm_map.get(ch_id, new_max))
+		var cur: int = int(g_map.get(ch_id, new_max))
+		if g_map.has(ch_id) and new_max != old_max:
+			cur = clampi(cur + (new_max - old_max), 1 if cur > 0 else 0, new_max)
+		else:
+			cur = clampi(cur, 0, new_max)
+		g_map[ch_id] = cur
+		gm_map[ch_id] = new_max
+	st["gauges"] = g_map
+	st["gauges_max"] = gm_map
+	st["stress_active"] = is_member_critical(char_id)
 	member_states[char_id] = st
+
+func _sync_moral_bounds_for(char_id: String) -> void:
+	_sync_gauge_bounds_for(char_id)
 
 func get_lowest_moral() -> int:
-	var low: int = 100
+	var low_pct: int = 100
 	for cid in squad_members:
-		var st: Dictionary = get_member_state(cid)
-		var m: int = int(st.get("moral", 60))
-		if m < low:
-			low = m
-	return low
+		for ch_id in DataLoader.get_characteristic_ids():
+			var cur: int = get_gauge_value(cid, ch_id)
+			var gmax: int = maxi(1, get_gauge_max(cid, ch_id))
+			var pct: int = int((cur * 100) / gmax)
+			if pct < low_pct:
+				low_pct = pct
+	return low_pct
 
-func modify_moral(char_id: String, delta: int) -> void:
+## Modifie la jauge C2 (0..Max) d'une caractéristique (ou "wounded" pour la plus entamée) d'un PJ ou de toute l'escouade ("all").
+func modify_charac_gauge(char_id: String, stat_alias_or_id: String, delta: int) -> int:
 	if char_id == "all":
 		for cid in squad_members:
-			modify_moral(cid, delta)
-		return
+			modify_charac_gauge(cid, stat_alias_or_id, delta)
+		return delta
 	if not member_states.has(char_id):
-		return
+		return 0
+	_sync_gauge_bounds_for(char_id)
 	var st: Dictionary = get_member_state(char_id)
-	var cdef: Dictionary = DataLoader.get_character(char_id)
-	var m_max: int = get_effective_moral_max(char_id)
-	var old_m: int = int(st.get("moral", 60))
-	var new_m: int = clampi(old_m + delta, 0, m_max)
-	var threshold: int = get_effective_stress_threshold(char_id)
-	st["moral"] = new_m
-	st["moral_max"] = m_max
-	st["stress_active"] = new_m <= threshold
+	var g_map: Dictionary = (st.get("gauges", {}) as Dictionary).duplicate(true)
+	var stat_id: String = ""
+	if stat_alias_or_id == "wounded" or (delta > 0 and stat_alias_or_id == ""):
+		stat_id = get_most_wounded_stat_id(char_id, false)
+	else:
+		stat_id = DataLoader.resolve_stat_alias(stat_alias_or_id)
+	var g_max: int = get_gauge_max(char_id, stat_id)
+	var old_g: int = int(g_map.get(stat_id, g_max))
+	var new_g: int = clampi(old_g + delta, 0, g_max)
+	g_map[stat_id] = new_g
+	st["gauges"] = g_map
+	st["stress_active"] = is_member_critical(char_id)
 	member_states[char_id] = st
 	if delta != 0 and squad_members.has(char_id):
-		var sign_txt: String = "+" if delta > 0 else ""
+		var cdef: Dictionary = DataLoader.get_character(char_id)
 		var cname: String = str(cdef.get("name", char_id))
-		add_log("Moral %s : %s%d (%d/%d)" % [cname, sign_txt, delta, new_m, m_max])
+		var slbl: String = DataLoader.get_characteristic_label(stat_id)
+		var sign_txt: String = "+" if delta > 0 else ""
+		add_log("%s — %s %s%d (%d/%d, niv. %d)" % [cname, slbl, sign_txt, delta, new_g, g_max, clampi(int((new_g + 1) / 2), 0, 5)])
 	state_changed.emit()
+	return new_g - old_g
+
+## Récupération post-rencontre : relève toute jauge à 0 au niveau 1 (2/max), ou restaure tout si full_rest.
+func recover_after_encounter(full_rest: bool = false) -> void:
+	for cid in squad_members:
+		if not member_states.has(cid):
+			continue
+		_sync_gauge_bounds_for(cid)
+		var st: Dictionary = get_member_state(cid)
+		var g_map: Dictionary = (st.get("gauges", {}) as Dictionary).duplicate(true)
+		for ch_id in DataLoader.get_characteristic_ids():
+			var g_max: int = get_gauge_max(cid, ch_id)
+			var cur: int = int(g_map.get(ch_id, g_max))
+			if full_rest:
+				g_map[ch_id] = g_max
+			elif cur <= 0:
+				g_map[ch_id] = mini(2, g_max)
+			elif cur < g_max:
+				g_map[ch_id] = mini(g_max, cur + 1)
+		st["gauges"] = g_map
+		st["stress_active"] = is_member_critical(cid)
+		member_states[cid] = st
+	state_changed.emit()
+
+func modify_moral(char_id: String, delta: int) -> void:
+	if delta == 0:
+		return
+	var scaled: int = clampi(int(round(float(absi(delta)) / 3.0)), 1, 3)
+	if delta > 0:
+		modify_charac_gauge(char_id, "wounded", scaled)
+	else:
+		modify_charac_gauge(char_id, "mind", -scaled)
 
 func recruit_member(char_id: String) -> void:
 	if not DataLoader.characters.has(char_id):
@@ -1066,6 +1205,7 @@ func load_from_save_dict(profile_data: Dictionary, state_data: Dictionary) -> vo
 				member_progression[str(pid_k)] = (p_v as Dictionary).duplicate(true)
 	for cid_var in DataLoader.characters.keys():
 		_ensure_progression_entry(str(cid_var), 0)
+		_sync_gauge_bounds_for(str(cid_var))
 
 	box_stash.clear()
 	if state_data.has("box_stash"):

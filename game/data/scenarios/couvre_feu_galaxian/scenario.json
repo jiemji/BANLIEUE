@@ -30,7 +30,6 @@
     "francs": 25,
     "faveurs": 0,
     "notoriete": 1,
-    "aura_bonus": 0,
     "stash_label": "COFFRE DU BOX-GARAGE",
     "stash_items": [
       "perfecto_cloute",
@@ -47,7 +46,8 @@
     "initial_hint": "Explore le Box-Garage ou file au Galaxian.",
     "opening_log_with_arch": "17 h 30 — {leader_name} ({archetype_title}) au Box-Garage sous la Dalle.",
     "opening_log_default": "17 h 30 — Au Box-Garage sous la Dalle. Fais tourner la FM ou file au Galaxian.",
-    "recruit_log_template": "{name} rejoint la bande au Box-Garage !"
+    "recruit_log_template": "{name} rejoint la bande au Box-Garage !",
+    "body_bonus": 0
   },
   "phase_transitions": {
     "twilight_button_label": "Passer au Crépuscule (Boeing → Nuit)",
@@ -96,5 +96,6 @@
       }
     ],
     "footer_text": "Ta progression peut être enregistrée sur une cassette TDK ou importée dans un prochain scénario."
-  }
+  },
+  "extends_rules": "res://data/shared_rules/banlieue_1982"
 }

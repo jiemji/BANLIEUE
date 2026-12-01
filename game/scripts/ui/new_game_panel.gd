@@ -664,28 +664,23 @@ func _select_archetype(arch_id: String, play_sfx: bool = true) -> void:
 			var sname: String = str(DataLoader.get_skill_def(str(sk_k)).get("name", str(sk_k))).split(" ")[0]
 			sk_parts.append("%s %+d" % [sname, int(sk_d.get(sk_k, 0))])
 	var ch_parts: Array[String] = []
+	var gauge_parts: Array[String] = []
 	for ch_def in DataLoader.get_characteristics_catalog():
 		var ch_id: String = str(ch_def.get("id", ""))
 		var ch_lbl: String = str(ch_def.get("label", ch_id.capitalize()))
 		if ch_id != "":
-			ch_parts.append("%s %d" % [ch_lbl, int(ch_d.get(ch_id, 3))])
-	var vg_v: Variant = DataLoader.get_ruleset_value("vital_gauge", {})
-	var vg_d: Dictionary = vg_v as Dictionary if (vg_v is Dictionary) else {}
-	var vital_lbl: String = str(vg_d.get("label", "Moral"))
+			var val_c: int = int(ch_d.get(ch_id, 3))
+			ch_parts.append("%s %d" % [ch_lbl, val_c])
+			gauge_parts.append("%s %d/%d" % [ch_lbl.substr(0, 3), val_c * 2, val_c * 2])
 	_lbl_arch_stats.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_lbl_arch_stats.text = (
 		"%s\n" +
-		"Attitude %d  |  Aura %d  |  %s %d / %d  |  Seuil Stress %d (%s)\n" +
+		"Jauges C2 : %s  |  Critique <= 2 (%s) · KO à 0\n" +
 		"Compétences : %s"
 	) % [
 		"  ·  ".join(ch_parts),
-		int(adef.get("attitude", 60)),
-		int(adef.get("aura", 3)),
-		vital_lbl,
-		int(adef.get("moral_start", 70)),
-		int(adef.get("moral_max", 100)),
-		int(adef.get("stress_threshold", 30)),
-		str(adef.get("stress_name", "Stress")),
+		" · ".join(gauge_parts),
+		str(adef.get("stress_name", "Crise")),
 		", ".join(sk_parts)
 	]
 	_lbl_arch_spec.text = "Spécialité Frise [%s] : %s" % [

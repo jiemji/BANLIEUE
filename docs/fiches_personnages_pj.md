@@ -9,15 +9,16 @@
 Chaque personnage jouable réunit sur une fiche unique **l'héritage JDR *Zone*** *(simplifié et lisible sans table de localisation)* et **la dimension narrative & relationnelle** :
 
 ### A. Les 3 Caractéristiques principales (`1` à `5`)
-| Caractéristique | Ce qu'elle mesure dans Cradon-lès-Gonesse | Influence directe en jeu |
+| Caractéristique | Ce qu'elle mesure dans Cradon-lès-Gonesse | Influence directe en jeu (Système C2) |
 |---|---|---|
-| **Esprit** | Tête froide, lecture sociale, ruse, sens critique et débrouille technique fine. | Surenchère d'**Attitude** en dialogue, écoute FM, décryptage d'indices, bricole électronique. |
-| **Corps** | Carrure, adresse physique, réflexes de rue, mécanique lourde et encaissement. | Poids d'**Aura**, passages physiques/caves, réparation 103 SP, intimidation & rixe. |
-| **Énergie** | Tenue nerveuse, endurance nocturne, réserve d'élan et résistance à l'usure. | Cap de **Moral**, résistance aux coups de froid nocturnes et retard de basculement en **Crise d'autonomie**. |
+| **Esprit** | Tête froide, lecture sociale, ruse, sens critique et débrouille technique fine. | Jauge C2 `Esprit × 2` (`2..10`). Subit la pression sociale/tactique ; écoute FM, décryptage d'indices, bricole électronique. |
+| **Corps** | Carrure, adresse physique, réflexes de rue, mécanique lourde et encaissement. | Jauge C2 `Corps × 2` (`2..10`). Subit les coups physiques ; `Corps >= 4` réduit de `-1` la projection subie ; poids de groupe. |
+| **Énergie** | Tenue nerveuse, endurance nocturne, réserve d'élan et résistance à l'usure. | Jauge C2 `Énergie × 2` (`2..10`). Ordre d'initiative à cran égal, `PM` (`2` ou `3`) et fenêtre de contre-Charge. |
 
-> **Articulation avec les jauges de scène** :
-> * **`Attitude`** *(ex-FAVE)*, **`Aura`** *(ex-FASA)*, **`Moral / Seuil Stress`** et la **Spécialité Frise** restent les valeurs opérationnelles lues directement en exploration, dialogue et sur la **Frise-Cartes Unifiée** ([ux_combat_frise.md](file:///e:/JDR/BANLIEUE/docs/ux_combat_frise.md)).
-> * `Esprit / Corps / Énergie` fournissent la charpente de fiche JDR et servent de socle aux tests de compétences, bonus d'équipement et paliers narratifs.
+> **Articulation symétrique C2 (PJ = PNJ)** :
+> * Chaque caractéristique possède sa jauge (`Max = Carac × 2`, `2..10`). La caractéristique effective vaut `ceil(Jauge / 2)`.
+> * **État Critique (`🔥`) & Hors-combat (`💀`)** : si l'une des 3 jauges tombe à **`<= 2`** (`> 0`), l'unité entre en préavis de **Crise d'autonomie (`🔥`)** (`2` crans). Si l'une des 3 jauges tombe à **`0`**, l'unité est **Hors-combat (`💀 KO`)** jusqu'à la fin de la rencontre (récupération automatique à `2` après combat).
+> * Les anciennes jauges séparées *Attitude*, *Aura*, *Moral* et *Résolution* ont été supprimées.
 
 ### B. Compétences de rue (`-3` à `+5`) — Profil, Acquisition & Échelle bipolaire
 Les compétences vont de **`-3` (point noir / handicap concret)** à **`+5` (référence absolue du 93)** :
@@ -54,20 +55,20 @@ Les compétences vont de **`-3` (point noir / handicap concret)** à **`+5` (ré
 ### A. Les 4 Archétypes du Leader
 | Archétype | Caractéristiques (`E / C / Én`) | Jauges & Frise | Compétences initiales | Équipement de départ |
 |---|---|---|---|---|
-| **L'Enfant de la Dalle**<br>*(Débrouillard·e du Parking)* | `Esprit 3 · Corps 3 · Énergie 4` | `Attitude 62 · Aura 3`<br>`Moral 72 (Seuil 28)`<br>*Réflexe de rue* (`+10 F`) | `caves_esquive +3`<br>`systeme_d +2`, `lecture_rue +1`<br>`baston_pression -1`, `ondes_radio -1` | **Parka passe-partout** *(Look)*<br>**Trousseau des caves** *(Outil)* |
-| **La Grande Gueule du Bourg**<br>*(Habitué·e du Comptoir)* | `Esprit 4 · Corps 2 · Énergie 3` | `Attitude 70 · Aura 3`<br>`Moral 68 (Seuil 30)`<br>*Baratin / Déconcentration* (`+1 Faveur`) | `tchatche +4`<br>`jeux_culture +2`, `lecture_rue +1`<br>`caves_esquive -1`, `mecanique_mob -2` | **Blouson jean élimé** *(Look)*<br>**Carnet de dettes du Balto** *(Fétiche)* |
-| **Les Mains-Noires**<br>*(Enfant de l'Atelier & Chaîne)* | `Esprit 2 · Corps 4 · Énergie 4` | `Attitude 60 · Aura 4`<br>`Moral 74 (Seuil 26)`<br>*Menace / Interposition* (`+1 Aura`) | `mecanique_mob +3`<br>`baston_pression +3`, `sang_froid_nerfs +2`<br>`ondes_radio -2`, `tchatche -1` | **Bleu & Perfecto d'atelier** *(Look)*<br>**Clé à molette 12–14** *(Outil)* |
-| **L'Échappé·e des Pavillons**<br>*(La Fissure du Lotissement)* | `Esprit 4 · Corps 2 · Énergie 3` | `Attitude 66 · Aura 2`<br>`Moral 64 (Seuil 32)`<br>*Sang-froid / Coup d'avance* (`+15 F`) | `sang_froid_nerfs +3`<br>`lecture_rue +3`, `tchatche +2`<br>`baston_pression -2`, `mecanique_mob -1` | **Coupe-vent de lycée** *(Look)*<br>**Badge MJC / Pass Mairie** *(Fétiche)* |
+| **L'Enfant de la Dalle**<br>*(Débrouillard·e du Parking)* | `Esprit 3 · Corps 3 · Énergie 4` | `Jauges C2 : 6 / 6 / 8`<br>*Réflexe de rue* (`+10 F`) | `caves_esquive +3`<br>`systeme_d +2`, `lecture_rue +1`<br>`baston_pression -1`, `ondes_radio -1` | **Parka passe-partout** *(Look)*<br>**Trousseau des caves** *(Outil)* |
+| **La Grande Gueule du Bourg**<br>*(Habitué·e du Comptoir)* | `Esprit 4 · Corps 2 · Énergie 3` | `Jauges C2 : 8 / 4 / 6`<br>*Baratin / Déconcentration* (`+1 Faveur`) | `tchatche +4`<br>`jeux_culture +2`, `lecture_rue +1`<br>`caves_esquive -1`, `mecanique_mob -2` | **Blouson jean élimé** *(Look)*<br>**Carnet de dettes du Balto** *(Fétiche)* |
+| **Les Mains-Noires**<br>*(Enfant de l'Atelier & Chaîne)* | `Esprit 2 · Corps 4 · Énergie 4` | `Jauges C2 : 4 / 8 / 8`<br>*Menace / Interposition* (`+1 Corps`) | `mecanique_mob +3`<br>`baston_pression +3`, `sang_froid_nerfs +2`<br>`ondes_radio -2`, `tchatche -1` | **Bleu & Perfecto d'atelier** *(Look)*<br>**Clé à molette 12–14** *(Outil)* |
+| **L'Échappé·e des Pavillons**<br>*(La Fissure du Lotissement)* | `Esprit 4 · Corps 2 · Énergie 3` | `Jauges C2 : 8 / 4 / 6`<br>*Sang-froid / Coup d'avance* (`+15 F`) | `sang_froid_nerfs +3`<br>`lecture_rue +3`, `tchatche +2`<br>`baston_pression -2`, `mecanique_mob -1` | **Coupe-vent de lycée** *(Look)*<br>**Badge MJC / Pass Mairie** *(Fétiche)* |
 
 ### B. Les 6 Compagnons de Bande
-| Compagnon | Caractéristiques (`E / C / Én`) | Jauges & Faille de Stress | Compétences initiales | Équipement de départ |
+| Compagnon | Caractéristiques (`E / C / Én`) | Jauges C2 · Faille · Spécialité | Compétences initiales | Équipement de départ |
 |---|---|---|---|---|
-| **Karim** *(19 ans)*<br>*L'Étincelle — La Dalle & B-Boys* | `Esprit 2 · Corps 4 · Énergie 3` | `Attitude 60 · Aura 4`<br>`Moral 56 (Seuil 40)`<br>*Haine / Embrasement* · `Moquerie` | `caves_esquive +3`, `solidarite_bande +3`, `tchatche +2`, `jeux_culture +1`<br>`sang_froid_nerfs -2`, `ondes_radio -1` | **Survêtement & Baskets** *(Look)*<br>**Ghetto-blaster K7** *(Fétiche)* |
-| **Nadia** *(18 ans)*<br>*La Fréquence — Tour B & MJC* | `Esprit 4 · Corps 2 · Énergie 3` | `Attitude 58 · Aura 2`<br>`Moral 66 (Seuil 32)`<br>*Paranoïa / Lunatisme* · `Réflexe de rue` | `ondes_radio +4`, `systeme_d +3`, `caves_esquive +2`<br>`baston_pression -2`, `solidarite_bande -1` | **Duffle-coat à poches** *(Look)*<br>**Walkman bidouillé FM** *(Outil)* |
-| **Manu** *(19 ans)*<br>*Le Mécano — Bananes du Garage* | `Esprit 2 · Corps 5 · Énergie 3` | `Attitude 64 · Aura 5`<br>`Moral 68 (Seuil 34)`<br>*Sauvagerie / Fierté* · `Coup de clé` | `mecanique_mob +4`, `baston_pression +3`, `lecture_rue +1`<br>`ondes_radio -3`, `caves_esquive -1` | **Perfecto graisseux** *(Look)*<br>**103 SP préparée** *(Outil)* |
-| **Zoé** *(18 ans)*<br>*La Keponne — Squat du Canal* | `Esprit 4 · Corps 2 · Énergie 3` | `Attitude 62 · Aura 4`<br>`Moral 62 (Seuil 34)`<br>*Inconscience / Provocation* · `Provocation` | `systeme_d +3`, `tchatche +3`, `jeux_culture +2`<br>`sang_froid_nerfs -2`, `mecanique_mob -1` | **Cuir clouté & badges** *(Look)*<br>**Kit pochoir & fanzines** *(Outil)* |
-| **Franck** *(24 ans)*<br>*Le Grand — Vieux de la Rouge* | `Esprit 3 · Corps 4 · Énergie 2` | `Attitude 78 · Aura 5`<br>`Moral 52 (Seuil 28)`<br>*Défaitisme / Alcoolisme* · `Carrure d'aîné` | `lecture_rue +4`, `baston_pression +3`, `solidarite_bande +2`<br>`caves_esquive -2`, `sang_froid_nerfs -1` | **Veste de chantier Citroën** *(Look)*<br>**Vieux plan RATP 1979** *(Fétiche)* |
-| **Ludo** *(18 ans)*<br>*Le Caméléon — Fracture MJC/LEP* | `Esprit 3 · Corps 2 · Énergie 3` | `Attitude 52 · Aura 3`<br>`Moral 58 (Seuil 35)`<br>*Peur / Fuite en avant* · `Baratin` | `tchatche +3`, `jeux_culture +3`, `lecture_rue +2`<br>`baston_pression -2`, `sang_froid_nerfs -1` | **Blouson collège revers** *(Look)*<br>**Pièce porte-bonheur flipper** *(Fétiche)* |
+| **Karim** *(19 ans)*<br>*L'Étincelle — La Dalle & B-Boys* | `Esprit 2 · Corps 4 · Énergie 3` | `Jauges C2 : 4 / 8 / 6`<br>*Haine / Embrasement* · `Moquerie` | `caves_esquive +3`, `solidarite_bande +3`, `tchatche +2`, `jeux_culture +1`<br>`sang_froid_nerfs -2`, `ondes_radio -1` | **Survêtement & Baskets** *(Look)*<br>**Ghetto-blaster K7** *(Fétiche)* |
+| **Nadia** *(18 ans)*<br>*La Fréquence — Tour B & MJC* | `Esprit 4 · Corps 2 · Énergie 3` | `Jauges C2 : 8 / 4 / 6`<br>*Paranoïa / Lunatisme* · `Réflexe de rue` | `ondes_radio +4`, `systeme_d +3`, `caves_esquive +2`<br>`baston_pression -2`, `solidarite_bande -1` | **Duffle-coat à poches** *(Look)*<br>**Walkman bidouillé FM** *(Outil)* |
+| **Manu** *(19 ans)*<br>*Le Mécano — Bananes du Garage* | `Esprit 2 · Corps 5 · Énergie 3` | `Jauges C2 : 4 / 10 / 6`<br>*Sauvagerie / Fierté* · `Coup de clé` | `mecanique_mob +4`, `baston_pression +3`, `lecture_rue +1`<br>`ondes_radio -3`, `caves_esquive -1` | **Perfecto graisseux** *(Look)*<br>**103 SP préparée** *(Outil)* |
+| **Zoé** *(18 ans)*<br>*La Keponne — Squat du Canal* | `Esprit 4 · Corps 2 · Énergie 3` | `Jauges C2 : 8 / 4 / 6`<br>*Inconscience / Provocation* · `Provocation` | `systeme_d +3`, `tchatche +3`, `jeux_culture +2`<br>`sang_froid_nerfs -2`, `mecanique_mob -1` | **Cuir clouté & badges** *(Look)*<br>**Kit pochoir & fanzines** *(Outil)* |
+| **Franck** *(24 ans)*<br>*Le Grand — Vieux de la Rouge* | `Esprit 3 · Corps 4 · Énergie 2` | `Jauges C2 : 6 / 8 / 4`<br>*Défaitisme / Alcoolisme* · `Carrure d'aîné` | `lecture_rue +4`, `baston_pression +3`, `solidarite_bande +2`<br>`caves_esquive -2`, `sang_froid_nerfs -1` | **Veste de chantier Citroën** *(Look)*<br>**Vieux plan RATP 1979** *(Fétiche)* |
+| **Ludo** *(18 ans)*<br>*Le Caméléon — Fracture MJC/LEP* | `Esprit 3 · Corps 2 · Énergie 3` | `Jauges C2 : 6 / 4 / 6`<br>*Peur / Fuite en avant* · `Baratin` | `tchatche +3`, `jeux_culture +3`, `lecture_rue +2`<br>`baston_pression -2`, `sang_froid_nerfs -1` | **Blouson collège revers** *(Look)*<br>**Pièce porte-bonheur flipper** *(Fétiche)* |
 
 ---
 

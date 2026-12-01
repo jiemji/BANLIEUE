@@ -1,14 +1,19 @@
 {
   "ruleset": {
     "characteristics": [
-      { "id": "sagesse", "label": "Sagesse" },
-      { "id": "force", "label": "Force" },
-      { "id": "agilite", "label": "Agilité" }
+      {
+        "id": "sagesse",
+        "label": "Sagesse"
+      },
+      {
+        "id": "force",
+        "label": "Force"
+      },
+      {
+        "id": "agilite",
+        "label": "Agilité"
+      }
     ],
-    "vital_gauge": {
-      "label": "Vigueur",
-      "crisis_label": "Déroute"
-    },
     "movement": {
       "stat_id": "agilite",
       "stat_threshold": 4,

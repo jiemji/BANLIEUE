@@ -5,8 +5,12 @@
       "name": "Combinaison EVA-7",
       "slot": "combinaison",
       "desc": "Scaphandre pressurisé avec réserve d'appoint.",
-      "stat_mods": { "moral_max": 10 },
-      "skill_mods": { "pilote": 1 },
+      "stat_mods": {
+        "moral_max": 10
+      },
+      "skill_mods": {
+        "pilote": 1
+      },
       "unlocks_skills": [],
       "unlocks_actions": []
     },
@@ -16,8 +20,12 @@
       "slot": "arme_energie",
       "desc": "Active le Tir Laser à distance (2–6 cases).",
       "stat_mods": {},
-      "skill_mods": { "laser": 1 },
-      "combat_tags": ["ranged_shoot"],
+      "skill_mods": {
+        "laser": 1
+      },
+      "combat_tags": [
+        "ranged_shoot"
+      ],
       "ranged_bonus": 1,
       "ranged_label": "Impulsion",
       "unlocks_skills": [],
@@ -29,7 +37,9 @@
       "slot": "implant",
       "desc": "Décodeur neural de passerelle.",
       "stat_mods": {},
-      "skill_mods": { "piratage": 1 },
+      "skill_mods": {
+        "piratage": 1
+      },
       "unlocks_skills": [],
       "unlocks_actions": []
     }

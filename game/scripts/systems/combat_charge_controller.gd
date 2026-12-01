@@ -134,9 +134,9 @@ static func trigger_interception(tl: Node, ally_id: String, stun_rank_penalty: i
 		enemy["next_tick"] = pen_ticks
 		enemy["arrival_seq"] = int(tl.call("allocate_arrival_seq"))
 		if is_bril:
-			tl.call("_damage_enemy", enemy, 1)
+			tl.call("damage_enemy_stat", enemy, "body", 2)
 		var win_msg: String = "🛑 INTERCEPTION ! %s stoppe la charge de %s : %s est ASSOMMÉ et perd 2 rangs (+%d crans)%s !" % [
-			cname, ename, ename, pen_ticks, (" (-1 Résol.)" if is_bril else "")
+			cname, ename, ename, pen_ticks, (" (-2 %s)" % DataLoader.get_characteristic_label(DataLoader.get_body_stat_id()) if is_bril else "")
 		]
 		tl.call("_push_log", win_msg)
 		AudioRadio.play_interrupt_hit()
@@ -183,7 +183,7 @@ static func resolve_pending_charge(tl: Node) -> void:
 			enemy["grid_x"] = lx
 			enemy["grid_y"] = ly
 		tl.call("_apply_enemy_attack_hit", eid, enemy, tgt_aid, tgt_aname, true)
-		enemy["next_tick"] = int(enemy.get("speed", 2))
+		enemy["next_tick"] = 3
 		enemy["arrival_seq"] = int(tl.call("allocate_arrival_seq"))
 		var imp_msg: String = "💥 CHARGE SUBIE : %s bondit sur (%d,%d) et percute %s !" % [str(enemy.get("name", eid)), lx, ly, tgt_aname]
 		tl.call("_push_log", imp_msg)

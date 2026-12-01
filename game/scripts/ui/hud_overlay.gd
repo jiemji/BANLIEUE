@@ -363,17 +363,17 @@ func refresh() -> void:
 				stat_parts.append("%d %s" % [rval, sfx])
 			else:
 				stat_parts.append("%s: %d" % [rlbl, rval])
-		if bool(DataLoader.get_theme_flag("show_aura_in_hud", true)):
-			var aura_lbl_dyn: String = DataLoader.get_ui_string("resource_aura_label", "Aura")
-			stat_parts.append("%s: %d" % [aura_lbl_dyn, GameState.get_total_aura()])
+		if bool(DataLoader.get_theme_flag("show_body_in_hud", true)):
+			var body_lbl_dyn: String = DataLoader.get_ui_string("resource_body_label", "Corps")
+			stat_parts.append("%s: %d" % [body_lbl_dyn, GameState.get_total_group_body()])
 		_lbl_stats.text = "  |  ".join(stat_parts)
 	else:
 		var cur_sfx: String = DataLoader.get_ui_string("resource_currency_suffix", "F")
 		var fav_lbl: String = DataLoader.get_ui_string("resource_favors_label", "Faveurs")
-		var aura_lbl: String = DataLoader.get_ui_string("resource_aura_label", "Aura")
+		var body_lbl: String = DataLoader.get_ui_string("resource_body_label", "Corps")
 		var not_lbl: String = DataLoader.get_ui_string("resource_notoriety_label", "Notoriété")
 		_lbl_stats.text = "%d %s  |  %s: %d  |  %s: %d  |  %s: %d" % [
-			GameState.francs, cur_sfx, fav_lbl, GameState.faveurs, aura_lbl, GameState.get_total_aura(), not_lbl, GameState.notoriete
+			GameState.francs, cur_sfx, fav_lbl, GameState.faveurs, body_lbl, GameState.get_total_group_body(), not_lbl, GameState.notoriete
 		]
 
 	# Rafraîchir groupes
@@ -400,10 +400,11 @@ func refresh() -> void:
 		var names_arr: Array[String] = []
 		for cid in members:
 			var cdef: Dictionary = DataLoader.get_character(cid)
-			var st: Dictionary = GameState.get_member_state(cid)
-			var m_val: int = int(st.get("moral", 60))
-			var tag_stress: String = " [STRESS!]" if bool(st.get("stress_active", false)) else ""
-			names_arr.append("%s (%d%s)" % [str(cdef.get("name", cid)).split(" ")[0], m_val, tag_stress])
+			var low_stat: String = GameState.get_most_wounded_stat_id(cid, true)
+			var g_cur: int = GameState.get_gauge_value(cid, low_stat)
+			var g_max: int = GameState.get_gauge_max(cid, low_stat)
+			var tag_state: String = " [KO]" if GameState.is_member_ko(cid) else (" [CRIT!]" if GameState.is_member_critical(cid) else "")
+			names_arr.append("%s (%d/%d%s)" % [str(cdef.get("name", cid)).split(" ")[0], g_cur, g_max, tag_state])
 
 		btn_g.text = ("%s Groupe %d : %s" % ["►" if is_act else " ", gid + 1, ", ".join(names_arr)])
 		btn_g.clip_text = true

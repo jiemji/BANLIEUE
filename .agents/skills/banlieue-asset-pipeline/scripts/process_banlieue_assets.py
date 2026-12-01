@@ -842,6 +842,16 @@ def _validate_single_scenario_pack(game_root: str, sid: str, pack_dir: str, erro
             if isinstance(sl_e, dict) and sl_e.get("id"):
                 valid_slots.add(str(sl_e["id"]))
 
+    ext_rules = str(manifest.get("extends_rules", "")).strip()
+    if ext_rules:
+        ext_dir = _resolve_pack_disk_path(game_root, pack_dir, ext_rules)
+        if not ext_dir or not os.path.isdir(ext_dir):
+            errors.append(f"[{sid}] Missing extends_rules directory '{ext_rules}'")
+        else:
+            for srf in _list_pack_json_files(ext_dir):
+                with open(srf, "r", encoding="utf-8") as f:
+                    ingest_rules(json.load(f))
+
     for rf in _list_pack_json_files(os.path.join(pack_dir, "rules")):
         with open(rf, "r", encoding="utf-8") as f:
             ingest_rules(json.load(f))

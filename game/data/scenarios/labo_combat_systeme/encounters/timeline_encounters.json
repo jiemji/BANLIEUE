@@ -18,7 +18,13 @@
         "expire_outcome": "horloge_expiree",
         "expire_summary": "Horloge Globale expirée (-6 Vitalité à toutes les unités).",
         "expire_effects": [
-          { "op": "modify_moral", "target": "all_allies", "amount": -6, "use_shield": false }
+          {
+            "op": "modify_moral",
+            "target": "all_allies",
+            "amount": -2,
+            "use_shield": false,
+            "stat": "mind"
+          }
         ]
       },
       "escape_config": {
@@ -42,9 +48,30 @@
         }
       ],
       "cover_tiles": [
-        { "x": 2, "y": 4, "label": "Couvert Lourd (+2 DD / Bloquant)", "defense_bonus": 2, "moral_absorb": 2, "blocks_movement": true },
-        { "x": 5, "y": 4, "label": "Couvert Bas (+1 DD / Franchissable)", "defense_bonus": 1, "moral_absorb": 2, "blocks_movement": false },
-        { "x": 6, "y": 3, "label": "Obstacle Couvert (+2 DD / Bloquant)", "defense_bonus": 2, "moral_absorb": 2, "blocks_movement": true }
+        {
+          "x": 2,
+          "y": 4,
+          "label": "Couvert Lourd (+2 DD / Bloquant)",
+          "defense_bonus": 2,
+          "moral_absorb": 2,
+          "blocks_movement": true
+        },
+        {
+          "x": 5,
+          "y": 4,
+          "label": "Couvert Bas (+1 DD / Franchissable)",
+          "defense_bonus": 1,
+          "moral_absorb": 2,
+          "blocks_movement": false
+        },
+        {
+          "x": 6,
+          "y": 3,
+          "label": "Obstacle Couvert (+2 DD / Bloquant)",
+          "defense_bonus": 2,
+          "moral_absorb": 2,
+          "blocks_movement": true
+        }
       ],
       "combat_interactables": [
         {
@@ -58,11 +85,25 @@
           "dc": 9,
           "one_shot": true,
           "effects": [
-            { "op": "damage_resolve", "amount": 1, "scope": "all_enemies" },
-            { "op": "modify_escalation_clock", "amount": 1 }
+            {
+              "op": "damage_resolve",
+              "amount": 1,
+              "scope": "all_enemies",
+              "stat": "body"
+            },
+            {
+              "op": "modify_escalation_clock",
+              "amount": 1
+            }
           ],
           "fail_effects": [
-            { "op": "modify_moral", "target": "self", "amount": -3, "use_shield": true }
+            {
+              "op": "modify_moral",
+              "target": "self",
+              "amount": -1,
+              "use_shield": true,
+              "stat": "mind"
+            }
           ],
           "log_success": "[Interactif A] Effet zone : -1 Résistance à toutes les cibles, +{clock} Cran {clock_short}.",
           "log_fail": "[Interactif A] Échec ({actor}) : -3 Vitalité."
@@ -78,12 +119,31 @@
           "dc": 9,
           "one_shot": true,
           "effects": [
-            { "op": "cut_counter" },
-            { "op": "damage_resolve", "amount": 1, "scope": "target" },
-            { "op": "modify_moral", "target": "all_allies", "amount": 5, "use_shield": false }
+            {
+              "op": "cut_counter"
+            },
+            {
+              "op": "damage_resolve",
+              "amount": 1,
+              "scope": "target",
+              "stat": "body"
+            },
+            {
+              "op": "modify_moral",
+              "target": "all_allies",
+              "amount": 1,
+              "use_shield": false,
+              "stat": "mind"
+            }
           ],
           "fail_effects": [
-            { "op": "modify_moral", "target": "self", "amount": -3, "use_shield": true }
+            {
+              "op": "modify_moral",
+              "target": "self",
+              "amount": -1,
+              "use_shield": true,
+              "stat": "mind"
+            }
           ],
           "log_success": "[Interactif B] Garde coupée sur {target}, -1 Résist., +5 Vitalité escouade.",
           "log_fail": "[Interactif B] Échec ({actor}) : -3 Vitalité."
@@ -99,11 +159,23 @@
           "dc": 9,
           "one_shot": true,
           "effects": [
-            { "op": "modify_escalation_clock", "amount": 2 },
-            { "op": "advance_escape", "amount": 1 }
+            {
+              "op": "modify_escalation_clock",
+              "amount": 2
+            },
+            {
+              "op": "advance_escape",
+              "amount": 1
+            }
           ],
           "fail_effects": [
-            { "op": "modify_moral", "target": "self", "amount": -3, "use_shield": true }
+            {
+              "op": "modify_moral",
+              "target": "self",
+              "amount": -1,
+              "use_shield": true,
+              "stat": "mind"
+            }
           ],
           "log_success": "[Interactif C] +{clock} Crans {clock_short}, +1 Sortie.",
           "log_fail": "[Interactif C] Échec ({actor}) : -3 Vitalité."
@@ -122,14 +194,19 @@
           "id": "cible_chargeur",
           "name": "Cible A — Chargeur",
           "role": "Test Charge PNJ (PM 3)",
-          "tags": ["chargeur"],
+          "tags": [
+            "chargeur"
+          ],
           "portrait": "res://assets/portraits/skin_nerveux.png",
           "appearance": {
             "head": "res://assets/modular/heads/skin_nerveux.png",
             "top": "res://assets/modular/tops/harrington_skin.png",
             "bottom": "res://assets/modular/bottoms/treillis_kaki_rangers.png"
           },
-          "start_grid": [2, 2],
+          "start_grid": [
+            2,
+            2
+          ],
           "move_points": 3,
           "can_charge": true,
           "intercept_bonus": 1,
@@ -144,25 +221,51 @@
           "counter_label": "",
           "charge_attack": {
             "log": "[Cible A] Charge réussie sur {target} (-8 Vitalité).",
-            "effects": [{ "op": "modify_moral", "target": "target_ally", "amount": -8, "use_shield": true }]
+            "effects": [
+              {
+                "op": "modify_moral",
+                "target": "target_ally",
+                "amount": -2,
+                "use_shield": true,
+                "stat": "mind"
+              }
+            ]
           },
           "melee_attack": {
             "log": "[Cible A] Attaque mêlée sur {target} (-7 Vitalité).",
-            "effects": [{ "op": "modify_moral", "target": "target_ally", "amount": -7, "use_shield": true }]
+            "effects": [
+              {
+                "op": "modify_moral",
+                "target": "target_ally",
+                "amount": -2,
+                "use_shield": true,
+                "stat": "mind"
+              }
+            ]
+          },
+          "characteristics": {
+            "esprit": 2,
+            "corps": 4,
+            "energie": 3
           }
         },
         {
           "id": "cible_couvert",
           "name": "Cible B — Abritée",
           "role": "Test Couvert (+2 DD dist)",
-          "tags": ["couvert"],
+          "tags": [
+            "couvert"
+          ],
           "portrait": "res://assets/portraits/cousin_so.png",
           "appearance": {
             "head": "res://assets/modular/heads/cousin_so.png",
             "top": "res://assets/modular/tops/imper_vigile.png",
             "bottom": "res://assets/modular/bottoms/jean_ardoise_baskets.png"
           },
-          "start_grid": [5, 2],
+          "start_grid": [
+            5,
+            2
+          ],
           "move_points": 2,
           "can_charge": true,
           "intercept_bonus": 2,
@@ -177,25 +280,51 @@
           "counter_label": "",
           "charge_attack": {
             "log": "[Cible B] Charge sur {target} (-7 Vitalité).",
-            "effects": [{ "op": "modify_moral", "target": "target_ally", "amount": -7, "use_shield": true }]
+            "effects": [
+              {
+                "op": "modify_moral",
+                "target": "target_ally",
+                "amount": -2,
+                "use_shield": true,
+                "stat": "mind"
+              }
+            ]
           },
           "melee_attack": {
             "log": "[Cible B] Pression sur {target} (-6 Vitalité).",
-            "effects": [{ "op": "modify_moral", "target": "target_ally", "amount": -6, "use_shield": true }]
+            "effects": [
+              {
+                "op": "modify_moral",
+                "target": "target_ally",
+                "amount": -2,
+                "use_shield": true,
+                "stat": "mind"
+              }
+            ]
+          },
+          "characteristics": {
+            "esprit": 4,
+            "corps": 2,
+            "energie": 3
           }
         },
         {
           "id": "cible_garde",
           "name": "Cible C — Garde Active",
           "role": "Test Garde ⚠ & Contre",
-          "tags": ["garde"],
+          "tags": [
+            "garde"
+          ],
           "portrait": "res://assets/portraits/so_veteran.png",
           "appearance": {
             "head": "res://assets/modular/heads/so_agent.png",
             "top": "res://assets/modular/tops/blouson_so.png",
             "bottom": "res://assets/modular/bottoms/pantalon_so.png"
           },
-          "start_grid": [4, 2],
+          "start_grid": [
+            4,
+            2
+          ],
           "move_points": 2,
           "can_charge": true,
           "intercept_bonus": 3,
@@ -211,25 +340,65 @@
           "charge_attack": {
             "log": "[Cible C] Charge sur {target} (-9 Vitalité, Garde réarmée).",
             "effects": [
-              { "op": "set_counter_ready", "value": true },
-              { "op": "modify_moral", "target": "target_ally", "amount": -9, "use_shield": true }
+              {
+                "op": "set_counter_ready",
+                "value": true
+              },
+              {
+                "op": "modify_moral",
+                "target": "target_ally",
+                "amount": -2,
+                "use_shield": true,
+                "stat": "mind"
+              }
             ]
           },
           "melee_attack": {
             "log": "[Cible C] Attaque de zone (-6 Vitalité tous, Garde réarmée).",
             "effects": [
-              { "op": "set_counter_ready", "value": true },
-              { "op": "modify_moral", "target": "all_allies", "amount": -6, "use_shield": true }
+              {
+                "op": "set_counter_ready",
+                "value": true
+              },
+              {
+                "op": "modify_moral",
+                "target": "all_allies",
+                "amount": -2,
+                "use_shield": true,
+                "stat": "mind"
+              }
             ]
+          },
+          "characteristics": {
+            "esprit": 4,
+            "corps": 3,
+            "energie": 2
           }
         }
       ],
       "outcomes": {
-        "default_flags": { "labo_test_done": true },
+        "default_flags": {
+          "labo_test_done": true
+        },
         "win_summary": "Test Complet terminé : toutes les cibles neutralisées.",
-        "social_win": { "xp_all": 40, "regroup_squad": true, "move_to": "grille_labo", "next_dialogue": "labo_epilogue" },
-        "escaped": { "xp_all": 30, "regroup_squad": true, "move_to": "grille_labo", "next_dialogue": "labo_epilogue" },
-        "horloge_expiree": { "xp_all": 15, "regroup_squad": true, "move_to": "grille_labo", "next_dialogue": "labo_epilogue" }
+        "social_win": {
+          "xp_all": 40,
+          "regroup_squad": true,
+          "move_to": "grille_labo",
+          "next_dialogue": "labo_epilogue"
+        },
+        "escaped": {
+          "xp_all": 30,
+          "regroup_squad": true,
+          "move_to": "grille_labo",
+          "next_dialogue": "labo_epilogue"
+        },
+        "horloge_expiree": {
+          "xp_all": 15,
+          "regroup_squad": true,
+          "move_to": "grille_labo",
+          "next_dialogue": "labo_epilogue"
+        }
       }
     },
     "enc_labo_duel": {
@@ -245,7 +414,14 @@
         "enabled": false
       },
       "cover_tiles": [
-        { "x": 2, "y": 4, "label": "Couvert Lourd (+2 DD)", "defense_bonus": 2, "moral_absorb": 2, "blocks_movement": true }
+        {
+          "x": 2,
+          "y": 4,
+          "label": "Couvert Lourd (+2 DD)",
+          "defense_bonus": 2,
+          "moral_absorb": 2,
+          "blocks_movement": true
+        }
       ],
       "combat_interactables": [],
       "player_action_ids": [
@@ -260,14 +436,19 @@
           "id": "cible_duel",
           "name": "Cible Duel — Charge & Garde",
           "role": "Cible Isolée (Résist. 5)",
-          "tags": ["duel"],
+          "tags": [
+            "duel"
+          ],
           "portrait": "res://assets/portraits/so_veteran.png",
           "appearance": {
             "head": "res://assets/modular/heads/so_agent.png",
             "top": "res://assets/modular/tops/blouson_so.png",
             "bottom": "res://assets/modular/bottoms/pantalon_so.png"
           },
-          "start_grid": [4, 2],
+          "start_grid": [
+            4,
+            2
+          ],
           "move_points": 3,
           "can_charge": true,
           "intercept_bonus": 2,
@@ -283,23 +464,53 @@
           "charge_attack": {
             "log": "[Cible Duel] Charge sur {target} (-8 Vitalité).",
             "effects": [
-              { "op": "set_counter_ready", "value": true },
-              { "op": "modify_moral", "target": "target_ally", "amount": -8, "use_shield": true }
+              {
+                "op": "set_counter_ready",
+                "value": true
+              },
+              {
+                "op": "modify_moral",
+                "target": "target_ally",
+                "amount": -2,
+                "use_shield": true,
+                "stat": "mind"
+              }
             ]
           },
           "melee_attack": {
             "log": "[Cible Duel] Frappe sur {target} (-6 Vitalité).",
             "effects": [
-              { "op": "set_counter_ready", "value": true },
-              { "op": "modify_moral", "target": "target_ally", "amount": -6, "use_shield": true }
+              {
+                "op": "set_counter_ready",
+                "value": true
+              },
+              {
+                "op": "modify_moral",
+                "target": "target_ally",
+                "amount": -2,
+                "use_shield": true,
+                "stat": "mind"
+              }
             ]
+          },
+          "characteristics": {
+            "esprit": 2,
+            "corps": 3,
+            "energie": 4
           }
         }
       ],
       "outcomes": {
-        "default_flags": { "labo_duel_done": true },
+        "default_flags": {
+          "labo_duel_done": true
+        },
         "win_summary": "Test Isolé 1v1 terminé.",
-        "social_win": { "xp_all": 25, "regroup_squad": true, "move_to": "grille_labo", "next_dialogue": "labo_epilogue" }
+        "social_win": {
+          "xp_all": 25,
+          "regroup_squad": true,
+          "move_to": "grille_labo",
+          "next_dialogue": "labo_epilogue"
+        }
       }
     }
   }

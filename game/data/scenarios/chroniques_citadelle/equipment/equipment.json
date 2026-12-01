@@ -6,8 +6,12 @@
       "slot": "look_top",
       "sprite": "res://assets/modular/tops/parka_dalle.png",
       "desc": "Mailles souples adaptées aux rondes de rempart.",
-      "stat_mods": { "moral_max": 10 },
-      "skill_mods": { "escrime": 1 },
+      "stat_mods": {
+        "moral_max": 10
+      },
+      "skill_mods": {
+        "escrime": 1
+      },
       "unlocks_skills": [],
       "unlocks_actions": []
     },
@@ -17,8 +21,10 @@
       "slot": "look_top",
       "sprite": "res://assets/modular/tops/blouson_jean.png",
       "desc": "Toge brodée des archives de la Citadelle.",
-      "stat_mods": { "attitude": 2 },
-      "skill_mods": { "diplomatie": 1 },
+      "stat_mods": {},
+      "skill_mods": {
+        "diplomatie": 1
+      },
       "unlocks_skills": [],
       "unlocks_actions": []
     },
@@ -29,7 +35,9 @@
       "sprite": "res://assets/modular/bottoms/jean_gris_training.png",
       "desc": "Assure les appuis sur les dalles humides.",
       "stat_mods": {},
-      "skill_mods": { "esquive_lame": 1 },
+      "skill_mods": {
+        "esquive_lame": 1
+      },
       "unlocks_skills": [],
       "unlocks_actions": []
     },
@@ -39,7 +47,9 @@
       "slot": "arme",
       "desc": "Lame équilibrée de la garde frontalière.",
       "stat_mods": {},
-      "skill_mods": { "escrime": 1 },
+      "skill_mods": {
+        "escrime": 1
+      },
       "unlocks_skills": [],
       "unlocks_actions": []
     },
@@ -49,8 +59,12 @@
       "slot": "arme",
       "desc": "Active le Tir à distance (2–6 cases) sur la Frise.",
       "stat_mods": {},
-      "skill_mods": { "arcanes": 1 },
-      "combat_tags": ["ranged_shoot"],
+      "skill_mods": {
+        "arcanes": 1
+      },
+      "combat_tags": [
+        "ranged_shoot"
+      ],
       "ranged_bonus": 1,
       "ranged_label": "Arbalète",
       "unlocks_skills": [],
@@ -61,8 +75,12 @@
       "name": "Sceau d'argent de Valdor",
       "slot": "relique",
       "desc": "Insigne ancien inspirant le respect des soldats.",
-      "stat_mods": { "aura": 1 },
-      "skill_mods": { "diplomatie": 1 },
+      "stat_mods": {
+        "corps": 1
+      },
+      "skill_mods": {
+        "diplomatie": 1
+      },
       "unlocks_skills": [],
       "unlocks_actions": []
     }

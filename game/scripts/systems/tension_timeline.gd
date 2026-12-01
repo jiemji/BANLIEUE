@@ -18,6 +18,8 @@ const COMBAT_GRID_W: int = 8
 const COMBAT_GRID_H: int = 8
 const CHARGE_WINDOW_SECONDS: float = 10.0
 const CHARGE_STUN_RANK_PENALTY: int = 2
+const AUTO_TICK_INITIAL_DELAY: float = 0.45
+const AUTO_TICK_CHAIN_DELAY: float = 0.34
 
 var active: bool = false
 var encounter_id: String = ""
@@ -31,6 +33,9 @@ var interposition_shield: int = 0
 
 var selected_target_id: String = ""
 var awaiting_step: bool = false
+var auto_sliding_tick: bool = false
+var _auto_tick_timer: float = 0.0
+var auto_tick_paused_by_ui: bool = false
 var pending_beat_label: String = ""
 var last_event: Dictionary = {}
 var pending_enemy_charge: Dictionary = {}
@@ -79,32 +84,71 @@ func get_speed_stat_id() -> String:
 func get_ally_speed_stat(char_id: String) -> int:
 	return GameState.get_effective_characteristic(char_id, get_speed_stat_id())
 
-## Retourne la valeur de Vitesse/Énergie/Agilité d'un ennemi pour le tri intra-cran.
-## Si non renseignée explicitement, dérive de son délai speed (speed 2 -> 3, speed 3 -> 2).
+## Retourne la valeur de Vitesse/Énergie/Agilité d'un ennemi (effective si ses jauges C2 sont initialisées).
 func get_enemy_speed_stat(enemy: Dictionary) -> int:
-	var st_id: String = get_speed_stat_id()
+	return get_enemy_effective_characteristic(enemy, get_speed_stat_id())
+
+## Retourne la caractéristique effective (0..5) d'un ennemi : ceil(jauge / 2).
+func get_enemy_effective_characteristic(enemy: Dictionary, charac_id: String) -> int:
+	var g_v: Variant = enemy.get("gauges", {})
+	if g_v is Dictionary and (g_v as Dictionary).has(charac_id):
+		var cur: int = int((g_v as Dictionary).get(charac_id, 4))
+		return clampi(int((cur + 1) / 2), 0, 5)
 	var ch_v: Variant = enemy.get("characteristics", {})
-	if ch_v is Dictionary and (ch_v as Dictionary).has(st_id):
-		return int((ch_v as Dictionary).get(st_id, 3))
-	if enemy.has(st_id):
-		return int(enemy.get(st_id, 3))
-	return maxi(1, 5 - int(enemy.get("speed", 2)))
+	if ch_v is Dictionary and (ch_v as Dictionary).has(charac_id):
+		return clampi(int((ch_v as Dictionary).get(charac_id, 3)), 1, 5)
+	if enemy.has(charac_id):
+		return clampi(int(enemy.get(charac_id, 3)), 1, 5)
+	if charac_id == get_speed_stat_id():
+		return maxi(1, 5 - int(enemy.get("speed", 2)))
+	return 3
+
+## Retourne le résumé ordonné des 3 jauges C2 d'un ennemi.
+func get_enemy_gauges_summary(enemy: Dictionary) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var g_v: Variant = enemy.get("gauges", {})
+	var g_d: Dictionary = g_v as Dictionary if (g_v is Dictionary) else {}
+	var gm_v: Variant = enemy.get("gauges_max", {})
+	var gm_d: Dictionary = gm_v as Dictionary if (gm_v is Dictionary) else {}
+	for cdef in DataLoader.get_characteristics_catalog():
+		var ch_id: String = str(cdef.get("id", "")).strip_edges()
+		if ch_id == "":
+			continue
+		var lbl: String = str(cdef.get("label", ch_id))
+		var gmax: int = int(gm_d.get(ch_id, get_enemy_effective_characteristic(enemy, ch_id) * 2))
+		var cur: int = int(g_d.get(ch_id, gmax))
+		out.append({
+			"id": ch_id,
+			"label": lbl,
+			"short": lbl.substr(0, 3),
+			"cur": cur,
+			"max": gmax,
+			"eff": clampi(int((cur + 1) / 2), 0, 5)
+		})
+	return out
 
 func set_squad_manager(sm: Node) -> void:
 	_squad_manager = sm
 
 func _process(delta: float) -> void:
-	if not active or pending_enemy_charge.is_empty() or charge_timer_paused:
+	if not active or charge_timer_paused:
 		return
-	var tl: float = float(pending_enemy_charge.get("time_left", 0.0)) - delta
-	var tm: float = float(pending_enemy_charge.get("time_max", CHARGE_WINDOW_SECONDS))
-	if tl <= 0.0:
-		pending_enemy_charge["time_left"] = 0.0
-		charge_window_ticked.emit(0.0, tm)
-		resolve_pending_enemy_charge()
-	else:
-		pending_enemy_charge["time_left"] = tl
-		charge_window_ticked.emit(tl, tm)
+	if not pending_enemy_charge.is_empty():
+		var tl: float = float(pending_enemy_charge.get("time_left", 0.0)) - delta
+		var tm: float = float(pending_enemy_charge.get("time_max", CHARGE_WINDOW_SECONDS))
+		if tl <= 0.0:
+			pending_enemy_charge["time_left"] = 0.0
+			charge_window_ticked.emit(0.0, tm)
+			resolve_pending_enemy_charge()
+		else:
+			pending_enemy_charge["time_left"] = tl
+			charge_window_ticked.emit(tl, tm)
+		return
+	if auto_sliding_tick and awaiting_step and not auto_tick_paused_by_ui:
+		_auto_tick_timer -= delta
+		if _auto_tick_timer <= 0.0:
+			_auto_tick_timer = AUTO_TICK_CHAIN_DELAY
+			step_next_beat()
 
 ## Indique si l'horloge d'escalade (ex. CRS, Fourgon) est activée sur la rencontre active.
 func is_escalation_enabled() -> bool:
@@ -166,6 +210,9 @@ func start_encounter(enc_id: String) -> void:
 	interposition_shield = 0
 	selected_target_id = ""
 	awaiting_step = false
+	auto_sliding_tick = false
+	_auto_tick_timer = 0.0
+	auto_tick_paused_by_ui = false
 	pending_beat_label = ""
 	last_event = {}
 	pending_enemy_charge.clear()
@@ -178,7 +225,7 @@ func start_encounter(enc_id: String) -> void:
 	_pending_crisis_ids.clear()
 	_used_equip_actions.clear()
 	_arrival_seq_counter = 0
-	_interposition_absorb = 6
+	_interposition_absorb = 2
 	_explicit_ally_target_id = ""
 	_explicit_crisis_target_id = ""
 	_combat_blocked_cells.clear()
@@ -221,20 +268,40 @@ func start_encounter(enc_id: String) -> void:
 				idict["used"] = false
 				combat_interactables.append(idict)
 
-	# Ennemis depuis JSON avec positions initiales sur la grille 8x8
+	# Ennemis depuis JSON avec 3 jauges C2 symétriques et positions initiales sur la grille 8x8
+	var mind_sid: String = DataLoader.get_mind_stat_id()
+	var body_sid: String = DataLoader.get_body_stat_id()
+	var speed_sid: String = DataLoader.get_speed_stat_id()
 	var e_list_var: Variant = enc.get("enemies", [])
 	if e_list_var is Array:
 		for item in (e_list_var as Array):
 			if item is Dictionary:
 				var ed: Dictionary = (item as Dictionary).duplicate(true)
-				var res_max: int = maxi(1, int(ed.get("resolve_max", 3)))
-				ed["resolve"] = res_max
-				ed["resolve_max"] = res_max
+				var ch_v: Variant = ed.get("characteristics", {})
+				var ch_d: Dictionary = (ch_v as Dictionary).duplicate(true) if (ch_v is Dictionary) else {}
+				var m_val: int = clampi(int(ch_d.get(mind_sid, clampi(int(ed.get("dc_social", 10)) - 7, 2, 4))), 1, 5)
+				var b_val: int = clampi(int(ch_d.get(body_sid, clampi(int(ed.get("resolve_max", 3)), 2, 5))), 1, 5)
+				var s_val: int = clampi(int(ch_d.get(speed_sid, clampi(5 - int(ed.get("speed", 2)), 2, 4))), 1, 5)
+				ch_d[mind_sid] = m_val
+				ch_d[body_sid] = b_val
+				ch_d[speed_sid] = s_val
+				ed["characteristics"] = ch_d
+				var gm_d: Dictionary = {
+					mind_sid: m_val * 2,
+					body_sid: b_val * 2,
+					speed_sid: s_val * 2
+				}
+				ed["gauges_max"] = gm_d
+				ed["gauges"] = gm_d.duplicate()
+				ed["resolve"] = (m_val + b_val + s_val) * 2
+				ed["resolve_max"] = (m_val + b_val + s_val) * 2
 				ed["next_tick"] = int(ed.get("initial_tick", 2))
 				ed["counter_ready"] = bool(ed.get("has_counter_interrupt", false))
 				ed["defeated"] = false
 				ed["stunned"] = false
-				ed["move_points"] = int(ed.get("move_points", 2))
+				ed["pushed_since_turn"] = false
+				ed["last_ai_action"] = ""
+				ed["move_points"] = 3 if s_val >= 4 else int(ed.get("move_points", 2))
 				ed["can_charge"] = bool(ed.get("can_charge", true))
 				ed["intercept_bonus"] = int(ed.get("intercept_bonus", 1))
 				var sg_var: Variant = ed.get("start_grid", [])
@@ -349,10 +416,22 @@ func _apply_encounter_pre_modifiers(enc: Dictionary) -> void:
 			for en in enemies:
 				if _enemy_has_tag(en, t_tag):
 					if pm.has("resolve_delta"):
-						var min_res: int = maxi(1, int(pm.get("min_resolve", 1)))
-						var new_max: int = maxi(min_res, int(en.get("resolve_max", 3)) + int(pm.get("resolve_delta", 0)))
-						en["resolve_max"] = new_max
-						en["resolve"] = new_max
+						var b_sid: String = DataLoader.get_body_stat_id()
+						var gm_d: Dictionary = en.get("gauges_max", {}) as Dictionary
+						var g_d: Dictionary = en.get("gauges", {}) as Dictionary
+						var old_bm: int = int(gm_d.get(b_sid, 6))
+						var new_bm: int = maxi(2, old_bm + int(pm.get("resolve_delta", 0)) * 2)
+						gm_d[b_sid] = new_bm
+						g_d[b_sid] = new_bm
+						en["gauges_max"] = gm_d
+						en["gauges"] = g_d
+						var sum_max: int = 0
+						var sum_cur: int = 0
+						for gk_pm in gm_d.keys():
+							sum_max += int(gm_d.get(gk_pm, 0))
+							sum_cur += int(g_d.get(gk_pm, 0))
+						en["resolve_max"] = sum_max
+						en["resolve"] = sum_cur
 					if bool(pm.get("clear_counter", false)):
 						en["counter_ready"] = false
 
@@ -638,6 +717,9 @@ func trigger_combat_interactable(prop_id: String) -> Dictionary:
 	if _all_enemies_defeated():
 		_finish("social_win", _get_win_summary())
 		return {"executed": true, "success": success, "summary": final_msg}
+	if _all_allies_defeated():
+		_finish("defeat", "Toute l'équipe est hors-combat !")
+		return {"executed": true, "success": success, "summary": final_msg}
 
 	_ensure_valid_target()
 	_check_crisis_triggers()
@@ -784,17 +866,17 @@ func _compute_action_roll_params(adef: Dictionary, actor_id: String, target: Dic
 					bonus += int(rb.get("val", 1))
 					if bonus_lbl == "":
 						bonus_lbl = str(rb.get("label", ""))
-			elif btype == "aura_tiers":
-				var aura_tot: int = GameState.get_total_aura()
+			elif btype == "body_tiers" or btype == "aura_tiers":
+				var body_tot: int = GameState.get_total_group_body()
 				var tiers_v: Variant = rb.get("tiers", [])
 				if tiers_v is Array:
 					for tv in (tiers_v as Array):
 						if tv is Dictionary:
 							var td: Dictionary = tv as Dictionary
-							if aura_tot >= int(td.get("min_aura", 99)):
+							if body_tot >= int(td.get("min_val", td.get("min_aura", 99))):
 								bonus += int(td.get("val", 0))
 								if bonus_lbl == "":
-									bonus_lbl = "%s %d" % [str(rb.get("label_prefix", "Aura")), aura_tot]
+									bonus_lbl = "%s %d" % [str(rb.get("label_prefix", DataLoader.get_characteristic_label(DataLoader.get_body_stat_id()))), body_tot]
 								break
 
 	var cover_dc_bonus: int = 0
@@ -987,6 +1069,9 @@ func execute_player_action(action_id: String) -> void:
 	if _all_enemies_defeated():
 		_finish("social_win", _get_win_summary())
 		return
+	if _all_allies_defeated():
+		_finish("defeat", "Toute l'équipe est hors-combat !")
+		return
 
 	_ensure_valid_target()
 	_check_crisis_triggers()
@@ -1059,9 +1144,10 @@ func trigger_interruption(char_id: String) -> void:
 		if not bool(e.get("defeated", false)) and not bool(e.get("stunned", false)) and bool(e.get("counter_ready", false)):
 			e["counter_ready"] = false
 			counter_triggered = true
-			var c_msg: String = "CONTRE-INTERRUPTION ! %s tente un Coup de pression sur %s (-6 Moral) !" % [str(e.get("name", "")), cname]
+			var mind_lbl: String = DataLoader.get_characteristic_label(DataLoader.get_mind_stat_id())
+			var c_msg: String = "CONTRE-INTERRUPTION ! %s tente un Coup de pression sur %s (-2 %s) !" % [str(e.get("name", "")), cname, mind_lbl]
 			_push_log(c_msg)
-			_apply_moral_hit(char_id, -6)
+			apply_ally_stat_hit(char_id, "mind", -2, true)
 			_emit_feedback("counter", str(e.get("id", "")), str(e.get("name", "")), c_msg, true)
 
 	var m_tk: String = str(mode.get("target_kind", "none"))
@@ -1111,6 +1197,9 @@ func trigger_interruption(char_id: String) -> void:
 	if _all_enemies_defeated():
 		_finish("social_win", _get_win_summary())
 		return
+	if _all_allies_defeated():
+		_finish("defeat", "Toute l'équipe est hors-combat !")
+		return
 
 	_ensure_valid_target()
 	_sync_step_state()
@@ -1131,9 +1220,9 @@ func restrain_crisis(crisis_char_id: String) -> void:
 		if str(crisis_queue[i].get("char_id", "")) == crisis_char_id:
 			crisis_queue.remove_at(i)
 	_remove_pending_crisis(crisis_char_id)
-	GameState.modify_moral(crisis_char_id, 8)
+	GameState.modify_charac_gauge(crisis_char_id, "wounded", 2)
 	var cr_name: String = str(DataLoader.get_character(crisis_char_id).get("name", crisis_char_id))
-	var r_msg: String = "%s plaque %s contre le mur et le calme à temps : Crise d'autonomie contenue (+8 Moral) !" % [str(rescuer.get("name", "")), cr_name]
+	var r_msg: String = "%s plaque %s contre le mur et le calme à temps : État critique contenu (+2 jauge) !" % [str(rescuer.get("name", "")), cr_name]
 	_push_log(r_msg)
 	_emit_feedback("restrain", str(rescuer.get("char_id", "")), str(rescuer.get("name", "")), r_msg, false)
 	AudioRadio.play_cassette_click()
@@ -1179,6 +1268,9 @@ func step_next_beat() -> void:
 
 	if _all_enemies_defeated():
 		_finish("social_win", _get_win_summary())
+		return
+	if _all_allies_defeated():
+		_finish("defeat", "Toute l'équipe est hors-combat !")
 		return
 
 	_ensure_valid_target()
@@ -1305,6 +1397,7 @@ func get_available_actions_for_actor() -> Array[Dictionary]:
 	var has_ranged: bool = bool(rprof.get("has_ranged", false))
 
 	var enc: Dictionary = DataLoader.get_encounter(encounter_id)
+	var orig_idx: int = 0
 	for ad in _resolve_encounter_base_actions(enc):
 		var aid: String = str(ad.get("id", ""))
 		var pv: Dictionary = _build_action_preview(aid, actor_id)
@@ -1335,6 +1428,7 @@ func get_available_actions_for_actor() -> Array[Dictionary]:
 			"is_equipment": false,
 			"used": false,
 			"cost_tick": base_cost_tick,
+			"_orig_idx": orig_idx,
 			"min_range": min_r,
 			"max_range": max_r,
 			"range_label": r_tag,
@@ -1349,6 +1443,7 @@ func get_available_actions_for_actor() -> Array[Dictionary]:
 				("\n🔒 " + lock_reason) if lock_reason != "" else ""
 			]
 		})
+		orig_idx += 1
 
 	for eq_act in GameState.get_unlocked_equipment_actions(actor_id):
 		var eq_id: String = str(eq_act.get("id", ""))
@@ -1375,6 +1470,7 @@ func get_available_actions_for_actor() -> Array[Dictionary]:
 			"is_equipment": true,
 			"used": is_used,
 			"cost_tick": eq_cost_tick,
+			"_orig_idx": orig_idx,
 			"min_range": min_re,
 			"max_range": max_re,
 			"range_label": r_tage,
@@ -1383,6 +1479,7 @@ func get_available_actions_for_actor() -> Array[Dictionary]:
 			"locked_reason": eq_lock,
 			"tooltip": "%s\nPortée : %s · Coût : → CRAN +%d\n%s" % [str(eq_act.get("desc", str(eq_def.get("desc", "")))), r_tage, eq_cost_tick, str(pv_eq.get("roll_formula", ""))]
 		})
+		orig_idx += 1
 
 	if can_escape_now():
 		out.append({
@@ -1393,6 +1490,7 @@ func get_available_actions_for_actor() -> Array[Dictionary]:
 			"is_equipment": false,
 			"used": false,
 			"cost_tick": 0,
+			"_orig_idx": orig_idx,
 			"min_range": 0,
 			"max_range": 0,
 			"range_label": "∞",
@@ -1401,6 +1499,22 @@ func get_available_actions_for_actor() -> Array[Dictionary]:
 			"locked_reason": "",
 			"tooltip": str(_escape_cfg.get("summary", "Repli immédiat de toute la bande."))
 		})
+
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var esc_a: int = 1 if str(a.get("id", "")) == "act_escape_now" else 0
+		var esc_b: int = 1 if str(b.get("id", "")) == "act_escape_now" else 0
+		if esc_a != esc_b:
+			return esc_a < esc_b
+		var ca: int = int(a.get("cost_tick", 2))
+		var cb: int = int(b.get("cost_tick", 2))
+		if ca != cb:
+			return ca < cb
+		var eqa: int = 1 if bool(a.get("is_equipment", false)) else 0
+		var eqb: int = 1 if bool(b.get("is_equipment", false)) else 0
+		if eqa != eqb:
+			return eqa < eqb
+		return int(a.get("_orig_idx", 0)) < int(b.get("_orig_idx", 0))
+	)
 	return out
 
 func action_has_alive_enemies() -> bool:
@@ -1709,13 +1823,8 @@ func get_ordered_rail_entries() -> Array[Dictionary]:
 	for a in allies:
 		var cid: String = str(a.get("char_id", ""))
 		var cdef: Dictionary = DataLoader.get_character(cid)
-		var st: Dictionary = GameState.get_member_state(cid)
 		var portrait_p: String = str(cdef.get("portrait", ""))
-		var att_val: int = GameState.get_effective_attitude_for(cid)
-		var aura_val: int = GameState.get_effective_aura_for(cid)
-		var moral_val: int = int(st.get("moral", 60))
-		var moral_max_val: int = GameState.get_effective_moral_max(cid)
-		var stress_thr: int = GameState.get_effective_stress_threshold(cid)
+		var g_sum: Array[Dictionary] = GameState.get_member_gauges_summary(cid)
 		if bool(a.get("present", false)):
 			var nt: int = int(a.get("next_tick", 0))
 			var r_ready: bool = bool(a.get("reaction_ready", false))
@@ -1757,11 +1866,7 @@ func get_ordered_rail_entries() -> Array[Dictionary]:
 				"intent": sp_name,
 				"counter_ready": false,
 				"selected": false,
-				"attitude": att_val,
-				"aura": aura_val,
-				"moral": moral_val,
-				"moral_max": moral_max_val,
-				"stress_threshold": stress_thr,
+				"gauges_summary": g_sum,
 				"reaction_ready": r_ready,
 				"specialty_name": sp_name,
 				"in_crisis": in_crisis,
@@ -1769,7 +1874,7 @@ func get_ordered_rail_entries() -> Array[Dictionary]:
 				"crisis_label": cr_label,
 				"sort_rank": s_rank
 			})
-		else:
+		elif not bool(a.get("ko", false)):
 			entries.append({
 				"kind": "reinforcement",
 				"id": cid,
@@ -1784,10 +1889,7 @@ func get_ordered_rail_entries() -> Array[Dictionary]:
 				"intent": "En approche",
 				"counter_ready": false,
 				"selected": false,
-				"attitude": att_val,
-				"aura": aura_val,
-				"moral": moral_val,
-				"moral_max": moral_max_val,
+				"gauges_summary": g_sum,
 				"sort_rank": 3
 			})
 	for e in enemies:
@@ -1795,8 +1897,7 @@ func get_ordered_rail_entries() -> Array[Dictionary]:
 			var eid: String = str(e.get("id", ""))
 			var is_e_acting: bool = (eid == charging_eid) or (not _pending_enemy_ids.is_empty() and _pending_enemy_ids[0] == eid and _pending_crisis_ids.is_empty() and _is_enemy_before_ally_at_zero())
 			var is_e_stun: bool = bool(e.get("stunned", false))
-			var e_res: int = int(e.get("resolve", 1))
-			var e_res_max: int = int(e.get("resolve_max", 1))
+			var e_gsum: Array[Dictionary] = get_enemy_gauges_summary(e)
 			entries.append({
 				"kind": "enemy",
 				"id": eid,
@@ -1805,18 +1906,18 @@ func get_ordered_rail_entries() -> Array[Dictionary]:
 				"arrival_seq": int(e.get("arrival_seq", 0)),
 				"speed_stat": get_enemy_speed_stat(e),
 				"color": "#d92b2b",
-				"sub": "💫 Assommé" if is_e_stun else ("Rés.%d/%d" % [e_res, e_res_max]),
+				"sub": "💫 Assommé" if is_e_stun else ("⚓ En appui" if bool(e.get("pushed_since_turn", false)) else ""),
 				"portrait": str(e.get("portrait", "res://assets/portraits/so_agent.png")),
 				"acting": is_e_acting,
 				"stunned": is_e_stun,
+				"pushed_since_turn": bool(e.get("pushed_since_turn", false)),
 				"is_charging": eid == charging_eid,
 				"grid_x": int(e.get("grid_x", 4)),
 				"grid_y": int(e.get("grid_y", 2)),
 				"intent": str(e.get("intent_label", "")),
 				"counter_ready": bool(e.get("counter_ready", false)) and not is_e_stun,
 				"counter_label": str(e.get("counter_label", "")),
-				"resolve": e_res,
-				"resolve_max": e_res_max,
+				"gauges_summary": e_gsum,
 				"role": str(e.get("role", "")),
 				"selected": (eid == selected_target_id),
 				"sort_rank": 0 if is_e_acting else 2
@@ -1995,8 +2096,36 @@ func _check_timed_events() -> void:
 				if fx_id == "passing_train":
 					train_fantome_arrived_sig.emit()
 
+## Cherche une case libre de couvert (ou adjacente) à portée de déplacement pour un PNJ tactique.
+func _find_tactical_cover_cell(ex: int, ey: int, tx: int, ty: int, max_steps: int, enemy_id: String) -> Vector2i:
+	var best: Vector2i = Vector2i(-1, -1)
+	var best_sc: int = -999
+	for cov in cover_tiles:
+		var cx: int = int(cov.get("x", 0))
+		var cy: int = int(cov.get("y", 1))
+		for dx in range(-1, 2):
+			for dy in range(-1, 2):
+				if not bool(cov.get("blocks_movement", false)) and (dx != 0 or dy != 0):
+					continue
+				var nx: int = clampi(cx + dx, 0, COMBAT_GRID_W - 1)
+				var ny: int = clampi(cy + dy, 1, COMBAT_GRID_H - 1)
+				if not is_combat_cell_walkable(nx, ny, "enemy", enemy_id):
+					continue
+				var step_d: int = abs(nx - ex) + abs(ny - ey)
+				if step_d > max_steps:
+					continue
+				var tgt_d: int = grid_distance(nx, ny, tx, ty)
+				if tgt_d < 2 or tgt_d > 5:
+					continue
+				var sc: int = 20 - step_d * 3 + (6 if tgt_d >= 3 else 0)
+				if sc > best_sc:
+					best_sc = sc
+					best = Vector2i(nx, ny)
+	return best
+
 func _execute_enemy_turn(enemy: Dictionary) -> void:
 	enemy["stunned"] = false
+	enemy["pushed_since_turn"] = false
 	var eid: String = str(enemy.get("id", ""))
 	var ename: String = str(enemy.get("name", eid))
 	var bark: String = str(enemy.get("bark", ""))
@@ -2013,59 +2142,145 @@ func _execute_enemy_turn(enemy: Dictionary) -> void:
 	var ay: int = int(tgt_ally.get("grid_y", 6))
 	var dist: int = grid_distance(ex, ey, ax, ay)
 
-	if dist <= 1:
+	var mind_id: String = DataLoader.get_mind_stat_id()
+	var body_id: String = DataLoader.get_body_stat_id()
+	var speed_id: String = DataLoader.get_speed_stat_id()
+	var e_mind: int = get_enemy_effective_characteristic(enemy, mind_id)
+	var e_body: int = get_enemy_effective_characteristic(enemy, body_id)
+	var e_speed: int = get_enemy_effective_characteristic(enemy, speed_id)
+	var mp_e: int = 3 if e_speed >= 4 else maxi(1, int(enemy.get("move_points", 2)))
+	var last_act: String = str(enemy.get("last_ai_action", ""))
+
+	# Custom hook prioritaire si défini
+	if str(enemy.get("custom_script", "")) != "":
+		var moved_c: bool = _move_enemy_toward(enemy, ax, ay, mp_e) if dist > 1 else false
+		if moved_c:
+			_push_log("%s avance sur (%d, %d) face à %s." % [ename, int(enemy.get("grid_x", ex)), int(enemy.get("grid_y", ey)), target_aname])
 		_apply_enemy_attack_hit(eid, enemy, target_aid, target_aname, false)
-		enemy["next_tick"] = int(enemy.get("speed", 2))
+		enemy["next_tick"] = 1 if e_speed >= 4 else (3 if e_body >= 4 else 2)
 		enemy["arrival_seq"] = allocate_arrival_seq()
-		var line_m: String = bark if bark != "" else ("%s frappe au contact sur %s !" % [ename, target_aname])
-		_emit_feedback("enemy", eid, ename, line_m, true)
+		_emit_feedback("enemy", eid, ename, bark if bark != "" else ("%s passe à l'offensive !" % ename), true)
 		return
 
-	if dist >= 2 and dist <= 5 and bool(enemy.get("can_charge", true)):
-		var landing: Vector2i = find_closest_adjacent_cell(ex, ey, ax, ay, "enemy", eid)
-		if landing.x >= 0:
-			var cw_v: Variant = DataLoader.get_ruleset_value("charge_window", {})
-			var cw_d: Dictionary = cw_v as Dictionary if (cw_v is Dictionary) else {}
-			var stat_id: String = str(cw_d.get("stat_id", "energie"))
-			var att_ch_v: Variant = enemy.get("characteristics", {})
-			var att_ch: Dictionary = att_ch_v as Dictionary if (att_ch_v is Dictionary) else {}
-			var att_stat: int = int(att_ch.get(stat_id, enemy.get(stat_id, 3)))
-			var def_stat: int = GameState.get_effective_characteristic(target_aid, stat_id)
-			var cw_sec: float = compute_charge_window_seconds(att_stat, def_stat)
-			pending_enemy_charge = {
-				"enemy_id": eid,
-				"enemy_name": ename,
-				"target_ally_id": target_aid,
-				"target_ally_name": target_aname,
-				"from_x": ex,
-				"from_y": ey,
-				"to_x": landing.x,
-				"to_y": landing.y,
-				"target_x": ax,
-				"target_y": ay,
-				"time_left": cw_sec,
-				"time_max": cw_sec,
-				"attempted_allies": []
-			}
-			var alert_msg: String = "⚡ ALERTE CHARGE (%d s) ! %s fonce vers %s (%d,%d) — déclenche une Interception depuis un PJ !" % [int(round(cw_sec)), ename, target_aname, landing.x, landing.y]
-			_push_log(alert_msg)
-			AudioRadio.play_charge_alert()
-			_sync_step_state()
-			_emit_feedback("charge_alert", eid, ename, alert_msg, true)
-			charge_window_started.emit(pending_enemy_charge.duplicate(true))
-			timeline_updated.emit()
-			return
+	# Q3-A : IA à score d'utilité pondéré par (Esprit, Corps, Énergie)
+	var landing: Vector2i = find_closest_adjacent_cell(ex, ey, ax, ay, "enemy", eid) if (dist >= 2 and dist <= 5 and bool(enemy.get("can_charge", true))) else Vector2i(-1, -1)
+	var can_ch_now: bool = landing.x >= 0
+	var sc_fast: int = e_speed * 26 + (16 if dist <= 3 else 0) - (14 if last_act == "fast_harass" else 0)
+	var sc_tac: int = e_mind * 27 + (16 if dist >= 2 else -6) + (14 if (bool(enemy.get("has_counter_interrupt", false)) and not bool(enemy.get("counter_ready", false))) else 0) - (12 if last_act == "tactical_ranged" else 0)
+	var sc_ch: int = (e_body * 24 + e_speed * 8 + (12 if dist <= 4 else 0) - (30 if (e_mind >= 4 and e_body <= 2) else 0) - (16 if last_act == "heavy_charge" else 0)) if can_ch_now else -999
+	var sc_heavy: int = e_body * 27 + (22 if dist <= 1 else (8 if dist <= 1 + mp_e else -20)) - (12 if last_act == "heavy_melee" else 0)
 
-	var mp_e: int = maxi(1, int(enemy.get("move_points", 2)))
-	var moved_e: bool = _move_enemy_toward(enemy, ax, ay, mp_e)
-	var new_dist: int = grid_distance(int(enemy.get("grid_x", ex)), int(enemy.get("grid_y", ey)), ax, ay)
-	if moved_e:
-		_push_log("%s avance sur (%d, %d) face à %s (dist. %dc)." % [ename, int(enemy.get("grid_x", ex)), int(enemy.get("grid_y", ey)), target_aname, new_dist])
-	_apply_enemy_attack_hit(eid, enemy, target_aid, target_aname, false)
-	enemy["next_tick"] = int(enemy.get("speed", 2))
-	enemy["arrival_seq"] = allocate_arrival_seq()
-	var line_msg: String = bark if bark != "" else ("%s passe à l'offensive !" % ename)
-	_emit_feedback("enemy", eid, ename, line_msg, true)
+	var best_act: String = "fast_harass"
+	var best_sc: int = sc_fast
+	if sc_tac > best_sc:
+		best_sc = sc_tac
+		best_act = "tactical_ranged"
+	if sc_ch > best_sc:
+		best_sc = sc_ch
+		best_act = "heavy_charge"
+	if sc_heavy > best_sc:
+		best_sc = sc_heavy
+		best_act = "heavy_melee"
+
+	enemy["last_ai_action"] = best_act
+
+	if best_act == "heavy_charge":
+		var cw_v: Variant = DataLoader.get_ruleset_value("charge_window", {})
+		var cw_d: Dictionary = cw_v as Dictionary if (cw_v is Dictionary) else {}
+		var stat_id: String = str(cw_d.get("stat_id", speed_id))
+		var att_stat: int = get_enemy_effective_characteristic(enemy, stat_id)
+		var def_stat: int = GameState.get_effective_characteristic(target_aid, stat_id)
+		var cw_sec: float = compute_charge_window_seconds(att_stat, def_stat)
+		pending_enemy_charge = {
+			"enemy_id": eid,
+			"enemy_name": ename,
+			"target_ally_id": target_aid,
+			"target_ally_name": target_aname,
+			"from_x": ex,
+			"from_y": ey,
+			"to_x": landing.x,
+			"to_y": landing.y,
+			"target_x": ax,
+			"target_y": ay,
+			"time_left": cw_sec,
+			"time_max": cw_sec,
+			"attempted_allies": []
+		}
+		var alert_msg: String = "⚡ ALERTE CHARGE (%d s) ! %s fonce vers %s (%d,%d) — déclenche une Interception depuis un PJ !" % [int(round(cw_sec)), ename, target_aname, landing.x, landing.y]
+		_push_log(alert_msg)
+		AudioRadio.play_charge_alert()
+		_sync_step_state()
+		_emit_feedback("charge_alert", eid, ename, alert_msg, true)
+		charge_window_started.emit(pending_enemy_charge.duplicate(true))
+		timeline_updated.emit()
+		return
+
+	if best_act == "tactical_ranged":
+		var cov_dest: Vector2i = _find_tactical_cover_cell(ex, ey, ax, ay, mp_e, eid)
+		if cov_dest.x >= 0 and (cov_dest.x != ex or cov_dest.y != ey):
+			enemy["grid_x"] = cov_dest.x
+			enemy["grid_y"] = cov_dest.y
+			_push_log("%s se repositionne à couvert (%d,%d)." % [ename, cov_dest.x, cov_dest.y])
+		elif dist <= 1:
+			var step_back: Vector2i = _find_tactical_cover_cell(ex, ey, ax, ay, mp_e, eid)
+			if step_back.x >= 0:
+				enemy["grid_x"] = step_back.x
+				enemy["grid_y"] = step_back.y
+		var mind_dmg: int = 3 if e_mind >= 4 else 2
+		apply_ally_stat_hit(target_aid, "mind", -mind_dmg, true)
+		var garde_txt: String = ""
+		if e_mind >= 3 or bool(enemy.get("has_counter_interrupt", false)):
+			enemy["counter_ready"] = true
+			garde_txt = " + Garde ⚠"
+		var next_t: int = 1 if (e_mind >= 4 and e_speed >= 4) else 2
+		enemy["next_tick"] = next_t
+		enemy["arrival_seq"] = allocate_arrival_seq()
+		var t_msg: String = "🎯 %s harcèle à distance %s (-%d %s%s, → CRAN +%d)." % [ename, target_aname, mind_dmg, DataLoader.get_characteristic_label(mind_id), garde_txt, next_t]
+		_push_log(t_msg)
+		_emit_feedback("enemy", eid, ename, t_msg, true)
+		return
+
+	if best_act == "fast_harass":
+		var moved_f: bool = _move_enemy_toward(enemy, ax, ay, mp_e) if dist > 2 else false
+		var new_d_f: int = grid_distance(int(enemy.get("grid_x", ex)), int(enemy.get("grid_y", ey)), ax, ay)
+		if moved_f:
+			_push_log("%s bondit sur (%d,%d) face à %s." % [ename, int(enemy.get("grid_x", ex)), int(enemy.get("grid_y", ey)), target_aname])
+		if new_d_f <= 3:
+			var spd_dmg: int = 2 if e_speed >= 4 else 1
+			apply_ally_stat_hit(target_aid, "body", -1, true)
+			apply_ally_stat_hit(target_aid, "speed", -spd_dmg, true)
+			var f_msg: String = "⚡ %s lance une attaque rapide sur %s (-1 %s, -%d %s, → CRAN +1) !" % [ename, target_aname, DataLoader.get_characteristic_label(body_id), spd_dmg, DataLoader.get_characteristic_label(speed_id)]
+			_push_log(f_msg)
+			_emit_feedback("enemy", eid, ename, f_msg, true)
+		else:
+			var f_adv: String = "%s presse le pas en cadence rapide (→ CRAN +1)." % ename
+			_push_log(f_adv)
+			_emit_feedback("enemy", eid, ename, f_adv, false)
+		enemy["next_tick"] = 1
+		enemy["arrival_seq"] = allocate_arrival_seq()
+		return
+
+	# heavy_melee
+	var moved_h: bool = _move_enemy_toward(enemy, ax, ay, mp_e) if dist > 1 else false
+	var new_d_h: int = grid_distance(int(enemy.get("grid_x", ex)), int(enemy.get("grid_y", ey)), ax, ay)
+	if moved_h:
+		_push_log("%s avance sur (%d,%d) face à %s (dist. %dc)." % [ename, int(enemy.get("grid_x", ex)), int(enemy.get("grid_y", ey)), target_aname, new_d_h])
+	if new_d_h <= 1:
+		_apply_enemy_attack_hit(eid, enemy, target_aid, target_aname, false)
+		var h_tick: int = 3 if e_body >= 4 else 2
+		enemy["next_tick"] = h_tick
+		enemy["arrival_seq"] = allocate_arrival_seq()
+		var h_msg: String = bark if bark != "" else ("%s frappe lourdement %s (→ CRAN +%d) !" % [ename, target_aname, h_tick])
+		_emit_feedback("enemy", eid, ename, h_msg, true)
+	else:
+		apply_ally_stat_hit(target_aid, "mind", -1, true)
+		if e_mind >= 3 or bool(enemy.get("has_counter_interrupt", false)):
+			enemy["counter_ready"] = true
+		enemy["next_tick"] = 1
+		enemy["arrival_seq"] = allocate_arrival_seq()
+		var p_msg: String = "%s met la pression en avançant sur %s (-1 %s, → CRAN +1)." % [ename, target_aname, DataLoader.get_characteristic_label(mind_id)]
+		_push_log(p_msg)
+		_emit_feedback("enemy", eid, ename, p_msg, false)
 
 func _pick_closest_present_ally(ex: int, ey: int) -> Dictionary:
 	var best: Dictionary = {}
@@ -2077,8 +2292,10 @@ func _pick_closest_present_ally(ex: int, ey: int) -> Dictionary:
 		var ay: int = int(a.get("grid_y", 6))
 		var d: int = grid_distance(ex, ey, ax, ay)
 		var cid: String = str(a.get("char_id", ""))
-		var moral_v: int = int(GameState.get_member_state(cid).get("moral", 60))
-		var score: int = d * 1000 + moral_v
+		if GameState.is_member_ko(cid):
+			continue
+		var lowest_g: int = GameState.get_gauge_value(cid, GameState.get_most_wounded_stat_id(cid, true))
+		var score: int = d * 100 + lowest_g
 		if score < best_score:
 			best_score = score
 			best = a
@@ -2133,7 +2350,7 @@ func _apply_enemy_attack_hit(eid: String, enemy: Dictionary, target_aid: String,
 			_push_log(atk_log)
 		_execute_effect_bricks(atk.get("effects", []), ctx)
 	else:
-		_apply_moral_hit(target_aid, -7 if is_charge else -5)
+		apply_ally_stat_hit(target_aid, DataLoader.get_body_stat_id(), -2 if is_charge else -1, true)
 
 func _get_ally_charge_intercept_params(char_id: String, enemy: Dictionary) -> Dictionary:
 	return CombatChargeControllerScript.get_ally_intercept_params(self, char_id, enemy)
@@ -2150,33 +2367,58 @@ func trigger_charge_interception(ally_id: String) -> Dictionary:
 func resolve_pending_enemy_charge() -> void:
 	CombatChargeControllerScript.resolve_pending_charge(self)
 
-func _apply_moral_hit(char_id: String, delta: int) -> void:
+func apply_ally_stat_hit(char_id: String, stat_id_or_slot: String, delta: int, use_shield: bool = true) -> void:
 	var final_delta: int = delta
-	if final_delta < 0:
+	var target_stat: String = DataLoader.resolve_stat_alias(stat_id_or_slot)
+	if use_shield and final_delta < 0:
 		var cov_a: Dictionary = get_entity_cover_info("ally", char_id)
 		if bool(cov_a.get("in_cover", false)):
-			var cov_abs: int = int(cov_a.get("moral_absorb", 2))
-			if cov_abs > 0:
-				final_delta = mini(0, final_delta + cov_abs)
-				_push_log("🛡️ Couvert (%s) : impact moral réduit de %d !" % [str(cov_a.get("label", "Abri")), cov_abs])
-	if interposition_shield > 0 and final_delta < 0:
+			var cov_abs: int = mini(1, int(cov_a.get("moral_absorb", 1)))
+			if cov_abs > 0 and final_delta < -1:
+				final_delta = mini(-1, final_delta + cov_abs)
+				_push_log("🛡️ Couvert (%s) : impact sur %s amorti de %d !" % [str(cov_a.get("label", "Abri")), target_stat, cov_abs])
+	if use_shield and interposition_shield > 0 and final_delta < 0:
 		final_delta = mini(0, final_delta + _interposition_absorb)
 		interposition_shield = maxi(0, interposition_shield - 1)
 		if interposition_shield == 0:
-			_interposition_absorb = 6
-		_push_log("Interposition : l'impact sur le Moral est amorti !")
-	GameState.modify_moral(char_id, final_delta)
+			_interposition_absorb = 2
+		_push_log("Interposition : l'impact sur %s est amorti !" % target_stat)
+	var was_ko: bool = GameState.is_member_ko(char_id)
+	GameState.modify_charac_gauge(char_id, target_stat, final_delta)
+	if GameState.is_member_ko(char_id) and not was_ko:
+		var ally_d: Dictionary = _find_ally(char_id)
+		if not ally_d.is_empty():
+			ally_d["stunned"] = true
+			ally_d["reaction_ready"] = false
+			ally_d["ko"] = true
+			ally_d["present"] = false
+			ally_d["move_points_left"] = 0
+		_remove_pending_crisis(char_id)
+		for ci in range(crisis_queue.size() - 1, -1, -1):
+			if str(crisis_queue[ci].get("char_id", "")) == char_id:
+				crisis_queue.remove_at(ci)
+		var cname: String = str(DataLoader.get_character(char_id).get("name", char_id))
+		var ko_msg: String = "💥 %s tombe hors-combat (%s à 0) !" % [cname, target_stat]
+		_push_log(ko_msg)
+		_emit_feedback("ko", char_id, cname, ko_msg, true)
+
+func _apply_moral_hit(char_id: String, delta: int) -> void:
+	var scaled: int = delta
+	if delta <= -4:
+		scaled = -maxi(1, int(round(abs(delta) / 3.5)))
+	elif delta >= 4:
+		scaled = maxi(1, int(round(delta / 3.5)))
+	apply_ally_stat_hit(char_id, DataLoader.get_mind_stat_id(), scaled, true)
 
 func _check_crisis_triggers() -> void:
 	for a in allies:
 		if not bool(a.get("present", false)):
 			continue
 		var cid: String = str(a.get("char_id", ""))
-		var st: Dictionary = GameState.get_member_state(cid)
+		if GameState.is_member_ko(cid):
+			continue
 		var cdef: Dictionary = DataLoader.get_character(cid)
-		var moral: int = int(st.get("moral", 60))
-		var threshold: int = GameState.get_effective_stress_threshold(cid)
-		if moral <= threshold and not _is_in_crisis_queue(cid) and not GameState.has_flag("crisis_done_" + cid):
+		if GameState.is_member_critical(cid) and not _is_in_crisis_queue(cid) and not GameState.has_flag("crisis_done_" + cid):
 			GameState.set_flag("crisis_done_" + cid, true)
 			crisis_queue.append({
 				"char_id": cid,
@@ -2216,38 +2458,59 @@ func _execute_autonomous_crisis(cid: String) -> void:
 	elif not cr_cfg.is_empty():
 		_execute_effect_bricks(cr_cfg.get("effects", []), ctx)
 	else:
-		GameState.modify_moral(cid, -5)
+		GameState.modify_charac_gauge(cid, DataLoader.get_mind_stat_id(), -1)
 	var c_msg: String = _format_combat_log(str(cr_cfg.get("log", "CRISE D'AUTONOMIE ! {actor} agit sous pression sans attendre les ordres !")), ctx)
 	_push_log(c_msg)
 	_emit_feedback("crisis", cid, cname, c_msg, true)
 
+func _should_pause_before_last_clock_tick() -> bool:
+	return is_escalation_enabled() and crs_ticks <= 1 and not get_ready_reactions().is_empty()
+
 func _sync_step_state() -> void:
 	if not active:
 		awaiting_step = false
+		auto_sliding_tick = false
+		_auto_tick_timer = 0.0
 		pending_beat_label = ""
 		return
 	if is_charge_window_active():
 		awaiting_step = false
+		auto_sliding_tick = false
+		_auto_tick_timer = 0.0
 		pending_beat_label = ""
 		return
 	if not _pending_crisis_ids.is_empty():
 		var cid: String = _pending_crisis_ids[0]
 		var cname: String = str(DataLoader.get_character(cid).get("name", cid))
 		awaiting_step = true
+		auto_sliding_tick = false
+		_auto_tick_timer = 0.0
 		pending_beat_label = "Crise : %s !" % cname
 		return
 	if _is_enemy_before_ally_at_zero():
 		var eid: String = _pending_enemy_ids[0]
 		var ed: Dictionary = _find_enemy(eid)
 		awaiting_step = true
+		auto_sliding_tick = false
+		_auto_tick_timer = 0.0
 		pending_beat_label = "Action : %s" % str(ed.get("name", eid))
 		return
 	if not _get_earliest_tick_zero_ally().is_empty():
 		awaiting_step = false
+		auto_sliding_tick = false
+		_auto_tick_timer = 0.0
 		pending_beat_label = ""
 		return
 	awaiting_step = true
-	pending_beat_label = "Avancer au cran suivant"
+	if _should_pause_before_last_clock_tick():
+		auto_sliding_tick = false
+		_auto_tick_timer = 0.0
+		pending_beat_label = "⚠ Dernier cran %s (⚡ possible) — Avancer" % get_escalation_short_label()
+	else:
+		if not auto_sliding_tick:
+			auto_sliding_tick = true
+			_auto_tick_timer = AUTO_TICK_INITIAL_DELAY
+		pending_beat_label = "Glissement auto vers le cran suivant…"
 
 func _emit_feedback(kind: String, actor_id: String, actor_name: String, text: String, shake: bool) -> void:
 	last_event = {
@@ -2322,18 +2585,89 @@ func _get_first_active_enemy() -> Dictionary:
 	return best
 
 func _damage_enemy(enemy: Dictionary, dmg: int) -> void:
+	damage_enemy_stat(enemy, DataLoader.get_body_stat_id(), dmg)
+
+func damage_enemy_stat(enemy: Dictionary, stat_id_or_slot: String, dmg: int) -> void:
+	if dmg <= 0 or enemy.is_empty() or bool(enemy.get("defeated", false)):
+		return
+	var stat_id: String = DataLoader.resolve_stat_alias(stat_id_or_slot)
+	var gauges_v: Variant = enemy.get("gauges", {})
+	if gauges_v is Dictionary and not (gauges_v as Dictionary).is_empty():
+		var gauges: Dictionary = gauges_v as Dictionary
+		if not gauges.has(stat_id):
+			var fallback_key: String = DataLoader.get_body_stat_id()
+			stat_id = fallback_key if gauges.has(fallback_key) else str(gauges.keys()[0])
+		var cur_g: int = int(gauges.get(stat_id, 0))
+		var nxt_g: int = maxi(0, cur_g - dmg)
+		gauges[stat_id] = nxt_g
+		enemy["gauges"] = gauges
+		var total_g: int = 0
+		var min_g: int = 999
+		for gk in gauges.keys():
+			var gv: int = int(gauges.get(gk, 0))
+			total_g += gv
+			if gv < min_g:
+				min_g = gv
+		enemy["resolve"] = 0 if min_g <= 0 else total_g
+		if nxt_g <= 0:
+			enemy["defeated"] = true
+			enemy["ko"] = true
+			_remove_pending_enemy(str(enemy.get("id", "")))
+			_push_log("→ %s est hors-combat (%s à 0) !" % [str(enemy.get("name", "")), stat_id])
+		return
 	var r: int = int(enemy.get("resolve", 1)) - dmg
 	enemy["resolve"] = maxi(0, r)
 	if r <= 0:
 		enemy["defeated"] = true
+		enemy["ko"] = true
 		_remove_pending_enemy(str(enemy.get("id", "")))
 		_push_log("→ %s lâche l'affaire et recule !" % str(enemy.get("name", "")))
+
+func apply_push_to_enemy(enemy: Dictionary, push_ticks: int, is_brilliant: bool = false) -> Dictionary:
+	if push_ticks <= 0 or enemy.is_empty() or bool(enemy.get("defeated", false)):
+		return {"applied": 0, "blocked_by_anchor": false, "reduced_by_body": false, "capped": false}
+	if bool(enemy.get("pushed_since_turn", false)):
+		_push_log("⚓ %s est en appui et résiste à la projection !" % str(enemy.get("name", "")))
+		return {"applied": 0, "blocked_by_anchor": true, "reduced_by_body": false, "capped": false}
+	var eff_push: int = push_ticks
+	var reduced_by_body: bool = false
+	var e_body: int = get_enemy_effective_characteristic(enemy, DataLoader.get_body_stat_id())
+	if e_body >= 4 and not is_brilliant:
+		eff_push = maxi(0, eff_push - 1)
+		reduced_by_body = true
+	if eff_push <= 0:
+		return {"applied": 0, "blocked_by_anchor": false, "reduced_by_body": reduced_by_body, "capped": false}
+	var old_t: int = int(enemy.get("next_tick", 1))
+	var cap_t: int = 99 if bool(enemy.get("stunned", false)) else maxi(old_t, 4)
+	var new_t: int = mini(cap_t, old_t + eff_push)
+	var applied: int = maxi(0, new_t - old_t)
+	enemy["next_tick"] = new_t
+	enemy["arrival_seq"] = allocate_arrival_seq()
+	if applied > 0:
+		enemy["pushed_since_turn"] = true
+	return {
+		"applied": applied,
+		"blocked_by_anchor": false,
+		"reduced_by_body": reduced_by_body,
+		"capped": (old_t + eff_push > cap_t)
+	}
 
 func _all_enemies_defeated() -> bool:
 	for e in enemies:
 		if not bool(e.get("defeated", false)):
 			return false
 	return true
+
+func _all_allies_defeated() -> bool:
+	var any_ko: bool = false
+	for a in allies:
+		var cid: String = str(a.get("char_id", ""))
+		if bool(a.get("ko", false)) or GameState.is_member_ko(cid):
+			any_ko = true
+			continue
+		if bool(a.get("present", false)):
+			return false
+	return any_ko
 
 func _get_win_summary() -> String:
 	var enc: Dictionary = DataLoader.get_encounter(encounter_id)
@@ -2347,6 +2681,9 @@ func _get_win_summary() -> String:
 func _finish(outcome_id: String, summary: String) -> void:
 	active = false
 	awaiting_step = false
+	auto_sliding_tick = false
+	_auto_tick_timer = 0.0
+	auto_tick_paused_by_ui = false
 	pending_beat_label = ""
 	pending_enemy_charge.clear()
 	charge_timer_paused = false
@@ -2385,6 +2722,7 @@ func _finish(outcome_id: String, summary: String) -> void:
 				for sk_f in sfd.keys():
 					GameState.set_flag(str(sk_f), bool(sfd.get(sk_f, true)))
 
+	GameState.recover_after_encounter(false)
 	GameState.add_log(summary)
 	timeline_updated.emit()
 	encounter_finished.emit(outcome_id, summary)
@@ -2578,15 +2916,13 @@ func get_entity_sheet_data(kind: String, entity_id: String) -> Dictionary:
 			"tribe": str(cdef.get("tribe", "")),
 			"portrait": str(cdef.get("portrait", "")),
 			"color_hex": str(cdef.get("color_hex", "#f28c28")),
-			"moral": int(st.get("moral", 60)),
-			"moral_max": GameState.get_effective_moral_max(entity_id),
-			"stress_threshold": GameState.get_effective_stress_threshold(entity_id),
-			"attitude": GameState.get_effective_attitude_for(entity_id),
-			"aura": GameState.get_effective_aura_for(entity_id),
+			"gauges_summary": GameState.get_member_gauges_summary(entity_id),
+			"ko": GameState.is_member_ko(entity_id),
+			"critical": GameState.is_member_critical(entity_id),
 			"characteristics": ch_map,
-			"esprit": GameState.get_effective_characteristic(entity_id, "esprit"),
-			"corps": GameState.get_effective_characteristic(entity_id, "corps"),
-			"energie": GameState.get_effective_characteristic(entity_id, "energie"),
+			"esprit": GameState.get_effective_characteristic(entity_id, DataLoader.get_mind_stat_id()),
+			"corps": GameState.get_effective_characteristic(entity_id, DataLoader.get_body_stat_id()),
+			"energie": GameState.get_effective_characteristic(entity_id, DataLoader.get_speed_stat_id()),
 			"top_skills": top_skills,
 			"equipped_items": eq_names,
 			"specialty_id": str(ally.get("specialty_id", cdef.get("specialty_id", ""))),
@@ -2623,6 +2959,9 @@ func get_entity_sheet_data(kind: String, entity_id: String) -> Dictionary:
 			"role": str(ed.get("role", "")),
 			"portrait": str(ed.get("portrait", "res://assets/portraits/so_agent.png")),
 			"color_hex": "#d92b2b",
+			"gauges_summary": get_enemy_gauges_summary(ed),
+			"ko": bool(ed.get("defeated", false)),
+			"pushed_since_turn": bool(ed.get("pushed_since_turn", false)),
 			"resolve": int(ed.get("resolve", 1)),
 			"resolve_max": int(ed.get("resolve_max", 1)),
 			"dc_social": int(ed.get("dc_social", 11)),
@@ -2675,16 +3014,19 @@ func _peek_next_present_ally_id() -> String:
 				best_id = str(a.get("char_id", best_id))
 	return best_id
 
-## Retourne l'ID de l'allié présent dont le Moral est actuellement le plus bas.
+## Retourne l'ID de l'allié présent dont la jauge la plus basse est actuellement la plus critique.
 func _get_lowest_moral_present_ally_id(fallback_id: String) -> String:
 	var best_id: String = fallback_id
-	var low_m: int = 999
+	var low_g: int = 999
 	for a in allies:
 		if bool(a.get("present", false)):
 			var cid: String = str(a.get("char_id", ""))
-			var m: int = int(GameState.get_member_state(cid).get("moral", 60))
-			if m < low_m:
-				low_m = m
+			if GameState.is_member_ko(cid):
+				continue
+			var stat_id: String = GameState.get_most_wounded_stat_id(cid, true)
+			var g: int = GameState.get_gauge_value(cid, stat_id)
+			if g < low_g:
+				low_g = g
 				best_id = cid
 	return best_id
 

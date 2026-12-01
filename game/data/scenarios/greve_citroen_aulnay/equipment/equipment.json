@@ -19,9 +19,7 @@
       "slot": "look_top",
       "sprite": "res://assets/modular/tops/blouson_jean.png",
       "desc": "Veste en denim délavée du Vieux Bourg, badges de troquet sur le revers.",
-      "stat_mods": {
-        "attitude": 2
-      },
+      "stat_mods": {},
       "skill_mods": {
         "tchatche": 1
       },
@@ -35,7 +33,7 @@
       "sprite": "res://assets/modular/tops/bleu_atelier.png",
       "desc": "Veste de cuir râpé sur col orange et t-shirt taché de graisse 2-temps.",
       "stat_mods": {
-        "aura": 1
+        "corps": 1
       },
       "skill_mods": {
         "baston_pression": 1
@@ -49,9 +47,7 @@
       "slot": "look_top",
       "sprite": "res://assets/modular/tops/coupe_vent_lycee.png",
       "desc": "Nylon bleu marine rangé le jour, suffisamment sobre pour franchir les grilles sans contrôle.",
-      "stat_mods": {
-        "attitude": 2
-      },
+      "stat_mods": {},
       "skill_mods": {
         "sang_froid_nerfs": 1
       },
@@ -64,9 +60,7 @@
       "slot": "look_top",
       "sprite": "res://assets/modular/tops/bomber_bordeaux.png",
       "desc": "Blouson en cuir bordeaux patiné qui pose d'emblée sa carrure à la sortie du LEP.",
-      "stat_mods": {
-        "attitude": 2
-      },
+      "stat_mods": {},
       "skill_mods": {
         "baston_pression": 1
       },
@@ -79,9 +73,7 @@
       "slot": "look_top",
       "sprite": "res://assets/modular/tops/velours_ocre.png",
       "desc": "Veste à col mouton chaleureuse des pavillons et de la MJC, bourrée de carnets.",
-      "stat_mods": {
-        "attitude": 2
-      },
+      "stat_mods": {},
       "skill_mods": {
         "lecture_rue": 1
       },
@@ -121,7 +113,7 @@
       "sprite": "res://assets/modular/tops/perfecto_manu.png",
       "desc": "Cuir noir marqué par l'asphalte et l'odeur d'essence 2-temps des Bananes.",
       "stat_mods": {
-        "aura": 1
+        "corps": 1
       },
       "skill_mods": {
         "baston_pression": 1
@@ -135,9 +127,7 @@
       "slot": "look_top",
       "sprite": "res://assets/modular/tops/cuir_kepon.png",
       "desc": "Blouson peint à la main (« Pas de couvre-feu à Cradon ») et épingles de concert.",
-      "stat_mods": {
-        "attitude": 4
-      },
+      "stat_mods": {},
       "skill_mods": {
         "tchatche": 1
       },
@@ -151,8 +141,7 @@
       "sprite": "res://assets/modular/tops/veste_citroen.png",
       "desc": "Veste en jean délavée d'Aulnay avec écharpe rouge qui impose le respect aux anciens.",
       "stat_mods": {
-        "attitude": 4,
-        "aura": 1
+        "corps": 1
       },
       "skill_mods": {
         "lecture_rue": 1
@@ -180,7 +169,7 @@
       "sprite": "res://assets/modular/tops/perfecto_cloute.png",
       "desc": "Cuir lourd aux épaulettes cloutées et chaînettes récupéré au coffre du Box-Garage.",
       "stat_mods": {
-        "aura": 1
+        "corps": 1
       },
       "skill_mods": {
         "baston_pression": 1
@@ -245,9 +234,7 @@
       "slot": "look_bottom",
       "sprite": "res://assets/modular/bottoms/pantalon_velours_ville.png",
       "desc": "Coupe nette et sobre qui passe sans contrôle devant la loge et le Relais Municipal.",
-      "stat_mods": {
-        "attitude": 2
-      },
+      "stat_mods": {},
       "skill_mods": {},
       "unlocks_skills": [],
       "unlocks_actions": []
@@ -326,7 +313,7 @@
       "sprite": "res://assets/modular/bottoms/jean_revers_santiags.png",
       "desc": "Gros revers à l'ancienne sur bottines rocker des Bananes du Garage.",
       "stat_mods": {
-        "aura": 1
+        "corps": 1
       },
       "skill_mods": {},
       "unlocks_skills": [],
@@ -338,9 +325,7 @@
       "slot": "look_bottom",
       "sprite": "res://assets/modular/bottoms/pantalon_tartan_docs.png",
       "desc": "Pantalon tartan gris punk sur hautes Doc Martens lacées de l'Entrepôt-Squat.",
-      "stat_mods": {
-        "attitude": 2
-      },
+      "stat_mods": {},
       "skill_mods": {
         "systeme_d": 1
       },
@@ -380,7 +365,7 @@
       "sprite": "res://assets/modular/bottoms/treillis_rangers.png",
       "desc": "Godasses à semelles épaisses qui claquent sec sur le béton nocturne et imposent le respect.",
       "stat_mods": {
-        "aura": 1
+        "corps": 1
       },
       "skill_mods": {
         "baston_pression": 1
@@ -639,9 +624,7 @@
       "slot": "look_top",
       "sprite": "res://assets/modular/tops/survet_bleu_smurf.png",
       "desc": "Veste nylon bleu électrique à bandes claires des premiers défis smurf sur carton sous la Dalle.",
-      "stat_mods": {
-        "attitude": 2
-      },
+      "stat_mods": {},
       "skill_mods": {
         "caves_esquive": 1,
         "jeux_culture": 1
@@ -656,7 +639,7 @@
       "sprite": "res://assets/modular/tops/harrington_skin.png",
       "desc": "Blouson court bordeaux à col relevé porté par les durs des arcades et du Vieux Bourg.",
       "stat_mods": {
-        "aura": 1
+        "corps": 1
       },
       "skill_mods": {
         "baston_pression": 1
@@ -670,9 +653,7 @@
       "slot": "look_top",
       "sprite": "res://assets/modular/tops/harrington_kaki.png",
       "desc": "Veste olive doublée écossais des concerts ska/punk de la MJC et des quais de l'Ourcq.",
-      "stat_mods": {
-        "attitude": 2
-      },
+      "stat_mods": {},
       "skill_mods": {
         "lecture_rue": 1
       },
@@ -685,9 +666,7 @@
       "slot": "look_top",
       "sprite": "res://assets/modular/tops/blouson_cousin.png",
       "desc": "Blouson zippé bleu nuit des jeunes chauffeurs et coursiers gravitant autour de la mairie.",
-      "stat_mods": {
-        "attitude": 1
-      },
+      "stat_mods": {},
       "skill_mods": {
         "tchatche": 1,
         "sang_froid_nerfs": 1
@@ -702,7 +681,7 @@
       "sprite": "res://assets/modular/tops/blouson_so.png",
       "desc": "Veste gris-acier d'équipe d'ordre : épaules carrées et col montant coupe-vent.",
       "stat_mods": {
-        "aura": 1
+        "corps": 1
       },
       "skill_mods": {
         "sang_froid_nerfs": 1
@@ -717,7 +696,7 @@
       "sprite": "res://assets/modular/tops/imper_vigile.png",
       "desc": "Veste de veilleur de nuit avec brassard orange fluo permettant de simuler un contrôle officiel.",
       "stat_mods": {
-        "aura": 1
+        "corps": 1
       },
       "skill_mods": {
         "caves_esquive": 1,
@@ -804,9 +783,7 @@
       "slot": "look_bottom",
       "sprite": "res://assets/modular/bottoms/jean_gris_derbies.png",
       "desc": "Denim gris repassé et chaussures sombres qui passent devant les vigiles comme au comptoir.",
-      "stat_mods": {
-        "attitude": 2
-      },
+      "stat_mods": {},
       "skill_mods": {
         "tchatche": 1
       },
@@ -848,7 +825,7 @@
       "sprite": "res://assets/modular/bottoms/pantalon_so.png",
       "desc": "Coupe droite sombre et brodequins cirés des équipes municipales du soir.",
       "stat_mods": {
-        "aura": 1
+        "corps": 1
       },
       "skill_mods": {
         "sang_froid_nerfs": 1
@@ -863,7 +840,7 @@
       "sprite": "res://assets/modular/bottoms/treillis_kaki_rangers.png",
       "desc": "Pantalon cargo kaki des puces de Clignancourt et rangers coquées à lacets serrés.",
       "stat_mods": {
-        "aura": 1
+        "corps": 1
       },
       "skill_mods": {
         "baston_pression": 1,
@@ -878,7 +855,7 @@
       "slot": "tool",
       "desc": "Valise d'émission bricolée récupérée au quai fret : diffuse l'appel de grève en direct sur tout le parking.",
       "stat_mods": {
-        "aura": 1
+        "corps": 1
       },
       "skill_mods": {
         "ondes_radio": 2,

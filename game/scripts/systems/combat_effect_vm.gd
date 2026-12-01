@@ -35,6 +35,7 @@ static func format_combat_log(
 static func simulate_effects(effects_var: Variant, roll_bonus: int, scaled_active: bool) -> Dictionary:
 	var res: Dictionary = {
 		"resolve_delta": 0,
+		"stat_target": "body",
 		"push_delta": 0,
 		"crs_delta": 0,
 		"escape_delta": 0,
@@ -54,13 +55,15 @@ static func simulate_effects(effects_var: Variant, roll_bonus: int, scaled_activ
 		var op: String = str(eff.get("op", ""))
 		if bool(eff.get("only_if_brilliant", false)):
 			continue
-		if op == "damage_resolve":
+		if op == "damage_resolve" or op == "damage_stat":
 			var d: int = int(eff.get("amount", 1))
 			if roll_bonus > 0 and eff.has("bonus_if_roll_bonus"):
 				d += int(eff.get("bonus_if_roll_bonus", 0))
 			if scaled_active and eff.has("scaled_bonus"):
 				d += int(eff.get("scaled_bonus", 0))
 			var sc: String = str(eff.get("scope", "target"))
+			if eff.has("stat"):
+				res["stat_target"] = str(eff.get("stat", "body"))
 			if sc == "target":
 				res["resolve_delta"] = int(res["resolve_delta"]) - d
 			else:
@@ -81,10 +84,12 @@ static func simulate_effects(effects_var: Variant, roll_bonus: int, scaled_activ
 			res["escape_delta"] = int(res["escape_delta"]) + int(eff.get("amount", 1))
 		elif op == "add_shield":
 			res["shield_delta"] = int(res["shield_delta"]) + int(eff.get("amount", 1))
-		elif op == "modify_moral":
+		elif op == "modify_moral" or op == "modify_stat":
 			var m: int = int(eff.get("amount", 0))
 			if scaled_active and eff.has("scaled_bonus"):
 				m += int(eff.get("scaled_bonus", 0))
+			if op == "modify_moral" and not eff.has("stat") and absi(m) >= 4:
+				m = (1 if m > 0 else -1) * clampi(int(round(float(absi(m)) / 3.0)), 1, 3)
 			res["moral_delta"] = int(res["moral_delta"]) + m
 		elif op == "modify_notoriete":
 			res["notoriete_delta"] = int(res["notoriete_delta"]) + int(eff.get("amount", 1))
@@ -112,7 +117,7 @@ static func execute_effects(tl: Node, effects_var: Variant, ctx: Dictionary) -> 
 		var eff: Dictionary = eff_v as Dictionary
 		var op: String = str(eff.get("op", ""))
 
-		if op == "damage_resolve":
+		if op == "damage_resolve" or op == "damage_stat":
 			var base_d: int = int(eff.get("amount", 1))
 			if roll_bonus > 0 and eff.has("bonus_if_roll_bonus"):
 				base_d += int(eff.get("bonus_if_roll_bonus", 0))
@@ -122,20 +127,21 @@ static func execute_effects(tl: Node, effects_var: Variant, ctx: Dictionary) -> 
 				base_d += int(eff.get("crit_bonus", 0))
 			if scaled_active and eff.has("scaled_bonus"):
 				base_d += int(eff.get("scaled_bonus", 0))
+			var tgt_stat: String = str(eff.get("stat", "body"))
 			var scope: String = str(eff.get("scope", "target"))
 			if scope == "target":
 				if not target_enemy.is_empty():
-					tl.call("_damage_enemy", target_enemy, base_d)
+					tl.call("damage_enemy_stat", target_enemy, tgt_stat, base_d)
 					ctx["dmg"] = base_d
 			elif scope == "other_enemies":
 				var main_eid: String = str(target_enemy.get("id", ""))
 				for oe in enemies_arr:
 					if str((oe as Dictionary).get("id", "")) != main_eid and not bool((oe as Dictionary).get("defeated", false)):
-						tl.call("_damage_enemy", oe, base_d)
+						tl.call("damage_enemy_stat", oe, tgt_stat, base_d)
 			elif scope == "all_enemies":
 				for ae in enemies_arr:
 					if not bool((ae as Dictionary).get("defeated", false)):
-						tl.call("_damage_enemy", ae, base_d)
+						tl.call("damage_enemy_stat", ae, tgt_stat, base_d)
 
 		elif op == "push_ticks":
 			if bool(eff.get("only_if_brilliant", false)) and not is_bril:
@@ -146,10 +152,9 @@ static func execute_effects(tl: Node, effects_var: Variant, ctx: Dictionary) -> 
 			if scaled_active and eff.has("scaled_bonus"):
 				push_c += int(eff.get("scaled_bonus", 0))
 			if not target_enemy.is_empty():
-				target_enemy["next_tick"] = int(target_enemy.get("next_tick", 1)) + push_c
-				target_enemy["arrival_seq"] = int(tl.call("allocate_arrival_seq"))
-				tl.call("_remove_pending_enemy", str(target_enemy.get("id", "")))
-				ctx["push"] = push_c
+				var push_res: Variant = tl.call("apply_push_to_enemy", target_enemy, push_c, is_bril)
+				var actual_p: int = int((push_res as Dictionary).get("applied", 0)) if push_res is Dictionary else int(push_res)
+				ctx["push"] = actual_p
 
 		elif op == "cut_counter":
 			if bool(eff.get("only_if_brilliant", false)) and not (is_bril or is_crit_s):
@@ -186,16 +191,20 @@ static func execute_effects(tl: Node, effects_var: Variant, ctx: Dictionary) -> 
 
 		elif op == "add_shield":
 			var sh_amt: int = int(eff.get("amount", 1))
-			var abs_pow: int = int(ctx.get("absorb", int(eff.get("absorb", 6))))
+			var raw_abs: int = int(ctx.get("absorb", int(eff.get("absorb", 2))))
+			var abs_pow: int = clampi(int(round(float(raw_abs) / 3.0)), 1, 3) if raw_abs >= 4 else maxi(1, raw_abs)
 			tl.set("_interposition_absorb", maxi(int(tl.get("_interposition_absorb")), abs_pow))
 			tl.set("interposition_shield", int(tl.get("interposition_shield")) + sh_amt)
 
-		elif op == "modify_moral":
+		elif op == "modify_moral" or op == "modify_stat":
 			var m_amt: int = int(eff.get("amount", 0))
 			if is_bril and eff.has("brilliant_amount"):
 				m_amt = int(eff.get("brilliant_amount", m_amt))
 			if scaled_active and eff.has("scaled_bonus"):
 				m_amt += int(eff.get("scaled_bonus", 0))
+			if op == "modify_moral" and not eff.has("stat") and absi(m_amt) >= 4:
+				m_amt = (1 if m_amt > 0 else -1) * clampi(int(round(float(absi(m_amt)) / 3.0)), 1, 3)
+			var stat_key: String = str(eff.get("stat", "wounded" if m_amt > 0 else "body"))
 			var use_sh: bool = bool(eff.get("use_shield", m_amt < 0))
 			var m_tgt: String = str(eff.get("target", "self"))
 			var resolved_cid: String = actor_id
@@ -210,10 +219,7 @@ static func execute_effects(tl: Node, effects_var: Variant, ctx: Dictionary) -> 
 			elif m_tgt == "second_ally":
 				resolved_cid = str(tl.call("_pick_secondary_present_ally_id", str(ctx.get("enemy_target_ally_id", ""))))
 			if resolved_cid != "":
-				if use_sh and m_amt < 0:
-					tl.call("_apply_moral_hit", resolved_cid, m_amt)
-				else:
-					GameState.modify_moral(resolved_cid, m_amt)
+				tl.call("apply_ally_stat_hit", resolved_cid, stat_key, m_amt, use_sh)
 				ctx["moral"] = m_amt
 
 		elif op == "delay_crises":

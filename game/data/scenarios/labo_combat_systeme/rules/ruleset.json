@@ -1,14 +1,19 @@
 {
   "ruleset": {
     "characteristics": [
-      { "id": "stat_tactique", "label": "Tactique" },
-      { "id": "stat_impact", "label": "Impact" },
-      { "id": "stat_vitesse", "label": "Vitesse" }
+      {
+        "id": "stat_tactique",
+        "label": "Tactique"
+      },
+      {
+        "id": "stat_impact",
+        "label": "Impact"
+      },
+      {
+        "id": "stat_vitesse",
+        "label": "Vitesse"
+      }
     ],
-    "vital_gauge": {
-      "label": "Vitalité",
-      "crisis_label": "État Critique"
-    },
     "movement": {
       "stat_id": "stat_vitesse",
       "stat_threshold": 4,

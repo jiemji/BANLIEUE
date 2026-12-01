@@ -241,7 +241,13 @@ func load_all(scenario_id: String = "") -> void:
 	# 0. Thème UI et lexique diégétique optionnels (pack + overrides inline du manifeste)
 	_load_theme_and_strings(pack_root)
 
-	# 1. Règles du pack (skills, actions de combat, spécialités, mobilier isométrique)
+	# 1. Règles partagées éventuelles (extends_rules) puis règles locales du pack
+	var ext_rules_dir: String = str(scenario_manifest.get("extends_rules", "")).strip_edges()
+	if ext_rules_dir != "":
+		for shared_rf in _list_json_files(resolve_scenario_path(ext_rules_dir, target_id)):
+			var sh_data: Variant = _read_json(shared_rf)
+			if sh_data is Dictionary:
+				_ingest_rules_dict(sh_data as Dictionary)
 	for rule_file in _list_json_files(pack_root + "/rules"):
 		var rdata: Variant = _read_json(rule_file)
 		if rdata is Dictionary:
@@ -1026,6 +1032,45 @@ func get_characteristic_label(charac_id: String) -> String:
 	if charac_id == "esprit":
 		return "Esprit"
 	return charac_id.capitalize()
+
+## Retourne la liste ordonnée des 3 IDs de caractéristiques du scénario actif.
+func get_characteristic_ids() -> Array[String]:
+	var out: Array[String] = []
+	for cdef in get_characteristics_catalog():
+		var cid: String = str(cdef.get("id", "")).strip_edges()
+		if cid != "":
+			out.append(cid)
+	return out
+
+## Retourne l'ID de caractéristique à la position slot_idx (0=Esprit/Tactique, 1=Corps/Impact, 2=Énergie/Vitesse).
+func get_stat_id_by_slot(slot_idx: int) -> String:
+	var ids: Array[String] = get_characteristic_ids()
+	if ids.is_empty():
+		return ""
+	return ids[clampi(slot_idx, 0, ids.size() - 1)]
+
+func get_mind_stat_id() -> String:
+	return get_stat_id_by_slot(0)
+
+func get_body_stat_id() -> String:
+	return get_stat_id_by_slot(1)
+
+func get_speed_stat_id() -> String:
+	return get_stat_id_by_slot(2)
+
+## Résout un alias générique ("mind", "body", "speed") ou un ID exact vers la caractéristique du pack actif.
+func resolve_stat_alias(alias_or_id: String) -> String:
+	var k: String = alias_or_id.strip_edges()
+	if k == "" or k == "body" or k == "physical":
+		return get_body_stat_id()
+	if k == "mind" or k == "mental" or k == "social" or k == "tactical":
+		return get_mind_stat_id()
+	if k == "speed" or k == "energy" or k == "agility":
+		return get_speed_stat_id()
+	var ids: Array[String] = get_characteristic_ids()
+	if ids.has(k):
+		return k
+	return get_body_stat_id()
 
 ## Retourne une entrée arbitraire de ruleset.json avec fallback typé.
 func get_ruleset_value(key: String, fallback: Variant) -> Variant:

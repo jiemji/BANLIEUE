@@ -23,15 +23,16 @@
               "op": "damage_resolve",
               "amount": 1,
               "scaled_bonus": 1,
-              "scope": "target"
+              "scope": "target",
+              "stat": "mind"
             },
             {
               "op": "push_ticks",
               "amount": 2
             }
           ],
-          "log": "INTERRUPTION [Moquerie] — {actor} casse la charge de {target} (-{dmg} résol, +{push} crans) !",
-          "preview_summary": "{target} : -{dmg} Résol · recule Cran {from_tick} → {to_tick}"
+          "log": "INTERRUPTION [Moquerie] — {actor} casse la charge de {target} (-{dmg} Esprit, +{push} crans) !",
+          "preview_summary": "{target} : -{dmg} Esprit · recule Cran {from_tick} → {to_tick}"
         }
       ]
     },
@@ -52,24 +53,25 @@
             "min_skill": 3,
             "charac": "corps",
             "min_charac": 4,
-            "base_absorb": 6,
-            "boosted_absorb": 8
+            "base_absorb": 2,
+            "boosted_absorb": 3
           },
           "effects": [
             {
               "op": "add_shield",
               "amount": 1,
-              "absorb": 6
+              "absorb": 2
             },
             {
               "op": "modify_moral",
               "target": "self",
-              "amount": 4,
-              "use_shield": false
+              "amount": 1,
+              "use_shield": false,
+              "stat": "mind"
             }
           ],
-          "log": "INTERRUPTION [Interposition] — {actor} fait bloc sous le réverbère (+4 Moral, prochain coup -{absorb}) !",
-          "preview_summary": "Bouclier Interposition +1 (-{absorb} dégâts au prochain coup) · +4 Moral"
+          "log": "INTERRUPTION [Interposition] — {actor} fait bloc sous le réverbère (+1 Esprit, prochain coup -{absorb}) !",
+          "preview_summary": "Bouclier Interposition +1 (-{absorb} dégâts au prochain coup) · +1 Esprit"
         }
       ]
     },
@@ -132,9 +134,10 @@
             {
               "op": "modify_moral",
               "target": "crisis_ally",
-              "amount": 10,
+              "amount": 2,
               "scaled_bonus": 2,
-              "use_shield": false
+              "use_shield": false,
+              "stat": "mind"
             }
           ],
           "log": "INTERRUPTION [Sang-froid] — {actor} reprend la main et calme {target} à temps (+{moral} Moral) !",
@@ -148,15 +151,16 @@
             {
               "op": "damage_resolve",
               "amount": 1,
-              "scope": "target"
+              "scope": "target",
+              "stat": "body"
             },
             {
               "op": "push_ticks",
               "amount": 1
             }
           ],
-          "log": "INTERRUPTION [Sang-froid] — {actor} perce le bluff de {target} (-1 résol, +1 cran) !",
-          "preview_summary": "{target} : -1 Résol · recule Cran {from_tick} → {to_tick}"
+          "log": "INTERRUPTION [Sang-froid] — {actor} perce le bluff de {target} (-1 Esprit, +1 cran) !",
+          "preview_summary": "{target} : -1 Esprit · recule Cran {from_tick} → {to_tick}"
         },
         {
           "when": "always",
@@ -166,8 +170,9 @@
             {
               "op": "modify_moral",
               "target": "self",
-              "amount": 6,
-              "use_shield": false
+              "amount": 2,
+              "use_shield": false,
+              "stat": "mind"
             }
           ],
           "log": "INTERRUPTION [Sang-froid] — {actor} garde la tête froide (+6 Moral).",

@@ -744,8 +744,10 @@ func _show_end_summary(_ending_id: String = "") -> void:
 	var moral_lines: Array[String] = []
 	for cid in GameState.squad_members:
 		var cdef: Dictionary = DataLoader.get_character(cid)
-		var st: Dictionary = GameState.get_member_state(cid)
-		moral_lines.append("• %s : %d / %d Moral" % [str(cdef.get("name", cid)), int(st.get("moral", 0)), int(st.get("moral_max", 100))])
+		var g_strs: Array[String] = []
+		for gd in GameState.get_member_gauges_summary(cid):
+			g_strs.append("%s %d/%d" % [str(gd.get("short", "")), int(gd.get("cur", 0)), int(gd.get("max", 1))])
+		moral_lines.append("• %s : %s" % [str(cdef.get("name", cid)), " · ".join(g_strs)])
 
 	var notes_block: String = ("\n".join(extra_lines) + "\n\n") if not extra_lines.is_empty() else "\n"
 	var footer_txt: String = str(end_cfg.get("footer_text", ""))
@@ -758,7 +760,7 @@ func _show_end_summary(_ending_id: String = "") -> void:
 			continue
 		var rlbl: String = str(rdef.get("label", rid))
 		res_parts.append("%d %s" % [GameState.get_resource(rid, 0), rlbl])
-	res_parts.append("Aura %d" % GameState.get_total_aura())
+	res_parts.append("Corps groupe %d" % GameState.get_total_group_body())
 	var res_line: String = "  |  ".join(res_parts)
 
 	_end_summary_lbl.text = (

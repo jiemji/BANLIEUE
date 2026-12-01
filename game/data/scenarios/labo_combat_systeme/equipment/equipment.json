@@ -5,7 +5,9 @@
       "name": "Armure Standard (+5 Vit)",
       "slot": "slot_armure",
       "desc": "Protection de base : +5 Vitalité max.",
-      "stat_mods": { "moral_max": 5 },
+      "stat_mods": {
+        "moral_max": 5
+      },
       "skill_mods": {},
       "unlocks_skills": [],
       "unlocks_actions": []
@@ -15,7 +17,10 @@
       "name": "Armure Lourde (+15 Vit, +1 Aura)",
       "slot": "slot_armure",
       "desc": "Protection renforcée : +15 Vitalité max, +1 Aura.",
-      "stat_mods": { "moral_max": 15, "aura": 1 },
+      "stat_mods": {
+        "moral_max": 15,
+        "corps": 1
+      },
       "skill_mods": {},
       "unlocks_skills": [],
       "unlocks_actions": []
@@ -26,8 +31,12 @@
       "slot": "slot_arme",
       "desc": "Débloque l'action Tir [2-6c] et ajoute +1 au jet.",
       "stat_mods": {},
-      "skill_mods": { "comp_distance": 1 },
-      "combat_tags": ["ranged_shoot"],
+      "skill_mods": {
+        "comp_distance": 1
+      },
+      "combat_tags": [
+        "ranged_shoot"
+      ],
       "ranged_bonus": 1,
       "ranged_label": "Arme Distance",
       "unlocks_skills": [],
@@ -39,7 +48,9 @@
       "slot": "slot_module",
       "desc": "1x/combat : -3/-4 Résist., +2 Crans et coupe la Garde ⚠.",
       "stat_mods": {},
-      "skill_mods": { "comp_controle": 1 },
+      "skill_mods": {
+        "comp_controle": 1
+      },
       "unlocks_skills": [],
       "unlocks_actions": [
         {
@@ -56,18 +67,40 @@
             "max_range": 5,
             "skill": "comp_controle",
             "dc_source": "enemy_social",
-            "roll_bonuses": [{ "type": "fixed", "val": 2, "label": "Module" }],
+            "roll_bonuses": [
+              {
+                "type": "fixed",
+                "val": 2,
+                "label": "Module"
+              }
+            ],
             "on_success": {
               "shake": true,
               "effects": [
-                { "op": "damage_resolve", "amount": 3, "brilliant_amount": 4, "scope": "target" },
-                { "op": "push_ticks", "amount": 2 },
-                { "op": "cut_counter" }
+                {
+                  "op": "damage_resolve",
+                  "amount": 3,
+                  "brilliant_amount": 4,
+                  "scope": "target"
+                },
+                {
+                  "op": "push_ticks",
+                  "amount": 2
+                },
+                {
+                  "op": "cut_counter"
+                }
               ],
               "log": "[Module ★] {actor} brise {target} (-{dmg} Résist., +2 Crans, Garde coupée) !"
             },
             "on_fail": {
-              "effects": [{ "op": "damage_resolve", "amount": 1, "scope": "target" }],
+              "effects": [
+                {
+                  "op": "damage_resolve",
+                  "amount": 1,
+                  "scope": "target"
+                }
+              ],
               "log": "[Module ★] Impact réduit (-1 Résist.).",
               "preview_fail": "-1 Résist."
             }
@@ -81,7 +114,9 @@
       "slot": "slot_module",
       "desc": "1x/combat : +2/+3 Crans Horloge, +1 Sortie, +1 Bouclier (6).",
       "stat_mods": {},
-      "skill_mods": { "comp_mobilite": 1 },
+      "skill_mods": {
+        "comp_mobilite": 1
+      },
       "unlocks_skills": [],
       "unlocks_actions": [
         {
@@ -100,17 +135,40 @@
             "skill": "comp_mobilite",
             "dc_source": "fixed",
             "dc_base": 10,
-            "roll_bonuses": [{ "type": "fixed", "val": 2, "label": "Module" }],
+            "roll_bonuses": [
+              {
+                "type": "fixed",
+                "val": 2,
+                "label": "Module"
+              }
+            ],
             "on_success": {
               "effects": [
-                { "op": "modify_escalation_clock", "amount": 2, "brilliant_amount": 3 },
-                { "op": "advance_escape", "amount": 1 },
-                { "op": "add_shield", "amount": 1, "absorb": 6 }
+                {
+                  "op": "modify_escalation_clock",
+                  "amount": 2,
+                  "brilliant_amount": 3
+                },
+                {
+                  "op": "advance_escape",
+                  "amount": 1
+                },
+                {
+                  "op": "add_shield",
+                  "amount": 1,
+                  "absorb": 6
+                }
               ],
               "log": "[Module ★] +{clock} Crans {clock_short}, +1 Sortie, +1 Bouclier (6) !"
             },
             "on_fail": {
-              "effects": [{ "op": "add_shield", "amount": 1, "absorb": 4 }],
+              "effects": [
+                {
+                  "op": "add_shield",
+                  "amount": 1,
+                  "absorb": 4
+                }
+              ],
               "log": "[Module ★] +1 Bouclier réduit (4).",
               "preview_fail": "+1 Bouclier (4)"
             }
@@ -124,7 +182,9 @@
       "slot": "slot_module",
       "desc": "1x/combat : +10/+14 Vitalité à toutes les unités et retarde Crises (+1 Cran).",
       "stat_mods": {},
-      "skill_mods": { "comp_soutien": 1 },
+      "skill_mods": {
+        "comp_soutien": 1
+      },
       "unlocks_skills": [],
       "unlocks_actions": [
         {
@@ -142,16 +202,39 @@
             "skill": "comp_soutien",
             "dc_source": "fixed",
             "dc_base": 9,
-            "roll_bonuses": [{ "type": "fixed", "val": 1, "label": "Module" }],
+            "roll_bonuses": [
+              {
+                "type": "fixed",
+                "val": 1,
+                "label": "Module"
+              }
+            ],
             "on_success": {
               "effects": [
-                { "op": "modify_moral", "target": "all_allies", "amount": 10, "brilliant_amount": 14, "use_shield": false },
-                { "op": "delay_crises", "target": "all", "amount": 1 }
+                {
+                  "op": "modify_moral",
+                  "target": "all_allies",
+                  "amount": 10,
+                  "brilliant_amount": 14,
+                  "use_shield": false
+                },
+                {
+                  "op": "delay_crises",
+                  "target": "all",
+                  "amount": 1
+                }
               ],
               "log": "[Module ★] Ralliement : +{moral} Vitalité à tous, Crises retardées (+1 Cran) !"
             },
             "on_fail": {
-              "effects": [{ "op": "modify_moral", "target": "all_allies", "amount": 4, "use_shield": false }],
+              "effects": [
+                {
+                  "op": "modify_moral",
+                  "target": "all_allies",
+                  "amount": 4,
+                  "use_shield": false
+                }
+              ],
               "log": "[Module ★] Ralliement partiel (+4 Vitalité à tous).",
               "preview_fail": "+4 Vitalité tous"
             }

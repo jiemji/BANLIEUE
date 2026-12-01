@@ -1,29 +1,30 @@
 # Guide du Joueur — Comprendre & Maîtriser le Combat Tactique (`v0.12.0`)
 
-> **En bref** : Dans le moteur de *Banlieue*, on ne distribue pas des coups d'épée pour vider des « PV ». On protège la **Vitalité** (ou **Moral**) de son escouade et on fait plier la **Résistance** (ou **Résolution**) des adversaires — avant que l'**Horloge Globale** (CRS, Fourgon, Sécurité) n'atteigne `0`, ou en validant l'**Objectif Sortie**.
+> **En bref** : Le moteur de *Banlieue* utilise un **système symétrique C2 à 3 jauges** (PJ = PNJ) où chaque caractéristique possède sa jauge (`Max = Carac × 2`). Dès qu'**une seule** des 3 jauges tombe à `0`, l'unité est **hors-combat (`💀`)** — avant que l'**Horloge Globale** (CRS, Fourgon, Sécurité) n'atteigne `0`, ou en validant l'**Objectif Sortie**.
 
 ---
 
-## 1. Architecture d'un combat & Lexique standardisé
+## 1. Architecture d'un combat & Modèle C2 à 3 jauges
 
-Tout affrontement oppose deux camps sur un plateau isométrique `8×8` autour de **trois jauges** :
+Tout affrontement oppose deux camps sur un plateau isométrique `8×8` (les règles *Banlieue 1982* étant factorisées dans `data/shared_rules/banlieue_1982/`) :
 
-1. **Vitalité & État Critique (`🔥`) — côté escouade** : si la Vitalité d'une unité tombe sous son **Seuil Critique**, elle entre en préavis d'**État Critique (`🔥`)** (`2` crans sur la Frise). Sans intervention (`🛡 Retenir` ou `⚡ Stabiliser`), elle déclenche une action autonome incontrôlée.
-2. **Résistance — côté cibles adverses** : dès qu'une cible tombe à `0` de Résistance, elle est neutralisée et quitte la Frise. Quand toutes les cibles sont à `0`, la manche est gagnée.
-3. **Horloge Globale & Objectif Sortie** : l'Horloge descend cran par cran à chaque avancée du rail. Si elle atteint `0`, la partie bascule sur l'issue *Timeout / Repli forcé*. À l'inverse, dès que l'**Objectif Sortie** atteint son seuil (`2/2` ou événement programmé), toute l'escouade peut décrocher proprement.
-
-### Équivalence : Arène standardisée ↔ Campagnes *Banlieue 1982*
-
-| Terme générique (`Labo Combat`) | Équivalent *Banlieue 1982* | Rôle dans le moteur |
-|---|---|---|
-| **Vitalité** | **Moral** | Jauge de tenue des unités alliées |
-| **Résistance** | **Résolution** | Jauge des cibles adverses (`0` = neutralisé) |
-| **Tactique / Impact / Vitesse** | **Esprit / Corps / Énergie** | 3 caractéristiques principales |
-| **Horloge Globale (`Horl.`)** | **CRS / Fourgon / Sécu** | Compte à rebours global de la rencontre |
-| **Objectif Sortie** | **Échappée** | Jauge d'extraction (`Valider Sortie !`) |
-| **État Critique (`🔥`)** | **Crise d'autonomie (`🔥`)** | Préavis de `2` crans sous le seuil critique |
-| **Brise-Garde** | **Tchatche** | Action `1–5c` sociale/contrôle |
-| **Module `★`** | **Équipement `★`** | Action spéciale `1×` par combat |
+1. **3 jauges symétriques C2 (`Max = Carac × 2`) — PJ et PNJ** :
+   * **Esprit / Tactique / Intellect** : encaisse les attaques sociales/tactiques (*Tchatche*, *Brise-Garde*, *Moquerie*).
+   * **Corps / Impact / Vigueur** : encaisse les chocs physiques (*Corps à corps*, *Lancer*, *Charge*).
+   * **Énergie / Vitesse / Réact** : régit l'ordre à cran égal, les `PM` et la fenêtre de contre-Charge.
+   * **Caractéristique effective** = `ceil(Jauge / 2)` : être entamé affaiblit progressivement l'unité.
+2. **État Critique (`🔥`) & Hors-combat (`💀 KO à 0`)** :
+   * Côté escouade, si l'une des 3 jauges tombe à **`<= 2`** (`> 0`), l'unité entre en préavis de **Crise d'autonomie (`🔥`)** (`2` crans sur la Frise).
+   * Dès qu'une jauge (PJ ou PNJ) atteint **`0`**, l'unité est **hors-combat (`💀`)** pour la fin de la rencontre (après le combat, toute jauge à `0` remonte à `2`).
+3. **Anti-projection PNJ (`CRAN +4` & `⚓ En appui`)** :
+   * Une cible non assommée ne peut pas être repoussée au-delà de **`CRAN +4`**.
+   * Un PNJ avec `Corps / Impact >= 4` réduit la projection subie de **`-1` cran** (sauf Coup d'éclat).
+   * Dès qu'un PNJ subit un recul sur la Frise, il gagne **`⚓ En appui`** (immunité à toute nouvelle projection jusqu'à son prochain tour).
+4. **IA PNJ pondérée par caractéristiques** :
+   * Forte **Énergie / Vitesse** → harcèlement rapide (`+1c`), reste dans les bas crans.
+   * Fort **Esprit / Tactique** → tir à distance, recherche de couvert `🛡` et Garde active `⚠`.
+   * Fort **Corps / Impact** → mêlée lourde (`+2c`) ou Charge (`+3c`).
+5. **Horloge Globale & Objectif Sortie** : l'Horloge descend cran par cran à chaque avancée du rail. À `0`, la partie bascule sur *Timeout / Repli forcé*. À l'inverse, dès que l'**Objectif Sortie** atteint son seuil, l'escouade peut décrocher proprement.
 
 ---
 
@@ -79,19 +80,20 @@ Imagine la **Frise en haut de l'écran** comme un **tapis roulant** composé de 
 
 1. **On vide d'abord la boîte `▶ CRAN 0`**
    Tant qu'il y a au moins une carte dans `▶ CRAN 0`, le temps ne s'écoule pas : les cartes présentes dans `▶ CRAN 0` jouent leur tour l'une après l'autre, de gauche à droite (`1er`, puis `2e`, puis `3e`…).
-2. **Dès qu'un personnage finit son tour, sa carte repart vers la droite (indiqué sur chaque bouton : `+1c`, `+2c`, `+3c`)**
-   Le bouton utilisé décide directement dans quelle boîte ta carte repart :
+2. **Dès qu'un personnage finit son tour, sa carte repart vers la droite (indiqué par la couleur et le tri des boutons)**
+   Les actions sont triées de la plus rapide à la plus lourde et colorées par palier (`▎Rapide` · `▎Standard` · `▎Lourde`) :
    * **Marcher sur les cases bleues (`PM`)** : **reste dans `▶ CRAN 0`** (se déplacer ne termine pas ton tour).
-   * **Actions rapides (`→ CRAN +1`)** : **`⏳ Fin (+1c)`**, **`[2] Projectile [2-4c]`**, **`[5] Brise-Garde [1-5c]`** → tu rejoues dès le cran suivant !
-   * **Actions standard (`→ CRAN +2`)** : **`[1] Mêlée [1c]`**, **`[3] Tir [2-6c]`**, **`[6] Obj. Sortie`**, **`★ Modules`** et **`⚙ Interactifs`** *(et tour d'un ennemi rapide)*.
-   * **Action lourde (`→ CRAN +3`)** : **`[4] Charge [2-5c]`** *(bond au contact + gros dégâts, mais te renvoie à `+3` ; un ennemi lourd repart lui aussi à `+3`)*.
+   * **Turquoise — Actions rapides (`→ CRAN +1`)** : **`⏳ Fin`**, **`[1] Projectile`**, **`[2] Brise-Garde`** → tu rejoues dès le cran suivant !
+   * **Bleu acier — Actions standard (`→ CRAN +2`)** : **`[3] Mêlée`**, **`[4] Tir`**, **`[5] Obj. Sortie`**, **`★ Modules`** et **`⚙ Interactifs`** *(et tour d'un ennemi rapide)*.
+   * **Orange cuivré — Action lourde (`→ CRAN +3`)** : **`[6] Charge`** *(bond au contact + gros dégâts, mais te renvoie à `+3` ; un ennemi lourd repart lui aussi à `+3`)*.
    * **Charge interceptée (`💫 ASSOMMÉ`)** : si le personnage se fait stopper en plein élan, il prend **`+2` crans de pénalité** (soit **`CRAN +5`** pour une Charge alliée à `+3c`, ou **`CRAN +4`** pour une Charge ennemie/standard à `+2c`).
-3. **Quand `▶ CRAN 0` est vide, tout le tapis roulant avance d'une case vers la gauche (`[Espace]`)**
-   Quand il n'y a plus personne dans `▶ CRAN 0`, tu appuies sur **`[Espace] Avancer au cran suivant ▶`** :
+3. **Quand `▶ CRAN 0` est vide, tout le tapis roulant glisse automatiquement vers la gauche (`0,45 s`)**
+   Dès qu'il n'y a plus personne dans `▶ CRAN 0`, la Frise glisse toute seule d'une case vers la gauche (sans avoir besoin d'appuyer sur `[Espace]`), jusqu'à ce qu'au moins une carte entre dans `▶ CRAN 0` :
    * Toutes les cartes de **`CRAN +1`** glissent dans **`▶ CRAN 0`** (c'est maintenant à elles de jouer !).
-   * Toutes les cartes de **`CRAN +2`** glissent dans **`CRAN +1`**.
-   * Toutes les cartes de **`CRAN +3`** glissent dans **`CRAN +2`**, etc.
-   * Et la carte bleue **Horloge Globale** avance elle aussi d'une case vers `0` (si elle atteint `0`, le combat s'arrête par manque de temps).
+   * Toutes les cartes de **`CRAN +2`** glissent dans **`CRAN +1`**, etc.
+   * Et la carte bleue **Horloge Globale** avance elle aussi d'une case vers `0`.
+   * *Seule exception (sécurité dernier cran)* : s'il ne reste plus qu'**`1` seul cran** à l'Horloge Globale *et* qu'un allié a encore une Réaction `⚡` prête, le jeu s'arrête une dernière fois pour te laisser sauver le chrono (`⚡`) ou valider avec `[Espace]`.
+   * *(La touche `[Espace]` sert surtout à valider l'action d'un **ennemi** ou d'une **Crise `🔥`** arrivés au `CRAN 0`, après t'avoir laissé lire son intention ou réagir `⚡`.)*
 
 ---
 
@@ -119,7 +121,7 @@ IMAGE 1 — Départ : c'est le tour d'Unité 01 (dans CRAN 0)
 IMAGE 2 — Unité 01 attaque : sa carte repart dans CRAN +2 (en 3e, derrière Cible B et Unité 03)
 [▶ CRAN 0: — (vide)]    [CRAN +1: Cible A (1er) | Unité 02 (2e)]  [CRAN +2: Cible B (1er) | Unité 03 (2e) | Unité 01 (3e)]  ...  [+6: Horl.]
 
-IMAGE 3 — Tu appuies sur [Espace] : tout le tapis roulant glisse d'une case vers la gauche !
+IMAGE 3 — Après 0,45 s, tout le tapis roulant glisse tout seul d'une case vers la gauche !
 [▶ CRAN 0: Cible A (1er) | Unité 02 (2e)]  [CRAN +1: Cible B (1er) | Unité 03 (2e) | Unité 01 (3e)]  ...  [+5: Horl.]
 ```
 
@@ -173,15 +175,15 @@ Depuis `(5,4)`, toutes les distances se mesurent en **norme de Chebyshev** (les 
 
 | Action (`Labo`) | Portée | Carac. + Comp. | Effet nominal / Coup d'éclat |
 |---|---|---|---|
-| **[1] Mêlée** | `1c` | Impact + Mêlée | `-2/-3` Résist. + recul `+1/+2` crans (bonus si Aura `≥ 5`) |
-| **[2] Projectile** | `2–4c` | Tactique + Distance | `-2/-3` Résist. (`+1` cran si Coup d'éclat) |
-| **[3] Tir** | `2–6c` | Tactique + Distance | **Verrouillé (`🔒 Outil tir`)** sans `Arme Distance` ; coupe Garde si Coup d'éclat |
-| **[4] Charge** | `2–5c` | Impact + Mêlée | Saute sur une case adjacente libre + `-3/-4` Résist., `+1/+2` crans (**risque `⚠`**) |
-| **[5] Brise-Garde** | `1–5c` | Tactique + Contrôle | `-2/-3` Résist. + **coupe la Garde `⚠`** (`+1` bonus Jeton/Flag) |
-| **[6] Obj. Sortie** | Partout | Vitesse + Mobilité | `+2/+3` crans Horloge + `+1` Sortie (`DD 10`, `+1` DD si `Horl. ≤ 2`) |
+| **[1] Projectile** | `2–4c` | Tactique + Distance | `-2/-3` Résist. (`+1` cran si Coup d'éclat) |
+| **[2] Brise-Garde** | `1–5c` | Tactique + Contrôle | `-2/-3` Résist. + **coupe la Garde `⚠`** (`+1` bonus Jeton/Flag) |
+| **[3] Mêlée** | `1c` | Impact + Mêlée | `-2/-3` Résist. + recul `+1/+2` crans (bonus si Aura `≥ 5`) |
+| **[4] Tir** | `2–6c` | Tactique + Distance | **Verrouillé (`🔒 Outil tir`)** sans `Arme Distance` ; coupe Garde si Coup d'éclat |
+| **[5] Obj. Sortie** | Partout | Vitesse + Mobilité | `+2/+3` crans Horloge + `+1` Sortie (`DD 10`, `+1` DD si `Horl. ≤ 2`) |
+| **[6] Charge** | `2–5c` | Impact + Mêlée | Saute sur une case adjacente libre + `-3/-4` Résist., `+1/+2` crans (**risque `⚠`**) |
 
 1. En survolant **Cible B (5,2)**, tu vois que son obstacle adjacent `(6,3)` lui donne **`🛡 +2 DD dist`** contre `Projectile` ou `Tir`, mais **pas** contre `Brise-Garde` (car `min_range = 1 < 2`).
-2. Tu appuies sur `[5]` (**Brise-Garde 🎯**) puis cliques sur **Cible B** (ou **Cible C** si tu veux déjà couper sa Garde) : la fiche passe son action (`+2` crans sur la Frise).
+2. Tu appuies sur `[2]` (**Brise-Garde 🎯**) puis cliques sur **Cible B** (ou **Cible C** si tu veux déjà couper sa Garde) : la fiche passe son action (`+1` cran sur la Frise).
 
 ---
 
@@ -206,7 +208,7 @@ Quand **Cible A `(2,2)`** agit et vise **Unité 02 `(3,6)`** (distance `4` cases
 ### Scène 4 — Tir longue portée (`2–6c`) & Interactifs de terrain (`⚙`)
 
 Quand vient le tour d'**Unité 03 — Distance** en `(1,6)` :
-* Elle possède **`Arme Distance [2-6c]`** : son bouton **`[3] Tir (Arme Distance)`** est débloqué et vise jusqu'à `6` cases (`Tactique 4 + Distance 3 + 1 Arme = +8` au jet !).
+* Elle possède **`Arme Distance [2-6c]`** : son bouton **`[4] Tir (Arme Distance)`** est débloqué et vise jusqu'à `6` cases (`Tactique 4 + Distance 3 + 1 Arme = +8` au jet !).
 * Juste devant elle en `(1,5)` brille **`⚙ Interactif A (Zone)`** (`distance 1 ≤ portée max 2`).
   * **Clic gauche sur la case ambre `(1,5)`** (ou sur le bouton vert `⚙ Interactif A`) → Jet `Technique` vs `DD 9` : inflige **`-1` Résistance à toutes les cibles** et ajoute **`+1` cran à l'Horloge Globale**.
   * Les deux autres interactifs du plateau illustrent les autres familles d'effets :
@@ -219,16 +221,16 @@ Quand vient le tour d'**Unité 03 — Distance** en `(1,6)` :
 
 **Cible C — Garde Active `(4,2)`** démarre avec sa **Garde Active `⚠` allumée** (et la réarme après chacune de ses attaques). Tant qu'elle est prête, elle déclenche **deux mécanismes distincts** :
 
-1. **Interception de Charge** : si tu lances **`[4] Charge [2-5c]`** sur *Cible C*, elle tente un jet d'interception (`2d6 + 3` vs `DD`). Si elle réussit, ton unité est stoppée sur place (`0` dégât), **`💫 ASSOMMÉ`** et envoyée directement au **`CRAN +4`**.
+1. **Interception de Charge** : si tu lances **`[6] Charge (2-5c)`** sur *Cible C*, elle tente un jet d'interception (`2d6 + 3` vs `DD`). Si elle réussit, ton unité est stoppée sur place (`0` dégât), **`💫 ASSOMMÉ`** et envoyée directement au **`CRAN +5`**.
 2. **Contre-interruption sur Réactions `⚡`** : tant qu'une cible ennemie a sa Garde prête, **n'importe quelle Réaction hors-frise `⚡`** déclenche automatiquement sa Contre-attaque (**`-6` Vitalité** sur le lanceur de la Réaction, avant de consommer sa garde).
 
 **Comment couper la Garde `⚠` proprement ?**
-* **`[5] Brise-Garde [1-5c]`** (coupe la Garde sur toute réussite).
+* **`[2] Brise-Garde (1-5c)`** (coupe la Garde sur toute réussite).
 * **`⚙ Interactif B (Brise-Garde)`** en `(4,5)`.
-* **`[3] Tir [2-6c]`** en **Coup d'éclat** (`total ≥ DD + 3` ou `6+6`).
+* **`[4] Tir (2-6c)`** en **Coup d'éclat** (`total ≥ DD + 3` ou `6+6`).
 * Un **`Module ★`** dédié du Coffre Modules (ex. **`Module ★ Rupture Totale`**, équipable hors-combat via `[F]`, qui coupe la Garde, inflige `-3/-4` Résist. et repousse de `+2` crans).
 
-Une fois la Garde coupée, lance **`[4] Charge [2-5c]`** : le plateau trace une **flèche jaune** vers la case d'atterrissage exacte, ton unité bondit au contact et frappe fort (`-3/-4` Résist., `+1/+2` crans).
+Une fois la Garde coupée, lance **`[6] Charge (2-5c)`** : le plateau trace une **flèche jaune** vers la case d'atterrissage exacte, ton unité bondit au contact et frappe fort (`-3/-4` Résist., `+1/+2` crans).
 
 ---
 
@@ -260,12 +262,12 @@ Une fois la Garde coupée, lance **`[4] Charge [2-5c]`** : le plateau trace une 
 | Option | Portée | Où cliquer | Coût | Effet clé |
 |---|---|---|---|---|
 | **Déplacement (`PM`)** | `2–3` cases (BFS 4 dir.) | Case **bleue** | `0` cran | Prendre un couvert `🛡` ou entrer à portée sans perdre l'action |
-| **Mêlée** | `1` case | `[1]` → **pion cible** | `2` crans | `-2/-3` Résist. + `+1/+2` crans (partiel `-1`) |
-| **Projectile** | `2–4` cases | `[2]` → **pion cible** | `1` cran | Action rapide : `-2/-3` Résist. (`+1` cran en Coup d'éclat) |
-| **Tir** *(Arme Dist.)* | `2–6` cases | `[3]` → **pion cible** | `2` crans | `-2/-3` Résist. ; **coupe Garde** en Coup d'éclat |
-| **Charge** | `2–5` cases | `[4]` → **pion cible** | `3` crans | Action lourde : bond adjacent + `-3/-4` Résist. (`⚠` si Garde active) |
-| **Brise-Garde** | `1–5` cases | `[5]` → **pion cible** | `1` cran | Action rapide : **coupe Garde `⚠`** + `-2/-3` Résist. |
-| **Obj. Sortie** | Partout | `[6]` | `2` crans | `+2/+3` crans Horloge + `+1` Sortie |
+| **Projectile** | `2–4` cases | `[1]` → **pion cible** | `1` cran *(Turquoise)* | Action rapide : `-2/-3` Résist. (`+1` cran en Coup d'éclat) |
+| **Brise-Garde** | `1–5` cases | `[2]` → **pion cible** | `1` cran *(Turquoise)* | Action rapide : **coupe Garde `⚠`** + `-2/-3` Résist. |
+| **Mêlée** | `1` case | `[3]` → **pion cible** | `2` crans *(Bleu)* | `-2/-3` Résist. + `+1/+2` crans (partiel `-1`) |
+| **Tir** *(Arme Dist.)* | `2–6` cases | `[4]` → **pion cible** | `2` crans *(Bleu)* | `-2/-3` Résist. ; **coupe Garde** en Coup d'éclat |
+| **Obj. Sortie** | Partout | `[5]` | `2` crans *(Bleu)* | `+2/+3` crans Horloge + `+1` Sortie |
+| **Charge** | `2–5` cases | `[6]` → **pion cible** | `3` crans *(Orange)* | Action lourde : bond adjacent + `-3/-4` Résist. (`⚠` si Garde active) |
 | **Module `★`** | Variable (`1×/combat`) | Bouton doré `★` | `2` crans | Effet spécial d'équipement (`Rupture`, `Tempo`, `Ralliement`) |
 | **Interactif `⚙`** | `≤ max_range` (`2c`) | Case **ambre `⚙`** ou bouton `⚙` | `2` crans | Jet `2d6` sur le terrain (zone, brise-garde ou tempo) |
 | **Fin tour `⏳ (+1c)`** | — | Pied fiche bas-gauche | `1` cran | Passe vite et conserve la Réaction prête |
@@ -286,7 +288,7 @@ Une fois la Garde coupée, lance **`[4] Charge [2-5c]`** : le plateau trace une 
 | `Clic droit court` ou `Échap` | Annuler le ciblage en cours (ou ouvrir Pause si aucun ciblage) |
 | `A` / `E` | Pivoter la caméra par `45°` (arènes 3D modulaires) |
 | `1` – `9` | Activer l'action correspondante dans la fiche bas-gauche |
-| `Espace` ou `Entrée` | Avancer au beat suivant (quand les Minutes attendent `▶`) |
+| `Espace` ou `Entrée` | Déclencher l'action PNJ/Crise au `CRAN 0` (ou accélérer le glissement auto) |
 | `F` *(hors combat)* | Ouvrir les Fiches d'escouade pour équiper armes et `Modules ★` |
 
 ### 5 réflexes qui font la différence :

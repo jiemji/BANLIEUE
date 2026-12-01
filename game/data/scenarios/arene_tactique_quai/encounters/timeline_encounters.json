@@ -22,8 +22,9 @@
           {
             "op": "modify_moral",
             "target": "all_allies",
-            "amount": -6,
-            "use_shield": false
+            "amount": -2,
+            "use_shield": false,
+            "stat": "mind"
           }
         ]
       },
@@ -88,7 +89,8 @@
             {
               "op": "damage_resolve",
               "amount": 1,
-              "scope": "all_enemies"
+              "scope": "all_enemies",
+              "stat": "body"
             },
             {
               "op": "modify_escalation_clock",
@@ -99,8 +101,9 @@
             {
               "op": "modify_moral",
               "target": "self",
-              "amount": -3,
-              "use_shield": true
+              "amount": -1,
+              "use_shield": true,
+              "stat": "mind"
             }
           ],
           "log_success": "🧯 {actor} déclenche l'extincteur : brouillard blanc (-1 résol. à tous les ennemis, +{clock} cran {clock_short}) !",
@@ -123,21 +126,24 @@
             {
               "op": "damage_resolve",
               "amount": 1,
-              "scope": "target"
+              "scope": "target",
+              "stat": "body"
             },
             {
               "op": "modify_moral",
               "target": "all_allies",
-              "amount": 5,
-              "use_shield": false
+              "amount": 1,
+              "use_shield": false,
+              "stat": "mind"
             }
           ],
           "fail_effects": [
             {
               "op": "modify_moral",
               "target": "self",
-              "amount": -3,
-              "use_shield": true
+              "amount": -1,
+              "use_shield": true,
+              "stat": "mind"
             }
           ],
           "log_success": "💡 {actor} braque le projecteur sur {target} : garde coupée, -1 résol., +5 Moral bande !",
@@ -167,8 +173,9 @@
             {
               "op": "modify_moral",
               "target": "self",
-              "amount": -3,
-              "use_shield": true
+              "amount": -1,
+              "use_shield": true,
+              "stat": "mind"
             }
           ],
           "log_success": "⚙ {actor} lâche un rideau de vapeur (+{clock} crans {clock_short}, +1 Échappée) !",
@@ -219,8 +226,9 @@
               {
                 "op": "modify_moral",
                 "target": "target_ally",
-                "amount": -8,
-                "use_shield": true
+                "amount": -2,
+                "use_shield": true,
+                "stat": "mind"
               }
             ]
           },
@@ -230,10 +238,16 @@
               {
                 "op": "modify_moral",
                 "target": "target_ally",
-                "amount": -7,
-                "use_shield": true
+                "amount": -2,
+                "use_shield": true,
+                "stat": "mind"
               }
             ]
+          },
+          "characteristics": {
+            "esprit": 2,
+            "corps": 4,
+            "energie": 3
           }
         },
         {
@@ -271,8 +285,9 @@
               {
                 "op": "modify_moral",
                 "target": "target_ally",
-                "amount": -7,
-                "use_shield": true
+                "amount": -2,
+                "use_shield": true,
+                "stat": "mind"
               }
             ]
           },
@@ -282,10 +297,16 @@
               {
                 "op": "modify_moral",
                 "target": "target_ally",
-                "amount": -6,
-                "use_shield": true
+                "amount": -2,
+                "use_shield": true,
+                "stat": "mind"
               }
             ]
+          },
+          "characteristics": {
+            "esprit": 2,
+            "corps": 4,
+            "energie": 3
           }
         },
         {
@@ -327,8 +348,9 @@
               {
                 "op": "modify_moral",
                 "target": "target_ally",
-                "amount": -9,
-                "use_shield": true
+                "amount": -2,
+                "use_shield": true,
+                "stat": "mind"
               }
             ]
           },
@@ -342,10 +364,16 @@
               {
                 "op": "modify_moral",
                 "target": "all_allies",
-                "amount": -6,
-                "use_shield": true
+                "amount": -2,
+                "use_shield": true,
+                "stat": "mind"
               }
             ]
+          },
+          "characteristics": {
+            "esprit": 2,
+            "corps": 4,
+            "energie": 3
           }
         }
       ],

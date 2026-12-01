@@ -30,7 +30,6 @@
     "francs": 30,
     "faveurs": 0,
     "notoriete": 1,
-    "aura_bonus": 0,
     "stash_label": "CASIER DU QUARTIER",
     "stash_items": [
       "veste_demo",
@@ -40,7 +39,8 @@
     "initial_hint": "Inspecte le comptoir ou parle au contact sur le terrain.",
     "opening_log_with_arch": "17 h 30 — {leader_name} ({archetype_title}) arrive au point de départ.",
     "opening_log_default": "17 h 30 — Arrivée au point de départ du scénario.",
-    "recruit_log_template": "{name} rejoint le groupe !"
+    "recruit_log_template": "{name} rejoint le groupe !",
+    "body_bonus": 0
   },
   "phase_transitions": {
     "twilight_button_label": "Passer au Crépuscule",
@@ -68,5 +68,6 @@
       }
     ],
     "footer_text": "Sauvegarde sur cassette TDK ou importe ce groupe dans un autre pack."
-  }
+  },
+  "extends_rules": "res://data/shared_rules/banlieue_1982"
 }

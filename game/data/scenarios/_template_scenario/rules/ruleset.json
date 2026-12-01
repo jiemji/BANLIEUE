@@ -1,14 +1,19 @@
 {
   "ruleset": {
     "characteristics": [
-      { "id": "esprit", "label": "Esprit" },
-      { "id": "corps", "label": "Corps" },
-      { "id": "energie", "label": "Énergie" }
+      {
+        "id": "esprit",
+        "label": "Esprit"
+      },
+      {
+        "id": "corps",
+        "label": "Corps"
+      },
+      {
+        "id": "energie",
+        "label": "Énergie"
+      }
     ],
-    "vital_gauge": {
-      "label": "Moral",
-      "crisis_label": "Crise d'autonomie"
-    },
     "charge_window": {
       "mode": "energy_diff",
       "base_seconds": 5.0,

@@ -1,14 +1,19 @@
 {
   "ruleset": {
     "characteristics": [
-      { "id": "intellect", "label": "Intellect" },
-      { "id": "vigueur", "label": "Vigueur" },
-      { "id": "react", "label": "Réflexes" }
+      {
+        "id": "intellect",
+        "label": "Intellect"
+      },
+      {
+        "id": "vigueur",
+        "label": "Vigueur"
+      },
+      {
+        "id": "react",
+        "label": "Réflexes"
+      }
     ],
-    "vital_gauge": {
-      "label": "Bouclier",
-      "crisis_label": "Surchauffe"
-    },
     "movement": {
       "stat_id": "react",
       "stat_threshold": 4,

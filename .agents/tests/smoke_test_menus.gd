@@ -64,10 +64,10 @@ func _run_unit_checks() -> void:
 	_assert(archetypes.size() == 4, "4 player archetypes loaded (got %d)" % archetypes.size())
 
 	var arch_checks: Dictionary = {
-		"enfant_dalle": {"francs": 35, "faveurs": 0, "aura_bonus": 0, "flag": "bg_dalle", "spec": "reflexe_rue"},
-		"grande_gueule": {"francs": 25, "faveurs": 1, "aura_bonus": 0, "flag": "bg_bourg", "spec": "moquerie"},
-		"mains_noires": {"francs": 25, "faveurs": 0, "aura_bonus": 1, "flag": "bg_atelier", "spec": "interposition"},
-		"echappe_pavillons": {"francs": 40, "faveurs": 0, "aura_bonus": 0, "flag": "bg_pavillons", "spec": "sang_froid"}
+		"enfant_dalle": {"francs": 35, "faveurs": 0, "flag": "bg_dalle", "spec": "reflexe_rue"},
+		"grande_gueule": {"francs": 25, "faveurs": 1, "flag": "bg_bourg", "spec": "moquerie"},
+		"mains_noires": {"francs": 25, "faveurs": 0, "flag": "bg_atelier", "spec": "interposition"},
+		"echappe_pavillons": {"francs": 40, "faveurs": 0, "flag": "bg_pavillons", "spec": "sang_froid"}
 	}
 	for aid_var in arch_checks.keys():
 		var aid: String = str(aid_var)
@@ -79,12 +79,10 @@ func _run_unit_checks() -> void:
 		})
 		_assert(int(gs.get("francs")) == int(exp_d["francs"]), "%s francs == %d" % [aid, int(exp_d["francs"])])
 		_assert(int(gs.get("faveurs")) == int(exp_d["faveurs"]), "%s faveurs == %d" % [aid, int(exp_d["faveurs"])])
-		_assert(int(gs.get("aura_bonus")) == int(exp_d["aura_bonus"]), "%s aura_bonus == %d" % [aid, int(exp_d["aura_bonus"])])
 		_assert(bool(gs.call("has_flag", str(exp_d["flag"]))), "%s flag %s set" % [aid, str(exp_d["flag"])])
 		var ldef: Dictionary = dl.call("get_character", "leader") as Dictionary
-		_assert(int(ldef.get("attitude", 0)) > 0, "%s attitude > 0" % aid)
-		_assert(int(ldef.get("aura", 0)) > 0, "%s aura > 0" % aid)
-		_assert(int(gs.call("get_total_aura")) >= 2, "%s get_total_aura >= 2" % aid)
+		_assert(int(gs.call("get_gauge_max", "leader", "esprit")) >= 2 and int(gs.call("get_gauge_max", "leader", "corps")) >= 2, "%s C2 gauges initialized" % aid)
+		_assert(int(gs.call("get_total_group_body")) >= 6, "%s get_total_group_body >= 6" % aid)
 		_assert(str(ldef.get("name", "")) == "Sam", "%s leader name == Sam" % aid)
 		_assert(str(ldef.get("specialty_id", "")) == str(exp_d["spec"]), "%s specialty == %s" % [aid, str(exp_d["spec"])])
 		var lp_d: Dictionary = gs.get("leader_profile") as Dictionary
@@ -109,9 +107,10 @@ func _run_unit_checks() -> void:
 	var cq: Array = tl.get("crisis_queue") as Array
 	cq.append({"char_id": "karim", "ticks_left": 2, "label": "Test Crisis"})
 	tl.set("crisis_queue", cq)
+	gs.call("modify_charac_gauge", "karim", "esprit", -2)
 	var pv_int_before: Dictionary = tl.call("preview_interruption", "karim") as Dictionary
 	_assert(bool(pv_int_before.get("valid", false)) and bool(pv_int_before.get("counter_warning", false)), "preview_interruption surfaces counter_warning while ready")
-	# Vérification Option A Frise-Cartes Unifiée : zéro doublon "crisis" et stats complètes sur chaque fiche
+	# Vérification Option A Frise-Cartes Unifiée : zéro doublon "crisis" et 3 jauges C2 sur chaque fiche
 	var rail_cr_var: Variant = tl.call("get_ordered_rail_entries")
 	var saw_karim_crisis: bool = false
 	var saw_dup_crisis_kind: bool = false
@@ -124,17 +123,19 @@ func _run_unit_checks() -> void:
 				if rk == "crisis":
 					saw_dup_crisis_kind = true
 				elif rk == "ally" and str(rd.get("id", "")) == "karim":
-					saw_karim_crisis = bool(rd.get("in_crisis", false)) and int(rd.get("attitude", 0)) > 0 and int(rd.get("aura", 0)) > 0 and int(rd.get("moral", 0)) > 0
+					var k_gs: Variant = rd.get("gauges_summary", [])
+					saw_karim_crisis = bool(rd.get("in_crisis", false)) and (k_gs is Array and (k_gs as Array).size() == 3)
 				elif rk == "enemy":
-					saw_enemy_resolve = saw_enemy_resolve or (int(rd.get("resolve_max", 0)) > 0)
+					var e_gs: Variant = rd.get("gauges_summary", [])
+					saw_enemy_resolve = saw_enemy_resolve or (e_gs is Array and (e_gs as Array).size() == 3)
 	_assert(not saw_dup_crisis_kind, "Unified rail removes separate duplicate crisis cards")
-	_assert(saw_karim_crisis, "Unified rail folds crisis, attitude, aura and moral into Karim card")
-	_assert(saw_enemy_resolve, "Unified rail carries resolve_max on enemy cards")
-	var karim_before: int = int((gs.call("get_member_state", "karim") as Dictionary).get("moral", 0))
+	_assert(saw_karim_crisis, "Unified rail folds crisis and 3 C2 gauges into Karim card")
+	_assert(saw_enemy_resolve, "Unified rail carries 3 C2 gauges on enemy cards")
+	var karim_before: int = int(gs.call("get_gauge_value", "karim", "esprit"))
 	tl.call("trigger_interruption", "leader")
-	var karim_after: int = int((gs.call("get_member_state", "karim") as Dictionary).get("moral", 0))
+	var karim_after: int = int(gs.call("get_gauge_value", "karim", "esprit"))
 	_assert((tl.get("crisis_queue") as Array).is_empty(), "sang_froid cleared crisis_queue")
-	_assert(karim_after > karim_before, "sang_froid boosted karim moral (%d -> %d)" % [karim_before, karim_after])
+	_assert(karim_after > karim_before, "sang_froid boosted karim esprit (%d -> %d)" % [karim_before, karim_after])
 
 	# Test v0.4.0 : ciblage libre (2A), prévisualisation non destructive et pas-à-pas strict (3B)
 	tl.call("select_target", "cousin_so")
@@ -202,13 +203,13 @@ func _run_unit_checks() -> void:
 
 	gs.call("reset_new_slice", {"name": "Alex", "archetype_id": "mains_noires", "portrait_id": "player_01"})
 	var not_before_bluff: int = int(gs.get("notoriete"))
-	var leader_mor_before: int = int((gs.call("get_member_state", "leader") as Dictionary).get("moral", 0))
+	var leader_mor_before: int = int(gs.call("get_gauge_value", "leader", "esprit"))
 	dr.call("start_dialogue", "tour_b_concierge")
 	gs.call("enqueue_forced_roll", 1, 2)
 	dr.call("pick_choice", 3)
 	_assert(str(dr.get("current_dialogue_id")) == "tour_b_bluff_fail", "Skill check failure transitions to tour_b_bluff_fail")
 	_assert(int(gs.get("notoriete")) > not_before_bluff, "Failed bluff increases notoriete")
-	_assert(int((gs.call("get_member_state", "leader") as Dictionary).get("moral", 0)) < leader_mor_before, "Flaw fail on mains_noires tchatche penalizes leader moral")
+	_assert(int(gs.call("get_gauge_value", "leader", "esprit")) < leader_mor_before, "Flaw fail on mains_noires tchatche penalizes leader esprit")
 	dr.queue_free()
 
 	gs.call("reset_new_slice", {"name": "Val", "archetype_id": "echappe_pavillons", "portrait_id": "player_05"})
@@ -228,12 +229,14 @@ func _run_unit_checks() -> void:
 	gs.call("enqueue_forced_roll", 5, 5)
 	tl2.call("execute_player_action", "act_equip_pass_mjc")
 	var vet_counter_after: bool = true
-	var vet_res_after_mjc: int = 5
+	var vet_res_after_mjc: int = 99
+	var vet_res_max_mjc: int = 99
 	for e_v in (tl2.get("enemies") as Array):
 		if str((e_v as Dictionary).get("id", "")) == "so_veteran":
 			vet_counter_after = bool((e_v as Dictionary).get("counter_ready", true))
-			vet_res_after_mjc = int((e_v as Dictionary).get("resolve", 5))
-	_assert(not vet_counter_after and vet_res_after_mjc < 5, "act_equip_pass_mjc neutralized so_veteran counter_ready and damaged resolve")
+			vet_res_after_mjc = int((e_v as Dictionary).get("resolve", 99))
+			vet_res_max_mjc = int((e_v as Dictionary).get("resolve_max", 99))
+	_assert(not vet_counter_after and vet_res_after_mjc < vet_res_max_mjc, "act_equip_pass_mjc neutralized so_veteran counter_ready and damaged gauges")
 	var used_map: Dictionary = tl2.get("_used_equip_actions") as Dictionary
 	_assert(bool(used_map.get("leader:act_equip_pass_mjc", false)), "act_equip_pass_mjc marked as used for leader")
 
@@ -269,15 +272,15 @@ func _run_unit_checks() -> void:
 	for e_v2 in (tl2.get("enemies") as Array):
 		if str((e_v2 as Dictionary).get("id", "")) == "so_veteran":
 			vet_res_pre_fail = int((e_v2 as Dictionary).get("resolve", 0))
-	var nadia_mor_pre: int = int((gs.call("get_member_state", "nadia") as Dictionary).get("moral", 0))
+	var nadia_mor_pre: int = int(gs.call("get_gauge_value", "nadia", "esprit"))
 	gs.call("enqueue_forced_roll", 1, 2)
 	tl2.call("execute_player_action", "act_pression")
 	var vet_res_post_fail: int = 0
 	for e_v3 in (tl2.get("enemies") as Array):
 		if str((e_v3 as Dictionary).get("id", "")) == "so_veteran":
 			vet_res_post_fail = int((e_v3 as Dictionary).get("resolve", 0))
-	var nadia_mor_post: int = int((gs.call("get_member_state", "nadia") as Dictionary).get("moral", 0))
-	_assert(vet_res_post_fail == vet_res_pre_fail and nadia_mor_post < nadia_mor_pre, "Nadia flaw blunder dealt 0 damage and penalized moral (%d -> %d)" % [nadia_mor_pre, nadia_mor_post])
+	var nadia_mor_post: int = int(gs.call("get_gauge_value", "nadia", "esprit"))
+	_assert(vet_res_post_fail == vet_res_pre_fail and nadia_mor_post < nadia_mor_pre, "Nadia flaw blunder dealt 0 damage and penalized esprit (%d -> %d)" % [nadia_mor_pre, nadia_mor_post])
 
 	gs.call("clear_forced_rolls")
 	tl2.queue_free()
@@ -294,10 +297,10 @@ func _run_unit_checks() -> void:
 	_assert(bool(tl3.call("move_active_ally_to", 5, 4)), "move_active_ally_to moves leader from (5,6) to (5,4)")
 	var cov_lead: Dictionary = tl3.call("get_entity_cover_info", "ally", "leader") as Dictionary
 	_assert(bool(cov_lead.get("in_cover", false)) and str(cov_lead.get("label", "")) == "Banquette quai", "Banquette quai on (5,4) grants cover to leader")
-	var mor_cov_pre: int = int((gs.call("get_member_state", "leader") as Dictionary).get("moral", 70))
-	tl3.call("_apply_moral_hit", "leader", -5)
-	var mor_cov_post: int = int((gs.call("get_member_state", "leader") as Dictionary).get("moral", 70))
-	_assert(mor_cov_post == mor_cov_pre - 3, "Cover Banquette quai absorbs 2 moral damage (-5 -> -3, %d -> %d)" % [mor_cov_pre, mor_cov_post])
+	var mor_cov_pre: int = int(gs.call("get_gauge_value", "leader", "esprit"))
+	tl3.call("apply_ally_stat_hit", "leader", "esprit", -2, true)
+	var mor_cov_post: int = int(gs.call("get_gauge_value", "leader", "esprit"))
+	_assert(mor_cov_post == mor_cov_pre - 1, "Cover Banquette quai absorbs 1 C2 damage (-2 -> -1, %d -> %d)" % [mor_cov_pre, mor_cov_post])
 	var dist_cousin_2: int = int(tl3.call("get_distance_between", "ally", "leader", "enemy", "cousin_so"))
 	_assert(dist_cousin_2 == 2, "Distance leader(5,4) -> cousin_so(4,2) == 2 (got %d)" % dist_cousin_2)
 	tl3.call("select_target", "cousin_so")
@@ -361,8 +364,8 @@ func _run_unit_checks() -> void:
 	tl4.call("execute_player_action", "act_charge")
 	var lead_sheet_stun: Dictionary = tl4.call("get_entity_sheet_data", "ally", "leader") as Dictionary
 	var vet_sheet_after_int: Dictionary = tl4.call("get_entity_sheet_data", "enemy", "so_veteran") as Dictionary
-	_assert(bool(lead_sheet_stun.get("stunned", false)) and int(lead_sheet_stun.get("next_tick", 0)) == 4, "Intercepted PJ Charge leaves leader stunned and pushed back +2 ranks (next_tick=4)")
-	_assert(int(lead_sheet_stun.get("grid_y", 0)) == 6 and int(vet_sheet_after_int.get("resolve", 0)) == 5, "Intercepted PJ stops short and deals 0 damage")
+	_assert(bool(lead_sheet_stun.get("stunned", false)) and int(lead_sheet_stun.get("next_tick", 0)) == 5, "Intercepted PJ Charge (+3c) leaves leader stunned and pushed back +2 ranks (next_tick=5)")
+	_assert(int(lead_sheet_stun.get("grid_y", 0)) == 6 and int(vet_sheet_after_int.get("resolve", 0)) == int(vet_sheet_after_int.get("resolve_max", -1)), "Intercepted PJ stops short and deals 0 damage")
 	tl4.queue_free()
 
 	# Test Charge PJ reussie + Charge PNJ 10s interceptee par PJ + expiration 10s
@@ -375,7 +378,7 @@ func _run_unit_checks() -> void:
 	tl5.call("execute_player_action", "act_charge")
 	var lead_sheet_landed: Dictionary = tl5.call("get_entity_sheet_data", "ally", "leader") as Dictionary
 	var cousin_after_ch: Dictionary = tl5.call("get_entity_sheet_data", "enemy", "cousin_so") as Dictionary
-	_assert(not bool(lead_sheet_landed.get("stunned", true)) and int(lead_sheet_landed.get("grid_y", 0)) == 3 and int(cousin_after_ch.get("resolve", 4)) < 4, "Unintercepted PJ Charge jumps to (5,3) and hits cousin_so")
+	_assert(not bool(lead_sheet_landed.get("stunned", true)) and int(lead_sheet_landed.get("grid_y", 0)) == 3 and int(cousin_after_ch.get("resolve", 99)) < int(cousin_after_ch.get("resolve_max", 0)), "Unintercepted PJ Charge jumps to (5,3) and hits cousin_so")
 
 	var guard_cw: int = 0
 	while bool(tl5.get("active")) and not bool(tl5.call("is_charge_window_active")) and guard_cw < 16:
@@ -406,18 +409,22 @@ func _run_unit_checks() -> void:
 			gs.call("enqueue_forced_roll", 4, 4)
 			tl5.call("execute_player_action", "act_repli")
 		guard_cw2 += 1
+	if not bool(tl5.call("is_charge_window_active")):
+		var dbg_log: Array = tl5.get("combat_log") as Array
+		for dli in range(maxi(0, dbg_log.size() - 14), dbg_log.size()):
+			print("DBG_CW2: ", str(dbg_log[dli]))
 	_assert(bool(tl5.call("is_charge_window_active")), "Second PNJ Charge window opened (%d beats)" % guard_cw2)
 	var cw2_d: Dictionary = (tl5.get("pending_enemy_charge") as Dictionary).duplicate(true)
 	var cw2_eid: String = str(cw2_d.get("enemy_id", ""))
 	var cw2_tgt: String = str(cw2_d.get("target_ally_id", "leader"))
 	var cw2_to_x: int = int(cw2_d.get("to_x", 5))
 	var cw2_to_y: int = int(cw2_d.get("to_y", 5))
-	var mor_pre_exp: int = int((gs.call("get_member_state", cw2_tgt) as Dictionary).get("moral", 60))
+	var mor_pre_exp: int = int(gs.call("get_gauge_value", cw2_tgt, "corps"))
 	tl5.call("_process", 10.5)
 	_assert(not bool(tl5.call("is_charge_window_active")), "10s countdown expiry automatically resolves PNJ Charge")
 	var cw2_en_post: Dictionary = tl5.call("get_entity_sheet_data", "enemy", cw2_eid) as Dictionary
-	var mor_post_exp: int = int((gs.call("get_member_state", cw2_tgt) as Dictionary).get("moral", 60))
-	_assert(int(cw2_en_post.get("grid_x", 0)) == cw2_to_x and int(cw2_en_post.get("grid_y", 0)) == cw2_to_y and mor_post_exp < mor_pre_exp, "Expired PNJ Charge moves %s to landing (%d,%d) and hits %s moral (%d -> %d)" % [cw2_eid, int(cw2_en_post.get("grid_x", 0)), int(cw2_en_post.get("grid_y", 0)), cw2_tgt, mor_pre_exp, mor_post_exp])
+	var mor_post_exp: int = int(gs.call("get_gauge_value", cw2_tgt, "corps"))
+	_assert(int(cw2_en_post.get("grid_x", 0)) == cw2_to_x and int(cw2_en_post.get("grid_y", 0)) == cw2_to_y and mor_post_exp < mor_pre_exp, "Expired PNJ Charge moves %s to landing (%d,%d) and hits %s corps (%d -> %d)" % [cw2_eid, int(cw2_en_post.get("grid_x", 0)), int(cw2_en_post.get("grid_y", 0)), cw2_tgt, mor_pre_exp, mor_post_exp])
 	gs.call("clear_forced_rolls")
 	tl5.queue_free()
 
@@ -523,15 +530,15 @@ func _run_unit_checks() -> void:
 	_assert(int(gs.call("get_base_skill", "karim", "sang_froid_nerfs")) == -2, "Karim starts with negative faille -2 in sang_froid_nerfs")
 	_assert(int(gs.call("get_effective_skill", "nadia", "ondes_radio")) == 5, "Nadia base 4 + walkman +2 clamped to +5 in ondes_radio")
 	var tex_before_eq: Texture2D = gs.call("get_character_pawn_texture", "leader") as Texture2D
-	var aura_before_eq: int = int(gs.call("get_total_aura"))
+	var body_before_eq: int = int(gs.call("get_total_group_body"))
 	_assert(bool(gs.call("equip_item", "leader", "perfecto_cloute")), "Equip perfecto_cloute (look_top) from box_stash succeeds")
 	var tex_after_top: Texture2D = gs.call("get_character_pawn_texture", "leader") as Texture2D
 	_assert(tex_after_top != null and tex_after_top != tex_before_eq, "Equipping look_top dynamically swaps leader pawn texture")
 	_assert(bool(gs.call("equip_item", "leader", "treillis_rangers")), "Equip treillis_rangers (look_bottom) from box_stash succeeds")
 	var tex_after_bot: Texture2D = gs.call("get_character_pawn_texture", "leader") as Texture2D
 	_assert(tex_after_bot != null and tex_after_bot != tex_after_top, "Equipping look_bottom dynamically swaps leader pawn texture")
-	var aura_after_eq: int = int(gs.call("get_total_aura"))
-	_assert(aura_after_eq > aura_before_eq, "Equipping perfecto_cloute + treillis_rangers boosts Aura (%d -> %d)" % [aura_before_eq, aura_after_eq])
+	var body_after_eq: int = int(gs.call("get_total_group_body"))
+	_assert(body_after_eq > body_before_eq, "Equipping perfecto_cloute + treillis_rangers boosts group Corps (%d -> %d)" % [body_before_eq, body_after_eq])
 	var unlocked_acts: Variant = gs.call("get_unlocked_equipment_actions", "leader")
 	var has_look_action: bool = false
 	if unlocked_acts is Array:
@@ -602,7 +609,7 @@ func _run_unit_checks() -> void:
 	gs.call("enqueue_forced_roll", 5, 5)
 	tl_canal.call("execute_player_action", "act_tchatche")
 	var vig_sheet: Dictionary = tl_canal.call("get_entity_sheet_data", "enemy", "vigile_ponton") as Dictionary
-	_assert(int(vig_sheet.get("resolve", 3)) < 3, "Declarative JSON action damages vigile_ponton in second scenario")
+	_assert(int(vig_sheet.get("resolve", 18)) < int(vig_sheet.get("resolve_max", 18)), "Declarative JSON action damages vigile_ponton in second scenario (shared extends_rules)")
 	gs.call("clear_forced_rolls")
 	tl_canal.queue_free()
 
@@ -754,8 +761,7 @@ func _run_unit_checks() -> void:
 	_assert(str(dl.get("active_scenario_id")) == "labo_combat_systeme", "DataLoader loads labo_combat_systeme sandbox pack")
 	gs.call("reset_new_slice", {"scenario_id": "labo_combat_systeme", "name": "Unité 01", "archetype_id": "profil_equilibre"})
 	var rs_labo: Dictionary = dl.get("ruleset") as Dictionary
-	var vg_labo: Dictionary = rs_labo.get("vital_gauge", {}) as Dictionary
-	_assert(str(vg_labo.get("label", "")) == "Vitalité" and str(vg_labo.get("crisis_label", "")) == "État Critique", "labo_combat_systeme uses generic vital/crisis labels")
+	_assert(not rs_labo.has("vital_gauge"), "C2: labo_combat_systeme ruleset no longer defines legacy vital_gauge")
 	_assert((gs.get("squad_members") as Array).size() == 4, "labo_combat_systeme deploys 4 generic test units")
 	tl.call("start_encounter", "enc_labo_complet")
 	_assert(bool(tl.get("active")) and (tl.get("enemies") as Array).size() == 3, "enc_labo_complet initializes 3 generic enemy archetypes")
@@ -768,6 +774,15 @@ func _run_unit_checks() -> void:
 	_assert(int(cost_map_labo.get("act_lancer", 0)) == 1 and int(cost_map_labo.get("act_controle", 0)) == 1, "Q3: Projectile et Brise-Garde coutent +1c")
 	_assert(int(cost_map_labo.get("act_melee", 0)) == 2 and int(cost_map_labo.get("act_tir", 0)) == 2, "Q3: Melee et Tir coutent +2c")
 	_assert(int(cost_map_labo.get("act_charge", 0)) == 3, "Q3: Charge coute +3c")
+	var sorted_ok_labo: bool = true
+	var prev_cost_labo: int = 0
+	for act_s in avail_labo:
+		if act_s is Dictionary and str((act_s as Dictionary).get("id", "")) != "act_escape_now":
+			var c_s: int = int((act_s as Dictionary).get("cost_tick", 2))
+			if c_s < prev_cost_labo:
+				sorted_ok_labo = false
+			prev_cost_labo = c_s
+	_assert(sorted_ok_labo and avail_labo.size() >= 6, "Actions triees par niveau de cout (+1c -> +2c -> +3c)")
 
 	var rail_t0: Array = tl.call("get_ordered_rail_entries") as Array
 	var u02_ord: int = 0
@@ -818,10 +833,27 @@ func _run_unit_checks() -> void:
 	var pv_tempo_on: Dictionary = tl.call("preview_interruption", "unite_soutien") as Dictionary
 	_assert(bool(pv_tempo_on.get("valid", false)) and int(pv_tempo_on.get("crs_delta", 0)) == 2 and int(pv_tempo_on.get("escape_delta", 0)) == 1, "spec_tempo selects has_escalation_clock mode (+2 Crans, +1 Sortie) when clock enabled")
 	tl.set("active", false)
+
+	# Vérification Option A : glissement automatique quand CRAN 0 est vide + sécurité à Horloge == 1 si Réaction prête
+	tl.call("start_encounter", "enc_labo_complet")
+	tl.call("end_active_ally_turn_wait")
+	_assert(bool(tl.get("auto_sliding_tick")) and bool(tl.get("awaiting_step")), "Option A: glissement auto arme quand CRAN 0 devient vide (Horloge > 1)")
+	var tc_pre_auto: int = int(tl.get("turn_count"))
+	tl.call("_process", 0.50)
+	var tc_post_auto: int = int(tl.get("turn_count"))
+	var act_auto: Dictionary = tl.call("get_active_turn_entity") as Dictionary
+	_assert(tc_post_auto == tc_pre_auto + 1 and str(act_auto.get("id", "")) == "leader" and not bool(tl.get("auto_sliding_tick")), "Option A: _process(0.50) glisse automatiquement vers le cran suivant et redonne la main a leader")
+	tl.set("crs_ticks", 1)
+	tl.call("end_active_ally_turn_wait")
+	_assert(not bool(tl.get("auto_sliding_tick")) and bool(tl.get("awaiting_step")), "Option A: securite a Horloge == 1 + Reaction prete met le glissement auto en pause")
+	tl.call("_process", 1.0)
+	_assert(int(tl.get("crs_ticks")) == 1 and bool(tl.get("active")), "Option A: pause dernier cran protege contre l'expiration automatique sans action joueur")
+	tl.set("active", false)
+
 	tl.call("start_encounter", "enc_labo_duel")
 	_assert(bool(tl.get("active")) and (tl.get("enemies") as Array).size() == 1, "enc_labo_duel initializes isolated 1v1 duel without clock")
 	var pv_tempo_off: Dictionary = tl.call("preview_interruption", "unite_soutien") as Dictionary
-	_assert(bool(pv_tempo_off.get("valid", false)) and int(pv_tempo_off.get("crs_delta", 0)) == 0 and int(pv_tempo_off.get("moral_delta", 0)) == 4, "spec_tempo falls back to always mode (+4 Vitalite) when clock disabled")
+	_assert(bool(pv_tempo_off.get("valid", false)) and int(pv_tempo_off.get("crs_delta", 0)) == 0 and int(pv_tempo_off.get("moral_delta", 0)) == 1, "spec_tempo falls back to always mode (+1 C2 gauge) when clock disabled")
 	tl.set("active", false)
 
 	# Recharger directement la Cassette C (slot 3) bascule automatiquement DataLoader vers couvre_feu_galaxian
@@ -855,6 +887,24 @@ func _run_unit_checks() -> void:
 	_assert(gm_script != null and int(gm_script.call("grid_distance", 1, 2, 4, 6)) == 4, "CombatGridMath.grid_distance(1,2 -> 4,6) == 4")
 	var sim_d: Dictionary = vm_script.call("simulate_effects", [{"op": "damage_resolve", "amount": 2, "scope": "target"}], 0, false) as Dictionary
 	_assert(int(sim_d.get("resolve_delta", 0)) == -2, "CombatEffectVM.simulate_effects computes resolve_delta=-2")
+
+	# Vérifications C2, Q4-C (Anti-projection) & Factorisation extends_rules
+	_assert(not FileAccess.file_exists(ProjectSettings.globalize_path("res://data/scenarios/couvre_feu_galaxian/rules/combat_actions.json")), "Factorized pack couvre_feu_galaxian has no duplicated rules/combat_actions.json")
+	_assert(FileAccess.file_exists(ProjectSettings.globalize_path("res://data/shared_rules/banlieue_1982/combat_actions.json")), "Shared rules/banlieue_1982/combat_actions.json exists")
+	var tl_q4c: Node = tl_script.new() as Node
+	root.add_child(tl_q4c)
+	var dummy_en: Dictionary = {"id": "t_en", "name": "Test", "next_tick": 2, "stunned": false, "defeated": false, "pushed_since_turn": false, "gauges": {"esprit": 4, "corps": 8, "energie": 6}, "gauges_max": {"esprit": 4, "corps": 8, "energie": 6}}
+	var push_res1: Dictionary = tl_q4c.call("apply_push_to_enemy", dummy_en, 4, false) as Dictionary
+	_assert(int(push_res1.get("applied", 0)) == 2 and bool(push_res1.get("capped", false)) and bool(dummy_en.get("pushed_since_turn", false)), "Q4-C: Corps >= 4 reduces push and CRAN +4 caps push + sets pushed_since_turn")
+	var push_res2: Dictionary = tl_q4c.call("apply_push_to_enemy", dummy_en, 2, true) as Dictionary
+	_assert(bool(push_res2.get("blocked_by_anchor", false)) and int(push_res2.get("applied", -1)) == 0, "Q4-C: En appui blocks second push until PNJ next turn")
+	tl_q4c.queue_free()
+
+	gs.call("reset_new_slice", {"name": "TestKO", "archetype_id": "enfant_dalle", "portrait_id": "player_01"})
+	gs.call("modify_charac_gauge", "karim", "esprit", -99)
+	_assert(bool(gs.call("is_member_ko", "karim")), "Q2-B: is_member_ko true when any C2 gauge reaches 0")
+	gs.call("recover_after_encounter", false)
+	_assert(not bool(gs.call("is_member_ko", "karim")) and int(gs.call("get_gauge_value", "karim", "esprit")) == 2, "Q2-B: recover_after_encounter restores 0 gauge to 2")
 
 	var tf_script: GDScript = load("res://scripts/ui/ui_theme_factory.gd") as GDScript
 	var th1: Theme = tf_script.call("get_active_theme") as Theme
@@ -964,6 +1014,8 @@ func _run_ui_checks() -> void:
 	var has_pct_act: bool = false
 	var has_star_act: bool = false
 	var has_locked_tir_btn: bool = false
+	var has_lvl_style: bool = false
+	var no_cost_suffix: bool = true
 	if tlp_acts_box != null:
 		for ab in tlp_acts_box.get_children():
 			if ab is Button:
@@ -975,7 +1027,12 @@ func _run_ui_checks() -> void:
 					has_star_act = true
 				if "Tir" in bt and b_ab.disabled and "Outil" in bt:
 					has_locked_tir_btn = true
+				if b_ab.has_theme_stylebox_override("normal"):
+					has_lvl_style = true
+				if "+1c" in bt or "+2c" in bt or "+3c" in bt:
+					no_cost_suffix = false
 	_assert(has_pct_act and has_star_act and has_locked_tir_btn, "Fiche active affiche %, equipements ★ et verrouillage Tir sans outil")
+	_assert(has_lvl_style and no_cost_suffix, "Boutons d'action colores par niveau sans suffixe +Nc sur le libelle")
 
 	tlp.call("on_stage_cell_clicked", 5, 5)
 	var moved_pos_ok: bool = false

@@ -30,7 +30,6 @@
     "francs": 35,
     "faveurs": 1,
     "notoriete": 2,
-    "aura_bonus": 0,
     "stash_label": "CAISSE DU PIQUET",
     "stash_items": [
       "veste_citroen",
@@ -42,7 +41,8 @@
     "initial_hint": "Prépare le relais sur les toits de la Rose-des-Vents ou sabote le brouillage au quai fret.",
     "opening_log_with_arch": "18 h 00 — {leader_name} ({archetype_title}) rejoint le piquet Porte Nord avec Franck & Karim.",
     "opening_log_default": "18 h 00 — Devant les grilles de Citroën Aulnay autour du brasero.",
-    "recruit_log_template": "{name} rejoint l'équipe d'Aulnay !"
+    "recruit_log_template": "{name} rejoint l'équipe d'Aulnay !",
+    "body_bonus": 0
   },
   "phase_transitions": {
     "twilight_button_label": "Passer au Crépuscule sur Aulnay",
@@ -76,5 +76,6 @@
       }
     ],
     "footer_text": "Pack autonome compatible avec l'Import de Cassette (Option 3A) vers ou depuis les autres épisodes."
-  }
+  },
+  "extends_rules": "res://data/shared_rules/banlieue_1982"
 }

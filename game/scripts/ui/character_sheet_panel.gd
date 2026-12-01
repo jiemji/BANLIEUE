@@ -330,18 +330,11 @@ func refresh() -> void:
 	]
 
 	_rebuild_characteristics()
-	var vg_v: Variant = DataLoader.get_ruleset_value("vital_gauge", {})
-	var vg_d: Dictionary = vg_v as Dictionary if (vg_v is Dictionary) else {}
-	var vital_lbl: String = str(vg_d.get("label", "Moral"))
-	_lbl_gauges.text = "Attitude : %d   |   Aura : %d   |   %s : %d / %d\nSeuil Stress : %d (%s)" % [
-		GameState.get_effective_attitude_for(_active_char_id),
-		GameState.get_effective_aura_for(_active_char_id),
-		vital_lbl,
-		int(st.get("moral", 60)),
-		GameState.get_effective_moral_max(_active_char_id),
-		GameState.get_effective_stress_threshold(_active_char_id),
-		str(cdef.get("stress_name", "Stress"))
-	]
+	var g_parts: Array[String] = []
+	for gd in GameState.get_member_gauges_summary(_active_char_id):
+		g_parts.append("%s : %d / %d" % [str(gd.get("label", "")), int(gd.get("cur", 0)), int(gd.get("max", 1))])
+	var state_tag: String = "💀 HORS-COMBAT" if GameState.is_member_ko(_active_char_id) else ("🔥 CRITIQUE (%s)" % str(cdef.get("stress_name", "Crise")) if GameState.is_member_critical(_active_char_id) else "État stable (Critique <= 2 · KO = 0)")
+	_lbl_gauges.text = "Jauges C2 : %s\n%s" % ["   |   ".join(g_parts), state_tag]
 
 	var bio_txt: String = str(cdef.get("bio", ""))
 	var arc_txt: String = str(cdef.get("arc_summary", ""))

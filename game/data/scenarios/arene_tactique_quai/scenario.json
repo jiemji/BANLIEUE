@@ -30,7 +30,6 @@
     "francs": 50,
     "faveurs": 2,
     "notoriete": 1,
-    "aura_bonus": 0,
     "stash_label": "ARSENAL TACTIQUE",
     "stash_items": [
       "perfecto_cloute",
@@ -46,7 +45,8 @@
     "initial_hint": "Équipe des objets ★ [F] puis clique le marqueur de combat (ou relance depuis le briefing).",
     "opening_log_with_arch": "Arène Tactique — {leader_name} ({archetype_title}) prêt avec Karim, Nadia & Manu.",
     "opening_log_default": "Arène Tactique — Escouade prête avec tous les artefacts de combat.",
-    "recruit_log_template": "{name} rejoint l'arène !"
+    "recruit_log_template": "{name} rejoint l'arène !",
+    "body_bonus": 0
   },
   "phase_transitions": {
     "twilight_button_label": "Basculer d'ambiance",
@@ -74,5 +74,6 @@
       }
     ],
     "footer_text": "Tu peux relancer le combat à l'infini depuis l'épilogue ou l'arène."
-  }
+  },
+  "extends_rules": "res://data/shared_rules/banlieue_1982"
 }
