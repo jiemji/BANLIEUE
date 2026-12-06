@@ -4,7 +4,7 @@
       "id": "haut_debrouille",
       "name": "Parka de quartier",
       "slot": "look_top",
-      "sprite": "res://assets/modular/tops/parka_dalle.png",
+      "sprite": "assets/modular/tops/parka_dalle.png",
       "desc": "Coupe-vent discret adapté aux passages rapides.",
       "stat_mods": {},
       "skill_mods": {
@@ -17,7 +17,7 @@
       "id": "haut_tchatche",
       "name": "Blouson jean de comptoir",
       "slot": "look_top",
-      "sprite": "res://assets/modular/tops/blouson_jean.png",
+      "sprite": "assets/modular/tops/blouson_jean.png",
       "desc": "Veste en denim pratique pour poser sa tchatche.",
       "stat_mods": {},
       "skill_mods": {
@@ -30,7 +30,7 @@
       "id": "veste_demo",
       "name": "Parka de ronde à brassard (Démo ★)",
       "slot": "look_top",
-      "sprite": "res://assets/modular/tops/imper_vigile.png",
+      "sprite": "assets/modular/tops/imper_vigile.png",
       "desc": "Exemple d'équipement déclarant son action tactique combat_action directement en JSON.",
       "stat_mods": {
         "corps": 1
@@ -114,7 +114,7 @@
       "id": "bas_jean_demo",
       "name": "Jean gris & tennis",
       "slot": "look_bottom",
-      "sprite": "res://assets/modular/bottoms/jean_gris_training.png",
+      "sprite": "assets/modular/bottoms/jean_gris_training.png",
       "desc": "Denim souple pour tracer sans bruit.",
       "stat_mods": {},
       "skill_mods": {
@@ -127,7 +127,7 @@
       "id": "bas_ville_demo",
       "name": "Pantalon velours & derbies",
       "slot": "look_bottom",
-      "sprite": "res://assets/modular/bottoms/pantalon_velours_ville.png",
+      "sprite": "assets/modular/bottoms/pantalon_velours_ville.png",
       "desc": "Coupe propre pour passer sans éveiller l'attention.",
       "stat_mods": {},
       "skill_mods": {

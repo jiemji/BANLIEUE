@@ -139,7 +139,7 @@ static func trigger_interception(tl: Node, ally_id: String, stun_rank_penalty: i
 			cname, ename, ename, pen_ticks, (" (-2 %s)" % DataLoader.get_characteristic_label(DataLoader.get_body_stat_id()) if is_bril else "")
 		]
 		tl.call("_push_log", win_msg)
-		AudioRadio.play_interrupt_hit()
+		AudioEngine.play_interrupt_hit()
 		tl.call("_emit_feedback", "interrupt", ally_id, cname, win_msg, true)
 		tl.charge_window_ended.emit("intercepted", win_msg)
 		if bool(tl.call("_all_enemies_defeated")):
@@ -187,7 +187,7 @@ static func resolve_pending_charge(tl: Node) -> void:
 		enemy["arrival_seq"] = int(tl.call("allocate_arrival_seq"))
 		var imp_msg: String = "💥 CHARGE SUBIE : %s bondit sur (%d,%d) et percute %s !" % [str(enemy.get("name", eid)), lx, ly, tgt_aname]
 		tl.call("_push_log", imp_msg)
-		AudioRadio.play_interrupt_hit()
+		AudioEngine.play_interrupt_hit()
 		tl.call("_emit_feedback", "enemy", eid, str(enemy.get("name", eid)), imp_msg, true)
 		tl.charge_window_ended.emit("impacted", imp_msg)
 	tl.call("_ensure_valid_target")

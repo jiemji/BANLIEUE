@@ -3,7 +3,6 @@ extends Node
 
 signal timeline_updated
 signal encounter_finished(outcome_id: String, summary: String)
-signal train_fantome_arrived_sig
 signal stage_fx_triggered(fx_id: String)
 signal combat_feedback_emitted(event_data: Dictionary)
 signal charge_window_started(charge_data: Dictionary)
@@ -13,6 +12,10 @@ signal charge_window_ended(outcome: String, summary: String)
 const CombatGridMathScript: GDScript = preload("res://scripts/systems/combat_grid_math.gd")
 const CombatEffectVMScript: GDScript = preload("res://scripts/systems/combat_effect_vm.gd")
 const CombatChargeControllerScript: GDScript = preload("res://scripts/systems/combat_charge_controller.gd")
+const CombatAIPlannerScript: GDScript = preload("res://scripts/systems/combat_ai_planner.gd")
+const CombatCoverSystemScript: GDScript = preload("res://scripts/systems/combat_cover_system.gd")
+const CombatSnapshotBuilderScript: GDScript = preload("res://scripts/systems/combat_snapshot_builder.gd")
+const CombatEventSchedulerScript: GDScript = preload("res://scripts/systems/combat_event_scheduler.gd")
 
 const COMBAT_GRID_W: int = 8
 const COMBAT_GRID_H: int = 8
@@ -21,13 +24,15 @@ const CHARGE_STUN_RANK_PENALTY: int = 2
 const AUTO_TICK_INITIAL_DELAY: float = 0.45
 const AUTO_TICK_CHAIN_DELAY: float = 0.34
 
+var grid_w: int = COMBAT_GRID_W
+var grid_h: int = COMBAT_GRID_H
+
 var active: bool = false
 var encounter_id: String = ""
 var encounter_title: String = ""
 var intro_text: String = ""
 var turn_count: int = 0
-var crs_ticks: int = 4
-var train_fantome_arrived: bool = false
+var clock_ticks: int = 4
 var escape_progress: int = 0
 var interposition_shield: int = 0
 
@@ -50,7 +55,7 @@ var _squad_manager: Node = null
 var _pending_enemy_ids: Array[String] = []
 var _pending_crisis_ids: Array[String] = []
 var _used_equip_actions: Dictionary = {}
-var _interposition_absorb: int = 6
+var _interposition_absorb: int = 2
 var _explicit_ally_target_id: String = ""
 var _explicit_crisis_target_id: String = ""
 var _combat_blocked_cells: Dictionary = {}
@@ -88,34 +93,70 @@ func get_ally_speed_stat(char_id: String) -> int:
 func get_enemy_speed_stat(enemy: Dictionary) -> int:
 	return get_enemy_effective_characteristic(enemy, get_speed_stat_id())
 
-## Retourne la caractéristique effective (0..5) d'un ennemi : ceil(jauge / 2).
+func _get_charge_window_default() -> float:
+	return float(DataLoader.get_combat_rule("charge_window_seconds", CHARGE_WINDOW_SECONDS))
+
+func _get_charge_stun_penalty() -> int:
+	return int(DataLoader.get_combat_rule("charge_stun_penalty", CHARGE_STUN_RANK_PENALTY))
+
+func _get_auto_tick_initial_delay() -> float:
+	return float(DataLoader.get_combat_rule("auto_tick_initial_delay", AUTO_TICK_INITIAL_DELAY))
+
+func _get_auto_tick_chain_delay() -> float:
+	return float(DataLoader.get_combat_rule("auto_tick_chain_delay", AUTO_TICK_CHAIN_DELAY))
+
+func _is_speed_desc_intra_tick() -> bool:
+	return str(DataLoader.get_combat_rule("intra_tick_order", "fifo")) == "speed_desc"
+
+## Retourne la caractéristique effective d'un ennemi (selon ruleset.gauges).
 func get_enemy_effective_characteristic(enemy: Dictionary, charac_id: String) -> int:
+	var gcfg: Dictionary = DataLoader.get_gauges_config()
+	var is_sp: bool = str(gcfg.get("mode", "per_stat")) == "single_pool"
+	var degrade: bool = bool(gcfg.get("degrade_effective_stat", not is_sp))
+	var mult: int = maxi(1, int(gcfg.get("multiplier", 2)))
+	var stat_cap: int = maxi(1, int(gcfg.get("stat_max", 5)))
 	var g_v: Variant = enemy.get("gauges", {})
-	if g_v is Dictionary and (g_v as Dictionary).has(charac_id):
+	if degrade and not is_sp and g_v is Dictionary and (g_v as Dictionary).has(charac_id):
 		var cur: int = int((g_v as Dictionary).get(charac_id, 4))
-		return clampi(int((cur + 1) / 2), 0, 5)
+		return clampi(int((cur + mult - 1) / mult), 0, stat_cap)
 	var ch_v: Variant = enemy.get("characteristics", {})
 	if ch_v is Dictionary and (ch_v as Dictionary).has(charac_id):
-		return clampi(int((ch_v as Dictionary).get(charac_id, 3)), 1, 5)
+		return clampi(int((ch_v as Dictionary).get(charac_id, 3)), 1, stat_cap)
 	if enemy.has(charac_id):
-		return clampi(int(enemy.get(charac_id, 3)), 1, 5)
+		return clampi(int(enemy.get(charac_id, 3)), 1, stat_cap)
 	if charac_id == get_speed_stat_id():
 		return maxi(1, 5 - int(enemy.get("speed", 2)))
 	return 3
 
-## Retourne le résumé ordonné des 3 jauges C2 d'un ennemi.
+## Retourne le résumé ordonné des jauges d'un ennemi (per_stat ou single_pool).
 func get_enemy_gauges_summary(enemy: Dictionary) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
+	var gcfg: Dictionary = DataLoader.get_gauges_config()
 	var g_v: Variant = enemy.get("gauges", {})
 	var g_d: Dictionary = g_v as Dictionary if (g_v is Dictionary) else {}
 	var gm_v: Variant = enemy.get("gauges_max", {})
 	var gm_d: Dictionary = gm_v as Dictionary if (gm_v is Dictionary) else {}
+	if str(gcfg.get("mode", "per_stat")) == "single_pool":
+		var sp_id: String = str(gcfg.get("single_pool_id", "hp")).strip_edges()
+		var sp_lbl: String = str(gcfg.get("single_pool_label", "PV")).strip_edges()
+		var max_sp: int = int(gm_d.get(sp_id, enemy.get("resolve_max", 10)))
+		var cur_sp: int = int(g_d.get(sp_id, enemy.get("resolve", max_sp)))
+		out.append({
+			"id": sp_id,
+			"label": sp_lbl,
+			"short": sp_lbl.substr(0, 3),
+			"cur": cur_sp,
+			"max": max_sp,
+			"eff": cur_sp
+		})
+		return out
+	var mult: int = maxi(1, int(gcfg.get("multiplier", 2)))
 	for cdef in DataLoader.get_characteristics_catalog():
 		var ch_id: String = str(cdef.get("id", "")).strip_edges()
 		if ch_id == "":
 			continue
 		var lbl: String = str(cdef.get("label", ch_id))
-		var gmax: int = int(gm_d.get(ch_id, get_enemy_effective_characteristic(enemy, ch_id) * 2))
+		var gmax: int = int(gm_d.get(ch_id, get_enemy_effective_characteristic(enemy, ch_id) * mult))
 		var cur: int = int(g_d.get(ch_id, gmax))
 		out.append({
 			"id": ch_id,
@@ -123,7 +164,7 @@ func get_enemy_gauges_summary(enemy: Dictionary) -> Array[Dictionary]:
 			"short": lbl.substr(0, 3),
 			"cur": cur,
 			"max": gmax,
-			"eff": clampi(int((cur + 1) / 2), 0, 5)
+			"eff": clampi(int((cur + mult - 1) / mult), 0, 10)
 		})
 	return out
 
@@ -135,7 +176,7 @@ func _process(delta: float) -> void:
 		return
 	if not pending_enemy_charge.is_empty():
 		var tl: float = float(pending_enemy_charge.get("time_left", 0.0)) - delta
-		var tm: float = float(pending_enemy_charge.get("time_max", CHARGE_WINDOW_SECONDS))
+		var tm: float = float(pending_enemy_charge.get("time_max", _get_charge_window_default()))
 		if tl <= 0.0:
 			pending_enemy_charge["time_left"] = 0.0
 			charge_window_ticked.emit(0.0, tm)
@@ -147,7 +188,7 @@ func _process(delta: float) -> void:
 	if auto_sliding_tick and awaiting_step and not auto_tick_paused_by_ui:
 		_auto_tick_timer -= delta
 		if _auto_tick_timer <= 0.0:
-			_auto_tick_timer = AUTO_TICK_CHAIN_DELAY
+			_auto_tick_timer = _get_auto_tick_chain_delay()
 			step_next_beat()
 
 ## Indique si l'horloge d'escalade (ex. CRS, Fourgon) est activée sur la rencontre active.
@@ -169,7 +210,7 @@ func get_escape_required_progress() -> int:
 
 ## Retourne le texte d'état de l'Échappée pour le bandeau supérieur de la Frise.
 func get_escape_status_label() -> String:
-	if train_fantome_arrived or _escape_unlocked_by_event:
+	if _escape_unlocked_by_event:
 		var rlbl: String = str(_escape_cfg.get("status_ready_label", "VOIE DÉGAGÉE !"))
 		return rlbl if rlbl != "" else "VOIE DÉGAGÉE !"
 	return "Échappée : %d/%d" % [escape_progress, get_escape_required_progress()]
@@ -189,7 +230,7 @@ func start_encounter(enc_id: String) -> void:
 	_escalation_cfg = (esc_v as Dictionary).duplicate(true) if esc_v is Dictionary else {}
 	if not _escalation_cfg.has("enabled"):
 		_escalation_cfg["enabled"] = true
-	crs_ticks = int(_escalation_cfg.get("start_ticks", int(enc.get("crs_start_ticks", 4))))
+	clock_ticks = int(_escalation_cfg.get("start_ticks", 4))
 
 	var ecfg_v: Variant = enc.get("escape_config", {})
 	_escape_cfg = (ecfg_v as Dictionary).duplicate(true) if ecfg_v is Dictionary else {}
@@ -199,7 +240,6 @@ func start_encounter(enc_id: String) -> void:
 	_timed_events.clear()
 	_fired_timed_events.clear()
 	_escape_unlocked_by_event = false
-	train_fantome_arrived = false
 	var te_var: Variant = enc.get("timed_events", [])
 	if te_var is Array:
 		for tev in (te_var as Array):
@@ -225,12 +265,21 @@ func start_encounter(enc_id: String) -> void:
 	_pending_crisis_ids.clear()
 	_used_equip_actions.clear()
 	_arrival_seq_counter = 0
-	_interposition_absorb = 2
+	_interposition_absorb = int(DataLoader.get_combat_rule("interposition_absorb", 2))
 	_explicit_ally_target_id = ""
 	_explicit_crisis_target_id = ""
 	_combat_blocked_cells.clear()
 	cover_tiles.clear()
 	combat_interactables.clear()
+
+	var gs_raw: Variant = enc.get("grid_size", DataLoader.get_combat_rule("grid_size", [COMBAT_GRID_W, COMBAT_GRID_H]))
+	if gs_raw is Array and (gs_raw as Array).size() >= 2:
+		var gs_arr: Array = gs_raw as Array
+		grid_w = clampi(int(gs_arr[0]), 4, 24)
+		grid_h = clampi(int(gs_arr[1]), 4, 24)
+	else:
+		grid_w = COMBAT_GRID_W
+		grid_h = COMBAT_GRID_H
 
 	var default_loc: String = DataLoader.get_start_location_id()
 	var enc_loc: String = str(enc.get("location_id", GameState.get_active_location_id()))
@@ -250,8 +299,8 @@ func start_encounter(enc_id: String) -> void:
 		for cov_v in (raw_covers as Array):
 			if cov_v is Dictionary:
 				var cov_d: Dictionary = (cov_v as Dictionary).duplicate(true)
-				var cx_c: int = clampi(int(cov_d.get("x", 0)), 0, COMBAT_GRID_W - 1)
-				var cy_c: int = clampi(int(cov_d.get("y", 1)), 1, COMBAT_GRID_H - 1)
+				var cx_c: int = clampi(int(cov_d.get("x", 0)), 0, grid_w - 1)
+				var cy_c: int = clampi(int(cov_d.get("y", 1)), 1, grid_h - 1)
 				cov_d["x"] = cx_c
 				cov_d["y"] = cy_c
 				cover_tiles.append(cov_d)
@@ -263,15 +312,19 @@ func start_encounter(enc_id: String) -> void:
 		for iv in (raw_inter as Array):
 			if iv is Dictionary:
 				var idict: Dictionary = (iv as Dictionary).duplicate(true)
-				idict["x"] = clampi(int(idict.get("x", 0)), 0, COMBAT_GRID_W - 1)
-				idict["y"] = clampi(int(idict.get("y", 1)), 1, COMBAT_GRID_H - 1)
+				idict["x"] = clampi(int(idict.get("x", 0)), 0, grid_w - 1)
+				idict["y"] = clampi(int(idict.get("y", 1)), 1, grid_h - 1)
 				idict["used"] = false
 				combat_interactables.append(idict)
 
-	# Ennemis depuis JSON avec 3 jauges C2 symétriques et positions initiales sur la grille 8x8
+	# Ennemis depuis JSON avec jauges paramétrables (per_stat ou single_pool) et positions initiales
 	var mind_sid: String = DataLoader.get_mind_stat_id()
 	var body_sid: String = DataLoader.get_body_stat_id()
 	var speed_sid: String = DataLoader.get_speed_stat_id()
+	var gcfg_e: Dictionary = DataLoader.get_gauges_config()
+	var is_sp_e: bool = str(gcfg_e.get("mode", "per_stat")) == "single_pool"
+	var mult_e: int = maxi(1, int(gcfg_e.get("multiplier", 2)))
+	var stat_cap_e: int = maxi(1, int(gcfg_e.get("stat_max", 5)))
 	var e_list_var: Variant = enc.get("enemies", [])
 	if e_list_var is Array:
 		for item in (e_list_var as Array):
@@ -279,22 +332,32 @@ func start_encounter(enc_id: String) -> void:
 				var ed: Dictionary = (item as Dictionary).duplicate(true)
 				var ch_v: Variant = ed.get("characteristics", {})
 				var ch_d: Dictionary = (ch_v as Dictionary).duplicate(true) if (ch_v is Dictionary) else {}
-				var m_val: int = clampi(int(ch_d.get(mind_sid, clampi(int(ed.get("dc_social", 10)) - 7, 2, 4))), 1, 5)
-				var b_val: int = clampi(int(ch_d.get(body_sid, clampi(int(ed.get("resolve_max", 3)), 2, 5))), 1, 5)
-				var s_val: int = clampi(int(ch_d.get(speed_sid, clampi(5 - int(ed.get("speed", 2)), 2, 4))), 1, 5)
+				var m_val: int = clampi(int(ch_d.get(mind_sid, clampi(int(ed.get("dc_social", 10)) - 7, 2, 4))), 1, stat_cap_e)
+				var b_val: int = clampi(int(ch_d.get(body_sid, clampi(int(ed.get("resolve_max", 3)), 2, 5))), 1, stat_cap_e)
+				var s_val: int = clampi(int(ch_d.get(speed_sid, clampi(5 - int(ed.get("speed", 2)), 2, 4))), 1, stat_cap_e)
 				ch_d[mind_sid] = m_val
 				ch_d[body_sid] = b_val
 				ch_d[speed_sid] = s_val
+				for extra_cid in DataLoader.get_characteristic_ids():
+					if not ch_d.has(extra_cid):
+						ch_d[extra_cid] = 3
 				ed["characteristics"] = ch_d
-				var gm_d: Dictionary = {
-					mind_sid: m_val * 2,
-					body_sid: b_val * 2,
-					speed_sid: s_val * 2
-				}
+				var gm_d: Dictionary = {}
+				var total_res_e: int = 0
+				if is_sp_e:
+					var sp_id_e: String = str(gcfg_e.get("single_pool_id", "hp")).strip_edges()
+					var pool_e: int = maxi(1, int(ed.get("hp_max", int(ed.get("resolve_max", 3)) * mult_e * 2)))
+					gm_d[sp_id_e] = pool_e
+					total_res_e = pool_e
+				else:
+					for c_id_k in DataLoader.get_characteristic_ids():
+						var gv_max: int = clampi(int(ch_d.get(c_id_k, 3)), 1, stat_cap_e) * mult_e
+						gm_d[c_id_k] = gv_max
+						total_res_e += gv_max
 				ed["gauges_max"] = gm_d
 				ed["gauges"] = gm_d.duplicate()
-				ed["resolve"] = (m_val + b_val + s_val) * 2
-				ed["resolve_max"] = (m_val + b_val + s_val) * 2
+				ed["resolve"] = total_res_e
+				ed["resolve_max"] = total_res_e
 				ed["next_tick"] = int(ed.get("initial_tick", 2))
 				ed["counter_ready"] = bool(ed.get("has_counter_interrupt", false))
 				ed["defeated"] = false
@@ -305,12 +368,12 @@ func start_encounter(enc_id: String) -> void:
 				ed["can_charge"] = bool(ed.get("can_charge", true))
 				ed["intercept_bonus"] = int(ed.get("intercept_bonus", 1))
 				var sg_var: Variant = ed.get("start_grid", [])
-				var gx_e: int = clampi(2 + enemies.size() * 2, 0, COMBAT_GRID_W - 1)
+				var gx_e: int = clampi(2 + enemies.size() * 2, 0, grid_w - 1)
 				var gy_e: int = 2
 				if sg_var is Array and (sg_var as Array).size() >= 2:
 					var sg_arr: Array = sg_var as Array
-					gx_e = clampi(int(sg_arr[0]), 0, COMBAT_GRID_W - 1)
-					gy_e = clampi(int(sg_arr[1]), 1, COMBAT_GRID_H - 1)
+					gx_e = clampi(int(sg_arr[0]), 0, grid_w - 1)
+					gy_e = clampi(int(sg_arr[1]), 1, grid_h - 1)
 				ed["grid_x"] = gx_e
 				ed["grid_y"] = gy_e
 				enemies.append(ed)
@@ -375,7 +438,7 @@ func start_encounter(enc_id: String) -> void:
 	_check_crisis_triggers()
 	_sync_step_state()
 	_emit_feedback("intro", "", encounter_title, intro_text, false)
-	AudioRadio.play_cassette_click()
+	AudioEngine.play_cassette_click()
 	timeline_updated.emit()
 
 func _apply_encounter_pre_modifiers(enc: Dictionary) -> void:
@@ -409,7 +472,7 @@ func _apply_encounter_pre_modifiers(enc: Dictionary) -> void:
 		if pm.has("escape_delta"):
 			escape_progress += int(pm.get("escape_delta", 0))
 		if pm.has("clock_delta") and is_escalation_enabled():
-			crs_ticks += int(pm.get("clock_delta", 0))
+			clock_ticks += int(pm.get("clock_delta", 0))
 
 		var t_tag: String = str(pm.get("target_tag", ""))
 		if t_tag != "":
@@ -463,18 +526,22 @@ func _invoke_custom_hook(script_path: String, method_name: String, ctx: Dictiona
 			return inst.call(method_name, self, GameState, DataLoader, ctx)
 	return null
 
-## Retourne l'allié présent prêt à agir au cran 0, ou un dictionnaire vide.
+## Retourne l'allié présent prêt à agir au cran 0 (FIFO par défaut, ou speed_desc si configuré), ou un dictionnaire vide.
 func _get_earliest_tick_zero_ally() -> Dictionary:
 	var best: Dictionary = {}
+	var use_spd: bool = _is_speed_desc_intra_tick()
 	var best_spd: int = -999999
 	var best_seq: int = 999999999
 	for a in allies:
 		if bool(a.get("present", false)) and int(a.get("next_tick", 99)) == 0:
-			var cid: String = str(a.get("char_id", ""))
-			var spd: int = get_ally_speed_stat(cid)
 			var seq: int = int(a.get("arrival_seq", 0))
-			if best.is_empty() or spd > best_spd or (spd == best_spd and seq < best_seq):
-				best_spd = spd
+			if use_spd:
+				var spd: int = get_ally_speed_stat(str(a.get("char_id", "")))
+				if best.is_empty() or spd > best_spd or (spd == best_spd and seq < best_seq):
+					best_spd = spd
+					best_seq = seq
+					best = a
+			elif best.is_empty() or seq < best_seq:
 				best_seq = seq
 				best = a
 	return best
@@ -489,10 +556,11 @@ func _is_enemy_before_ally_at_zero() -> bool:
 	var ed: Dictionary = _find_enemy(eid)
 	if ed.is_empty():
 		return false
-	var e_spd: int = get_enemy_speed_stat(ed)
-	var a_spd: int = get_ally_speed_stat(str(ally_zero.get("char_id", "")))
-	if e_spd != a_spd:
-		return e_spd > a_spd
+	if _is_speed_desc_intra_tick():
+		var e_spd: int = get_enemy_speed_stat(ed)
+		var a_spd: int = get_ally_speed_stat(str(ally_zero.get("char_id", "")))
+		if e_spd != a_spd:
+			return e_spd > a_spd
 	return int(ed.get("arrival_seq", 0)) < int(ally_zero.get("arrival_seq", 0))
 
 func get_acting_ally() -> Dictionary:
@@ -510,7 +578,7 @@ func is_charge_window_active() -> bool:
 
 ## Calcule la durée (s) du bandeau d'alerte de Charge selon ruleset.json ("fixed" par défaut ou "energy_diff").
 func compute_charge_window_seconds(attacker_stat: int, defender_stat: int) -> float:
-	return CombatChargeControllerScript.compute_window_seconds(attacker_stat, defender_stat, CHARGE_WINDOW_SECONDS)
+	return CombatChargeControllerScript.compute_window_seconds(attacker_stat, defender_stat, _get_charge_window_default())
 
 ## Calcule le budget de points de mouvement d'un PJ par tour selon ruleset.movement (Corps & Esquive par défaut).
 func compute_ally_move_points(char_id: String) -> int:
@@ -550,9 +618,9 @@ func get_distance_between(kind_a: String, id_a: String, kind_b: String, id_b: St
 		return -1
 	return grid_distance(pa.x, pa.y, pb.x, pb.y)
 
-## Indique si une case entière de la grille 8x8 est libre et praticable.
+## Indique si une case entière de la grille est libre et praticable.
 func is_combat_cell_walkable(gx: int, gy: int, ignore_kind: String = "", ignore_id: String = "") -> bool:
-	return CombatGridMathScript.is_cell_walkable(gx, gy, COMBAT_GRID_W, COMBAT_GRID_H, _combat_blocked_cells, allies, enemies, ignore_kind, ignore_id)
+	return CombatGridMathScript.is_cell_walkable(gx, gy, grid_w, grid_h, _combat_blocked_cells, allies, enemies, ignore_kind, ignore_id)
 
 ## Retourne les cases atteignables ("x,y" -> coût PM) du PJ actif par BFS 4 directions.
 func get_reachable_cells_for_active_ally() -> Dictionary:
@@ -565,7 +633,7 @@ func get_reachable_cells_for_active_ally() -> Dictionary:
 	var mp_left: int = int(actor.get("move_points_left", 0))
 	var sx: int = int(actor.get("grid_x", -1))
 	var sy: int = int(actor.get("grid_y", -1))
-	return CombatGridMathScript.compute_reachable_cells(sx, sy, mp_left, COMBAT_GRID_W, COMBAT_GRID_H, _combat_blocked_cells, allies, enemies, cid)
+	return CombatGridMathScript.compute_reachable_cells(sx, sy, mp_left, grid_w, grid_h, _combat_blocked_cells, allies, enemies, cid)
 
 ## Déplace le PJ actif vers une case bleue accessible sans consommer son action du tour.
 func move_active_ally_to(gx: int, gy: int) -> bool:
@@ -588,13 +656,13 @@ func move_active_ally_to(gx: int, gy: int) -> bool:
 	var m_msg: String = "%s se déplace sur (%d, %d) (PM restants : %d)." % [cname, gx, gy, int(actor.get("move_points_left", 0))]
 	_push_log(m_msg)
 	_emit_feedback("move", cid, cname, m_msg, false)
-	AudioRadio.play_cassette_click()
+	AudioEngine.play_cassette_click()
 	timeline_updated.emit()
 	return true
 
 ## Retourne le meilleur couvert tactique actif sur une case donnée (couvert bas sur place ou obstacle adjacent).
 func get_cover_at_cell(gx: int, gy: int) -> Dictionary:
-	return CombatGridMathScript.get_cover_at_cell(gx, gy, cover_tiles)
+	return CombatCoverSystemScript.get_cover_at_cell(gx, gy, cover_tiles)
 
 ## Retourne les informations de couvert tactique applicables à un pion PJ ou PNJ.
 func get_entity_cover_info(kind: String, entity_id: String) -> Dictionary:
@@ -711,7 +779,7 @@ func trigger_combat_interactable(prop_id: String) -> Dictionary:
 	actor["next_tick"] = int(actor.get("next_tick", 0)) + tick_cost
 	actor["arrival_seq"] = allocate_arrival_seq()
 	actor["move_points_left"] = 0
-	AudioRadio.play_cassette_click() if success else AudioRadio.play_crisis_buzz()
+	AudioEngine.play_cassette_click() if success else AudioEngine.play_crisis_buzz()
 	_emit_feedback("ally_brilliant" if success else "ally_flaw", actor_id, actor_name, final_msg, success)
 
 	if _all_enemies_defeated():
@@ -743,16 +811,16 @@ func end_active_ally_turn_wait() -> void:
 	var w_msg: String = "%s tient sa position (+1 cran, Réaction prête)." % cname
 	_push_log(w_msg)
 	_emit_feedback("move", cid, cname, w_msg, false)
-	AudioRadio.play_cassette_click()
+	AudioEngine.play_cassette_click()
 	_sync_step_state()
 	timeline_updated.emit()
 
 ## Retourne la case libre adjacente à (target_x, target_y) la plus proche de (from_x, from_y).
 func find_closest_adjacent_cell(from_x: int, from_y: int, target_x: int, target_y: int, ignore_kind: String = "", ignore_id: String = "") -> Vector2i:
-	return CombatGridMathScript.find_closest_adjacent_cell(from_x, from_y, target_x, target_y, COMBAT_GRID_W, COMBAT_GRID_H, _combat_blocked_cells, allies, enemies, ignore_kind, ignore_id)
+	return CombatGridMathScript.find_closest_adjacent_cell(from_x, from_y, target_x, target_y, grid_w, grid_h, _combat_blocked_cells, allies, enemies, ignore_kind, ignore_id)
 
 func _find_first_free_ally_spawn_cell() -> Vector2i:
-	return CombatGridMathScript.find_first_free_ally_spawn_cell(COMBAT_GRID_W, COMBAT_GRID_H, _combat_blocked_cells, allies, enemies)
+	return CombatGridMathScript.find_first_free_ally_spawn_cell(grid_w, grid_h, _combat_blocked_cells, allies, enemies)
 
 func _roll_2d6() -> Array[int]:
 	var d1: int = randi_range(1, 6)
@@ -774,7 +842,7 @@ func select_target(enemy_id: String) -> void:
 	if found.is_empty() or bool(found.get("defeated", false)):
 		return
 	selected_target_id = enemy_id
-	AudioRadio.play_cassette_click()
+	AudioEngine.play_cassette_click()
 	timeline_updated.emit()
 
 ## Fait tourner la cible active vers le prochain adversaire encore debout.
@@ -791,7 +859,7 @@ func cycle_target() -> void:
 	var cur_idx: int = active_ids.find(selected_target_id)
 	var next_idx: int = (cur_idx + 1) % active_ids.size()
 	selected_target_id = active_ids[next_idx]
-	AudioRadio.play_cassette_click()
+	AudioEngine.play_cassette_click()
 	timeline_updated.emit()
 
 ## Retourne la cible sélectionnée valide (ou réaligne automatiquement sur le plus proche).
@@ -813,7 +881,7 @@ func _compute_action_roll_params(adef: Dictionary, actor_id: String, target: Dic
 			if not (dmv is Dictionary):
 				continue
 			var dm: Dictionary = dmv as Dictionary
-			if dm.has("if_escalation_lte") and crs_ticks > int(dm.get("if_escalation_lte", 0)):
+			if dm.has("if_escalation_lte") and clock_ticks > int(dm.get("if_escalation_lte", 0)):
 				continue
 			var req_fl: String = str(dm.get("if_flag", ""))
 			if req_fl != "" and not GameState.has_flag(req_fl):
@@ -854,9 +922,10 @@ func _compute_action_roll_params(adef: Dictionary, actor_id: String, target: Dic
 				bonus += int(rb.get("val", 0))
 				if bonus_lbl == "":
 					bonus_lbl = str(rb.get("label", ""))
-			elif btype == "any_faveur_or_flag":
+			elif btype == "any_resource_or_flag" or btype == "any_faveur_or_flag":
 				var fl_b: String = str(rb.get("flag", ""))
-				if GameState.faveurs > 0 or (fl_b != "" and GameState.has_flag(fl_b)):
+				var rk_b: String = str(rb.get("resource", "faveurs"))
+				if GameState.get_resource(rk_b, 0) > 0 or (fl_b != "" and GameState.has_flag(fl_b)):
 					bonus += int(rb.get("val", 1))
 					if bonus_lbl == "":
 						bonus_lbl = str(rb.get("label", ""))
@@ -968,17 +1037,18 @@ func execute_player_action(action_id: String) -> void:
 			_push_log(int_hdr)
 			if int_ok:
 				var base_cost: int = maxi(1, int(adef.get("cost_tick", 2)))
+				var stun_pen: int = _get_charge_stun_penalty()
 				actor["stunned"] = true
 				actor["reaction_ready"] = false
 				actor["move_points_left"] = 0
-				actor["next_tick"] = base_cost + CHARGE_STUN_RANK_PENALTY
+				actor["next_tick"] = base_cost + stun_pen
 				actor["arrival_seq"] = allocate_arrival_seq()
-				var stun_msg: String = "💥 INTERCEPTION ! %s brise la charge de %s : %s est ASSOMMÉ et perd 2 rangs (+%d crans) !" % [
-					str(target.get("name", "")), actor_name, actor_name, base_cost + CHARGE_STUN_RANK_PENALTY
+				var stun_msg: String = "💥 INTERCEPTION ! %s brise la charge de %s : %s est ASSOMMÉ et perd %d rangs (+%d crans) !" % [
+					str(target.get("name", "")), actor_name, actor_name, stun_pen, base_cost + stun_pen
 				]
 				_push_log(stun_msg)
-				AudioRadio.play_interrupt_hit()
-				AudioRadio.play_crisis_buzz()
+				AudioEngine.play_interrupt_hit()
+				AudioEngine.play_crisis_buzz()
 				_emit_feedback("counter", str(target.get("id", "")), str(target.get("name", "")), "%s | %s" % [int_hdr, stun_msg], true)
 				_ensure_valid_target()
 				_check_crisis_triggers()
@@ -1049,7 +1119,7 @@ func execute_player_action(action_id: String) -> void:
 		_execute_effect_bricks(branch.get("effects", []), ctx)
 
 	if bool(branch.get("buzz", false)):
-		AudioRadio.play_crisis_buzz()
+		AudioEngine.play_crisis_buzz()
 	var shake_flag: bool = bool(branch.get("shake", false)) or (is_bril and bool(branch.get("shake_on_brilliant", false)))
 	var log_tpl: String = str(branch.get("brilliant_log", "")) if (is_bril and str(branch.get("brilliant_log", "")) != "") else str(branch.get("log", ""))
 	var effect_msg: String = _format_combat_log(log_tpl, ctx)
@@ -1064,7 +1134,7 @@ func execute_player_action(action_id: String) -> void:
 	actor["move_points_left"] = 0
 	actor["next_tick"] = tick_cost
 	actor["arrival_seq"] = allocate_arrival_seq()
-	AudioRadio.play_cassette_click()
+	AudioEngine.play_cassette_click()
 
 	if _all_enemies_defeated():
 		_finish("social_win", _get_win_summary())
@@ -1136,7 +1206,7 @@ func trigger_interruption(char_id: String) -> void:
 
 	ally["reaction_ready"] = false
 	var cname: String = str(ally.get("name", char_id))
-	AudioRadio.play_interrupt_hit()
+	AudioEngine.play_interrupt_hit()
 
 	# Contre-interruption d'un adversaire en garde si prête
 	var counter_triggered: bool = false
@@ -1225,7 +1295,7 @@ func restrain_crisis(crisis_char_id: String) -> void:
 	var r_msg: String = "%s plaque %s contre le mur et le calme à temps : État critique contenu (+2 jauge) !" % [str(rescuer.get("name", "")), cr_name]
 	_push_log(r_msg)
 	_emit_feedback("restrain", str(rescuer.get("char_id", "")), str(rescuer.get("name", "")), r_msg, false)
-	AudioRadio.play_cassette_click()
+	AudioEngine.play_cassette_click()
 	_sync_step_state()
 	timeline_updated.emit()
 
@@ -1235,7 +1305,7 @@ func has_restrain_reaction_for(crisis_char_id: String) -> bool:
 func can_escape_now() -> bool:
 	if not is_escape_enabled():
 		return false
-	return train_fantome_arrived or _escape_unlocked_by_event or escape_progress >= get_escape_required_progress()
+	return _escape_unlocked_by_event or escape_progress >= get_escape_required_progress()
 
 ## Avance exactement d'un beat non-allié (une crise, une action ennemie, ou 1 cran du rail).
 func step_next_beat() -> void:
@@ -1625,8 +1695,8 @@ func _build_action_preview(action_id: String, actor_id: String) -> Dictionary:
 	elif str(adef.get("preview_target_id", "")) == "crs" or int(sim.get("crs_delta", 0)) != 0:
 		tid = str(_escalation_cfg.get("id", "crs"))
 		tname = str(_escalation_cfg.get("label", "Escalade"))
-		from_t = crs_ticks
-		to_t = crs_ticks + int(sim.get("crs_delta", 0))
+		from_t = clock_ticks
+		to_t = clock_ticks + int(sim.get("crs_delta", 0))
 	else:
 		tid = actor_id
 		tname = str(DataLoader.get_character(actor_id).get("name", actor_id))
@@ -1751,8 +1821,8 @@ func preview_interruption(char_id: String) -> Dictionary:
 	elif str(mode.get("preview_target_id", "")) == "crs" or int(sim.get("crs_delta", 0)) != 0:
 		tid = str(_escalation_cfg.get("id", "crs"))
 		tname = str(_escalation_cfg.get("label", "Escalade"))
-		from_t = crs_ticks
-		to_t = crs_ticks + int(sim.get("crs_delta", 0))
+		from_t = clock_ticks
+		to_t = clock_ticks + int(sim.get("crs_delta", 0))
 
 	var ctx: Dictionary = {
 		"actor": cname,
@@ -1907,7 +1977,7 @@ func get_ordered_rail_entries() -> Array[Dictionary]:
 				"speed_stat": get_enemy_speed_stat(e),
 				"color": "#d92b2b",
 				"sub": "💫 Assommé" if is_e_stun else ("⚓ En appui" if bool(e.get("pushed_since_turn", false)) else ""),
-				"portrait": str(e.get("portrait", "res://assets/portraits/so_agent.png")),
+				"portrait": str(e.get("portrait", "res://assets/engine_defaults/default_portrait.png")),
 				"acting": is_e_acting,
 				"stunned": is_e_stun,
 				"pushed_since_turn": bool(e.get("pushed_since_turn", false)),
@@ -1927,7 +1997,7 @@ func get_ordered_rail_entries() -> Array[Dictionary]:
 			"kind": "crs",
 			"id": str(_escalation_cfg.get("id", "crs")),
 			"label": str(_escalation_cfg.get("label", "Patrouille")),
-			"tick": maxi(0, crs_ticks),
+			"tick": maxi(0, clock_ticks),
 			"clock_max": maxi(6, int(_escalation_cfg.get("start_ticks", 6))),
 			"arrival_seq": 999999999,
 			"speed_stat": -999,
@@ -1940,6 +2010,7 @@ func get_ordered_rail_entries() -> Array[Dictionary]:
 			"selected": false,
 			"sort_rank": 4
 		})
+	var use_spd_rail: bool = _is_speed_desc_intra_tick()
 	entries.sort_custom(func(x: Dictionary, y: Dictionary) -> bool:
 		var tx: int = int(x.get("tick", 0))
 		var ty: int = int(y.get("tick", 0))
@@ -1949,10 +2020,11 @@ func get_ordered_rail_entries() -> Array[Dictionary]:
 		var ry: int = int(y.get("sort_rank", 9))
 		if rx != ry:
 			return rx < ry
-		var sx: int = int(x.get("speed_stat", 0))
-		var sy: int = int(y.get("speed_stat", 0))
-		if sx != sy:
-			return sx > sy
+		if use_spd_rail:
+			var sx: int = int(x.get("speed_stat", 0))
+			var sy: int = int(y.get("speed_stat", 0))
+			if sx != sy:
+				return sx > sy
 		return int(x.get("arrival_seq", 0)) < int(y.get("arrival_seq", 0))
 	)
 	var tick_counts: Dictionary = {}
@@ -1979,7 +2051,7 @@ func get_ordered_rail_entries() -> Array[Dictionary]:
 func _advance_one_world_tick() -> void:
 	turn_count += 1
 	if is_escalation_enabled():
-		crs_ticks -= 1
+		clock_ticks -= 1
 
 	# Renforts qui arrivent & récupération PM / réveil au cran 0
 	for a in allies:
@@ -2029,7 +2101,8 @@ func _advance_one_world_tick() -> void:
 	for nc in new_crises:
 		_pending_crisis_ids.append(str(nc.get("id", "")))
 
-	# Ennemis avancent et s'inscrivent en file (Vitesse DESC, puis FIFO ASC) à 0
+	# Ennemis avancent et s'inscrivent en file à 0 (FIFO par défaut, ou speed_desc si configuré)
+	var use_spd_en: bool = _is_speed_desc_intra_tick()
 	var new_enemies: Array[Dictionary] = []
 	for e in enemies:
 		if bool(e.get("defeated", false)):
@@ -2041,10 +2114,11 @@ func _advance_one_world_tick() -> void:
 			if not _pending_enemy_ids.has(eid):
 				new_enemies.append({"id": eid, "spd": get_enemy_speed_stat(e), "seq": int(e.get("arrival_seq", 0))})
 	new_enemies.sort_custom(func(x: Dictionary, y: Dictionary) -> bool:
-		var sx: int = int(x.get("spd", 0))
-		var sy: int = int(y.get("spd", 0))
-		if sx != sy:
-			return sx > sy
+		if use_spd_en:
+			var sx: int = int(x.get("spd", 0))
+			var sy: int = int(y.get("spd", 0))
+			if sx != sy:
+				return sx > sy
 		return int(x.get("seq", 0)) < int(y.get("seq", 0))
 	)
 	for ne in new_enemies:
@@ -2052,7 +2126,7 @@ func _advance_one_world_tick() -> void:
 
 	_check_timed_events()
 
-	if is_escalation_enabled() and crs_ticks <= 0:
+	if is_escalation_enabled() and clock_ticks <= 0:
 		var exp_ctx: Dictionary = {
 			"actor_id": "",
 			"is_brilliant": false,
@@ -2068,60 +2142,12 @@ func _advance_one_world_tick() -> void:
 
 ## Vérifie et déclenche les événements programmés définis dans timed_events[] de la rencontre JSON.
 func _check_timed_events() -> void:
-	for te in _timed_events:
-		var te_id: String = str(te.get("id", "timed_ev"))
-		if _fired_timed_events.has(te_id):
-			continue
-		var req_t: int = int(te.get("trigger_turn_ticks", 6))
-		if turn_count >= req_t:
-			_fired_timed_events[te_id] = true
-			if bool(te.get("unlocks_escape", false)):
-				_escape_unlocked_by_event = true
-				train_fantome_arrived = true
-			var te_ctx: Dictionary = {
-				"actor_id": "",
-				"is_brilliant": false,
-				"is_crit_success": false,
-				"roll_bonus": 0,
-				"scaled_active": false
-			}
-			_execute_effect_bricks(te.get("effects", []), te_ctx)
-			var te_log: String = str(te.get("log", ""))
-			if te_log != "":
-				_push_log(te_log)
-			_emit_feedback(te_id, te_id, str(te.get("title", "Événement")), te_log, bool(te.get("shake", true)))
-			var fx_id: String = str(te.get("stage_fx", ""))
-			if fx_id != "":
-				stage_fx_triggered.emit(fx_id)
-				if fx_id == "passing_train":
-					train_fantome_arrived_sig.emit()
+	if CombatEventSchedulerScript.process_timed_events(self, _timed_events, _fired_timed_events, turn_count):
+		_escape_unlocked_by_event = true
 
 ## Cherche une case libre de couvert (ou adjacente) à portée de déplacement pour un PNJ tactique.
 func _find_tactical_cover_cell(ex: int, ey: int, tx: int, ty: int, max_steps: int, enemy_id: String) -> Vector2i:
-	var best: Vector2i = Vector2i(-1, -1)
-	var best_sc: int = -999
-	for cov in cover_tiles:
-		var cx: int = int(cov.get("x", 0))
-		var cy: int = int(cov.get("y", 1))
-		for dx in range(-1, 2):
-			for dy in range(-1, 2):
-				if not bool(cov.get("blocks_movement", false)) and (dx != 0 or dy != 0):
-					continue
-				var nx: int = clampi(cx + dx, 0, COMBAT_GRID_W - 1)
-				var ny: int = clampi(cy + dy, 1, COMBAT_GRID_H - 1)
-				if not is_combat_cell_walkable(nx, ny, "enemy", enemy_id):
-					continue
-				var step_d: int = abs(nx - ex) + abs(ny - ey)
-				if step_d > max_steps:
-					continue
-				var tgt_d: int = grid_distance(nx, ny, tx, ty)
-				if tgt_d < 2 or tgt_d > 5:
-					continue
-				var sc: int = 20 - step_d * 3 + (6 if tgt_d >= 3 else 0)
-				if sc > best_sc:
-					best_sc = sc
-					best = Vector2i(nx, ny)
-	return best
+	return CombatCoverSystemScript.find_tactical_cover_cell(ex, ey, tx, ty, max_steps, enemy_id, grid_w, grid_h, cover_tiles, _combat_blocked_cells, allies, enemies)
 
 func _execute_enemy_turn(enemy: Dictionary) -> void:
 	enemy["stunned"] = false
@@ -2162,26 +2188,11 @@ func _execute_enemy_turn(enemy: Dictionary) -> void:
 		_emit_feedback("enemy", eid, ename, bark if bark != "" else ("%s passe à l'offensive !" % ename), true)
 		return
 
-	# Q3-A : IA à score d'utilité pondéré par (Esprit, Corps, Énergie)
+	# Planificateur IA déclaratif (rules/ai_profiles.json + surcharges par ennemi)
 	var landing: Vector2i = find_closest_adjacent_cell(ex, ey, ax, ay, "enemy", eid) if (dist >= 2 and dist <= 5 and bool(enemy.get("can_charge", true))) else Vector2i(-1, -1)
 	var can_ch_now: bool = landing.x >= 0
-	var sc_fast: int = e_speed * 26 + (16 if dist <= 3 else 0) - (14 if last_act == "fast_harass" else 0)
-	var sc_tac: int = e_mind * 27 + (16 if dist >= 2 else -6) + (14 if (bool(enemy.get("has_counter_interrupt", false)) and not bool(enemy.get("counter_ready", false))) else 0) - (12 if last_act == "tactical_ranged" else 0)
-	var sc_ch: int = (e_body * 24 + e_speed * 8 + (12 if dist <= 4 else 0) - (30 if (e_mind >= 4 and e_body <= 2) else 0) - (16 if last_act == "heavy_charge" else 0)) if can_ch_now else -999
-	var sc_heavy: int = e_body * 27 + (22 if dist <= 1 else (8 if dist <= 1 + mp_e else -20)) - (12 if last_act == "heavy_melee" else 0)
-
-	var best_act: String = "fast_harass"
-	var best_sc: int = sc_fast
-	if sc_tac > best_sc:
-		best_sc = sc_tac
-		best_act = "tactical_ranged"
-	if sc_ch > best_sc:
-		best_sc = sc_ch
-		best_act = "heavy_charge"
-	if sc_heavy > best_sc:
-		best_sc = sc_heavy
-		best_act = "heavy_melee"
-
+	var ai_choice: Dictionary = CombatAIPlannerScript.choose_enemy_action(enemy, dist, mp_e, can_ch_now, e_mind, e_body, e_speed)
+	var best_act: String = str(ai_choice.get("action", "fast_harass"))
 	enemy["last_ai_action"] = best_act
 
 	if best_act == "heavy_charge":
@@ -2208,7 +2219,7 @@ func _execute_enemy_turn(enemy: Dictionary) -> void:
 		}
 		var alert_msg: String = "⚡ ALERTE CHARGE (%d s) ! %s fonce vers %s (%d,%d) — déclenche une Interception depuis un PJ !" % [int(round(cw_sec)), ename, target_aname, landing.x, landing.y]
 		_push_log(alert_msg)
-		AudioRadio.play_charge_alert()
+		AudioEngine.play_charge_alert()
 		_sync_step_state()
 		_emit_feedback("charge_alert", eid, ename, alert_msg, true)
 		charge_window_started.emit(pending_enemy_charge.duplicate(true))
@@ -2313,7 +2324,7 @@ func _move_enemy_toward(enemy: Dictionary, target_x: int, target_y: int, max_ste
 	var eid: String = str(enemy.get("id", ""))
 	var cur_x: int = int(enemy.get("grid_x", 4))
 	var cur_y: int = int(enemy.get("grid_y", 2))
-	var dest: Vector2i = CombatGridMathScript.compute_move_toward(cur_x, cur_y, target_x, target_y, max_steps, COMBAT_GRID_W, COMBAT_GRID_H, _combat_blocked_cells, allies, enemies, "enemy", eid)
+	var dest: Vector2i = CombatGridMathScript.compute_move_toward(cur_x, cur_y, target_x, target_y, max_steps, grid_w, grid_h, _combat_blocked_cells, allies, enemies, "enemy", eid)
 	enemy["grid_x"] = dest.x
 	enemy["grid_y"] = dest.y
 	return dest.x != cur_x or dest.y != cur_y
@@ -2361,7 +2372,7 @@ func get_charge_interceptor_candidates() -> Array[Dictionary]:
 
 ## Tente une Interception depuis un PJ contre le PNJ qui charge pendant la fenêtre de 10 s.
 func trigger_charge_interception(ally_id: String) -> Dictionary:
-	return CombatChargeControllerScript.trigger_interception(self, ally_id, CHARGE_STUN_RANK_PENALTY)
+	return CombatChargeControllerScript.trigger_interception(self, ally_id, _get_charge_stun_penalty())
 
 ## Clôt la fenêtre 10 s et fait aboutir la Charge PNJ (impact au corps à corps).
 func resolve_pending_enemy_charge() -> void:
@@ -2372,11 +2383,11 @@ func apply_ally_stat_hit(char_id: String, stat_id_or_slot: String, delta: int, u
 	var target_stat: String = DataLoader.resolve_stat_alias(stat_id_or_slot)
 	if use_shield and final_delta < 0:
 		var cov_a: Dictionary = get_entity_cover_info("ally", char_id)
-		if bool(cov_a.get("in_cover", false)):
-			var cov_abs: int = mini(1, int(cov_a.get("moral_absorb", 1)))
-			if cov_abs > 0 and final_delta < -1:
-				final_delta = mini(-1, final_delta + cov_abs)
-				_push_log("🛡️ Couvert (%s) : impact sur %s amorti de %d !" % [str(cov_a.get("label", "Abri")), target_stat, cov_abs])
+		var cov_res: Dictionary = CombatCoverSystemScript.compute_cover_absorbed_delta(cov_a, final_delta)
+		var cov_abs: int = int(cov_res.get("absorbed", 0))
+		if cov_abs > 0:
+			final_delta = int(cov_res.get("delta", final_delta))
+			_push_log("🛡️ Couvert (%s) : impact sur %s amorti de %d !" % [str(cov_res.get("label", "Abri")), target_stat, cov_abs])
 	if use_shield and interposition_shield > 0 and final_delta < 0:
 		final_delta = mini(0, final_delta + _interposition_absorb)
 		interposition_shield = maxi(0, interposition_shield - 1)
@@ -2426,7 +2437,7 @@ func _check_crisis_triggers() -> void:
 				"arrival_seq": allocate_arrival_seq(),
 				"label": str(cdef.get("crisis_label", "Crise d'autonomie"))
 			})
-			AudioRadio.play_crisis_buzz()
+			AudioEngine.play_crisis_buzz()
 			var p_msg: String = "PRÉAVIS CRISE D'AUTONOMIE (%s) : %s serre les poings (explosion dans 2 crans — utilise 'Retenir' !)" % [str(cdef.get("name", cid)), str(cdef.get("stress_name", "Stress"))]
 			_push_log(p_msg)
 			_emit_feedback("crisis_warn", cid, str(cdef.get("name", cid)), p_msg, false)
@@ -2434,7 +2445,7 @@ func _check_crisis_triggers() -> void:
 func _execute_autonomous_crisis(cid: String) -> void:
 	var cdef: Dictionary = DataLoader.get_character(cid)
 	var cname: String = str(cdef.get("name", cid))
-	AudioRadio.play_interrupt_hit()
+	AudioEngine.play_interrupt_hit()
 	var target: Dictionary = _ensure_valid_target()
 	var cr_cfg_v: Variant = cdef.get("crisis", {})
 	var cr_cfg: Dictionary = cr_cfg_v as Dictionary if cr_cfg_v is Dictionary else {}
@@ -2464,7 +2475,7 @@ func _execute_autonomous_crisis(cid: String) -> void:
 	_emit_feedback("crisis", cid, cname, c_msg, true)
 
 func _should_pause_before_last_clock_tick() -> bool:
-	return is_escalation_enabled() and crs_ticks <= 1 and not get_ready_reactions().is_empty()
+	return is_escalation_enabled() and clock_ticks <= 1 and not get_ready_reactions().is_empty()
 
 func _sync_step_state() -> void:
 	if not active:
@@ -2509,7 +2520,7 @@ func _sync_step_state() -> void:
 	else:
 		if not auto_sliding_tick:
 			auto_sliding_tick = true
-			_auto_tick_timer = AUTO_TICK_INITIAL_DELAY
+			_auto_tick_timer = _get_auto_tick_initial_delay()
 		pending_beat_label = "Glissement auto vers le cran suivant…"
 
 func _emit_feedback(kind: String, actor_id: String, actor_name: String, text: String, shake: bool) -> void:
@@ -2626,24 +2637,27 @@ func damage_enemy_stat(enemy: Dictionary, stat_id_or_slot: String, dmg: int) -> 
 func apply_push_to_enemy(enemy: Dictionary, push_ticks: int, is_brilliant: bool = false) -> Dictionary:
 	if push_ticks <= 0 or enemy.is_empty() or bool(enemy.get("defeated", false)):
 		return {"applied": 0, "blocked_by_anchor": false, "reduced_by_body": false, "capped": false}
-	if bool(enemy.get("pushed_since_turn", false)):
+	var anchor_on: bool = bool(DataLoader.get_combat_rule("push_anchor_immunity", true))
+	if anchor_on and bool(enemy.get("pushed_since_turn", false)):
 		_push_log("⚓ %s est en appui et résiste à la projection !" % str(enemy.get("name", "")))
 		return {"applied": 0, "blocked_by_anchor": true, "reduced_by_body": false, "capped": false}
 	var eff_push: int = push_ticks
 	var reduced_by_body: bool = false
+	var resist_thr: int = int(DataLoader.get_combat_rule("push_resist_body_threshold", 4))
 	var e_body: int = get_enemy_effective_characteristic(enemy, DataLoader.get_body_stat_id())
-	if e_body >= 4 and not is_brilliant:
+	if resist_thr > 0 and e_body >= resist_thr and not is_brilliant:
 		eff_push = maxi(0, eff_push - 1)
 		reduced_by_body = true
 	if eff_push <= 0:
 		return {"applied": 0, "blocked_by_anchor": false, "reduced_by_body": reduced_by_body, "capped": false}
 	var old_t: int = int(enemy.get("next_tick", 1))
-	var cap_t: int = 99 if bool(enemy.get("stunned", false)) else maxi(old_t, 4)
+	var max_cran: int = int(DataLoader.get_combat_rule("push_max_cran", 4))
+	var cap_t: int = 99 if (bool(enemy.get("stunned", false)) or max_cran <= 0) else maxi(old_t, max_cran)
 	var new_t: int = mini(cap_t, old_t + eff_push)
 	var applied: int = maxi(0, new_t - old_t)
 	enemy["next_tick"] = new_t
 	enemy["arrival_seq"] = allocate_arrival_seq()
-	if applied > 0:
+	if applied > 0 and anchor_on:
 		enemy["pushed_since_turn"] = true
 	return {
 		"applied": applied,
@@ -2857,131 +2871,10 @@ func trigger_interruption_on(char_id: String, target_id: String) -> void:
 func get_entity_sheet_data(kind: String, entity_id: String) -> Dictionary:
 	if kind == "ally":
 		var ally: Dictionary = _find_ally(entity_id)
-		var cdef: Dictionary = DataLoader.get_character(entity_id)
-		var st: Dictionary = GameState.get_member_state(entity_id)
-		var prog: Dictionary = GameState.get_member_progression(entity_id)
-		if cdef.is_empty():
-			return {}
-		var cr_ticks: int = -1
-		var cr_label: String = ""
-		var in_crisis: bool = false
-		for cr in crisis_queue:
-			if str(cr.get("char_id", "")) == entity_id:
-				in_crisis = true
-				cr_ticks = int(cr.get("ticks_left", 1))
-				cr_label = str(cr.get("label", "Crise d'autonomie"))
-				break
-
-		var sk_entries: Array[Dictionary] = []
-		for sk_var in DataLoader.skills_catalog:
-			if sk_var is Dictionary:
-				var skd: Dictionary = sk_var as Dictionary
-				var skid: String = str(skd.get("id", ""))
-				var sval: int = GameState.get_effective_skill(entity_id, skid)
-				if sval != 0:
-					sk_entries.append({
-						"name": str(skd.get("name", skid)).split(" ")[0],
-						"val": sval,
-						"score": abs(sval) * 10 + (1 if sval > 0 else 0)
-					})
-		sk_entries.sort_custom(func(x: Dictionary, y: Dictionary) -> bool:
-			return int(x.get("score", 0)) > int(y.get("score", 0))
-		)
-		var top_skills: Array[String] = []
-		for si in range(mini(4, sk_entries.size())):
-			var se: Dictionary = sk_entries[si]
-			top_skills.append("%s %+d" % [str(se.get("name", "")), int(se.get("val", 0))])
-
-		var eq_names: Array[String] = []
-		var eq_var: Variant = prog.get("equipment", {})
-		if eq_var is Dictionary:
-			var eq_d: Dictionary = eq_var as Dictionary
-			for sl in ["look_top", "look_bottom", "tool", "fetish"]:
-				var iid: String = str(eq_d.get(sl, ""))
-				if iid != "":
-					var idef: Dictionary = DataLoader.get_equipment_def(iid)
-					eq_names.append(str(idef.get("name", iid)))
-
-		var ch_map: Dictionary = {}
-		for ch_def in DataLoader.get_characteristics_catalog():
-			var ch_id: String = str(ch_def.get("id", ""))
-			if ch_id != "":
-				ch_map[ch_id] = GameState.get_effective_characteristic(entity_id, ch_id)
-		var cov_ally: Dictionary = get_entity_cover_info("ally", entity_id)
-		return {
-			"kind": "ally",
-			"id": entity_id,
-			"name": str(cdef.get("name", entity_id)),
-			"role": str(cdef.get("role", "")),
-			"tribe": str(cdef.get("tribe", "")),
-			"portrait": str(cdef.get("portrait", "")),
-			"color_hex": str(cdef.get("color_hex", "#f28c28")),
-			"gauges_summary": GameState.get_member_gauges_summary(entity_id),
-			"ko": GameState.is_member_ko(entity_id),
-			"critical": GameState.is_member_critical(entity_id),
-			"characteristics": ch_map,
-			"esprit": GameState.get_effective_characteristic(entity_id, DataLoader.get_mind_stat_id()),
-			"corps": GameState.get_effective_characteristic(entity_id, DataLoader.get_body_stat_id()),
-			"energie": GameState.get_effective_characteristic(entity_id, DataLoader.get_speed_stat_id()),
-			"top_skills": top_skills,
-			"equipped_items": eq_names,
-			"specialty_id": str(ally.get("specialty_id", cdef.get("specialty_id", ""))),
-			"specialty_name": str(ally.get("specialty_name", cdef.get("specialty_name", ""))),
-			"specialty_desc": str(cdef.get("specialty_desc", "")),
-			"reaction_ready": bool(ally.get("reaction_ready", false)),
-			"stunned": bool(ally.get("stunned", false)),
-			"grid_x": int(ally.get("grid_x", 3)),
-			"grid_y": int(ally.get("grid_y", 6)),
-			"move_points_left": int(ally.get("move_points_left", 0)),
-			"move_points_max": int(ally.get("move_points_max", compute_ally_move_points(entity_id))),
-			"in_cover": bool(cov_ally.get("in_cover", false)),
-			"cover_label": str(cov_ally.get("label", "")),
-			"cover_defense": int(cov_ally.get("defense_bonus", 0)),
-			"cover_absorb": int(cov_ally.get("moral_absorb", 0)),
-			"in_crisis": in_crisis,
-			"crisis_ticks": cr_ticks,
-			"crisis_label": cr_label,
-			"next_tick": int(ally.get("next_tick", 0)),
-			"present": bool(ally.get("present", false)),
-			"reinforce_in_ticks": int(ally.get("reinforce_in_ticks", 0))
-		}
-
+		return CombatSnapshotBuilderScript.build_ally_sheet_data(self, entity_id, ally)
 	if kind == "enemy":
 		var ed: Dictionary = _find_enemy(entity_id)
-		if ed.is_empty():
-			return {}
-		var is_e_stun: bool = bool(ed.get("stunned", false))
-		var cov_en: Dictionary = get_entity_cover_info("enemy", entity_id)
-		return {
-			"kind": "enemy",
-			"id": entity_id,
-			"name": str(ed.get("name", entity_id)),
-			"role": str(ed.get("role", "")),
-			"portrait": str(ed.get("portrait", "res://assets/portraits/so_agent.png")),
-			"color_hex": "#d92b2b",
-			"gauges_summary": get_enemy_gauges_summary(ed),
-			"ko": bool(ed.get("defeated", false)),
-			"pushed_since_turn": bool(ed.get("pushed_since_turn", false)),
-			"resolve": int(ed.get("resolve", 1)),
-			"resolve_max": int(ed.get("resolve_max", 1)),
-			"dc_social": int(ed.get("dc_social", 11)),
-			"dc_pression": int(ed.get("dc_pression", 11)),
-			"intent_label": str(ed.get("intent_label", "")),
-			"bark": str(ed.get("bark", "")),
-			"counter_ready": bool(ed.get("counter_ready", false)) and not is_e_stun,
-			"counter_label": str(ed.get("counter_label", "")),
-			"stunned": is_e_stun,
-			"is_charging": is_charge_window_active() and str(pending_enemy_charge.get("enemy_id", "")) == entity_id,
-			"grid_x": int(ed.get("grid_x", 4)),
-			"grid_y": int(ed.get("grid_y", 2)),
-			"move_points": int(ed.get("move_points", 2)),
-			"in_cover": bool(cov_en.get("in_cover", false)),
-			"cover_label": str(cov_en.get("label", "")),
-			"cover_defense": int(cov_en.get("defense_bonus", 0)),
-			"cover_absorb": int(cov_en.get("moral_absorb", 0)),
-			"next_tick": int(ed.get("next_tick", 1)),
-			"defeated": bool(ed.get("defeated", false))
-		}
+		return CombatSnapshotBuilderScript.build_enemy_sheet_data(self, entity_id, ed)
 	return {}
 
 ## Retourne les réactions hors-frise prêtes et les crises pouvant être retenues immédiatement.

@@ -98,9 +98,8 @@ Imagine la **Frise en haut de l'écran** comme un **tapis roulant** composé de 
 ---
 
 ### Que se passe-t-il quand deux cartes sont dans la même boîte ? (`1er`, `2e`, `3e`)
-1. **La `Vitesse` (ou `Énergie` / `Agilité`) décide d'abord** : dans une même boîte, le personnage le plus rapide passe **devant** (`1er`), même s'il vient tout juste d'y arriver ! *(Exemple : dans le Labo, **Unité 01** a `Vitesse 4`. Si elle va en `CRAN +1`, elle passe **`1er`** devant **Cible A** et **Unité 02** qui ont `Vitesse 3`.)*
-2. **À `Vitesse` égale : premier arrivé, premier servi** : celui qui attendait déjà dans la boîte reste devant celui qui vient d'y arriver.
-* Un petit badge sur le portrait affiche **`1er`**, **`2e`**, **`3e`** : quand cette boîte atteindra `▶ CRAN 0`, ils joueront exactement dans cet ordre, quel que soit leur camp (allié ou ennemi).
+1. **Premier arrivé, premier servi (FIFO pur)** : toute unité qui termine son tour ou qui est repoussée se place **derrière** les cartes déjà présentes sur ce cran (`1er`, `2e`, `3e`…), quelle que soit son `Énergie / Vitesse`, afin que les personnages plus lents jouent toujours leur tour.
+2. **Un petit badge sur le portrait** affiche **`1er`**, **`2e`**, **`3e`** : quand cette boîte atteindra `▶ CRAN 0`, ils joueront exactement dans cet ordre, quel que soit leur camp (allié ou ennemi). *(Seules les Crises d'autonomie `🔥` arrivées à `0` restent prioritaires en tête.)*
 
 ---
 

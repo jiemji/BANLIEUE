@@ -1,0 +1,111 @@
+{
+  "dialogues": {
+    "citadelle_intro": {
+      "speaker_id": "elara",
+      "speaker_name": "Élara — Poterne du Bastion",
+      "text": "« Galdric, le Capitaine Noir tient la herse avec ses hommes. Veux-tu soudoyer son éclaireur avec 10 Pièces d'Or pour alléger la garde, ou forcer le passage maintenant ? »",
+      "choices": [
+        {
+          "label": "Verser 10 Po à l'éclaireur (+1 Honneur si négocié)",
+          "tag": "10 Po requis",
+          "conditions": {
+            "min_resources": {
+              "or": 10
+            },
+            "require_not_flag": "citadelle_potdevin"
+          },
+          "effects": {
+            "resources": {
+              "or": -10,
+              "honneur": 1
+            },
+            "set_flag": {
+              "citadelle_potdevin": true
+            },
+            "unlock_clue": "Éclaireur payé (-10 Po) : le chemin de ronde perd un cran d'alerte."
+          },
+          "next": ""
+        },
+        {
+          "label": "Affronter le Capitaine Noir sur la Frise",
+          "tag": "Combat tactique",
+          "effects": {
+            "start_encounter": "encounter_bastion_cendres"
+          },
+          "next": ""
+        },
+        {
+          "label": "Observer d'abord la salle de garde",
+          "tag": "Explorer",
+          "effects": {},
+          "next": ""
+        }
+      ]
+    },
+    "citadelle_registre": {
+      "speaker_id": "leader",
+      "speaker_name": "Table d'armes",
+      "text": "Un carreau d'arbalète et une bourse de 15 Po traînent sous un parchemin.",
+      "choices": [
+        {
+          "label": "Empêcher la garde d'en profiter (+15 Po)",
+          "tag": "+15 Po",
+          "conditions": {
+            "require_not_flag": "citadelle_bourse_prise"
+          },
+          "effects": {
+            "resources": {
+              "or": 15
+            },
+            "set_flag": {
+              "citadelle_bourse_prise": true
+            }
+          },
+          "next": ""
+        },
+        {
+          "label": "Quitter la table",
+          "tag": "Fermer",
+          "effects": {},
+          "next": ""
+        }
+      ]
+    },
+    "citadelle_garde": {
+      "speaker_id": "elara",
+      "speaker_name": "Élara — Devant la herse",
+      "text": "« Prêt à engager le Capitaine Noir devant la herse ? »",
+      "choices": [
+        {
+          "label": "Engager la confrontation tactique !",
+          "tag": "Combat",
+          "effects": {
+            "start_encounter": "encounter_bastion_cendres"
+          },
+          "next": ""
+        },
+        {
+          "label": "Pas encore",
+          "tag": "Attendre",
+          "effects": {},
+          "next": ""
+        }
+      ]
+    },
+    "citadelle_epilogue": {
+      "speaker_id": "elara",
+      "speaker_name": "Élara — Passage ouvert",
+      "text": "« La herse est levée et la voie du Nord est libre ! »",
+      "choices": [
+        {
+          "label": "Clore cette chronique médiévale",
+          "tag": "Fin",
+          "effects": {
+            "finish_slice": true
+          },
+          "next": ""
+        }
+      ]
+    }
+  }
+}

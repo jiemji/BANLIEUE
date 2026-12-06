@@ -1,0 +1,40 @@
+{
+  "id": "ss3_03_labo_neuro",
+  "parent_city_id": "",
+  "zoom_level": 4,
+  "type": "interior",
+  "name": "SS3-03 · Labo Neuro-Reconditionnement",
+  "sector": "Sous-Sol -3 · Cyber-Clinique",
+  "day_desc": "Serveurs éventrés et écrans de reconditionnement neural abandonnés à la hâte par les techniciens P.S.S.",
+  "night_desc": "Les baies de serveurs clignotent en veille rouge.",
+  "day_tint": "#699bb0",
+  "night_tint": "#45141e",
+  "render_mode": "modular",
+  "tile_w": 84,
+  "tile_h": 42,
+  "grid_w": 10,
+  "grid_h": 8,
+  "camera": { "default_zoom": 1.0, "min_zoom": 0.85, "max_zoom": 1.45, "follow_squad": false },
+  "spawn": [7.5, 4.5],
+  "blocked_cells": [
+    [0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [5, 0], [6, 0], [7, 0], [8, 0], [9, 0],
+    [3, 2], [6, 2]
+  ],
+  "zones": [],
+  "exits": [
+    { "id": "exit_back_cryo_2", "label": "Retour SS3-01 Bloc Cryo", "grid_x": 8.5, "grid_y": 6.0, "target_level": 4, "target_id": "ss3_01_cryo", "color_hex": "#8fa3b8" },
+    { "id": "exit_to_sas_1", "label": "Vers SS3-05 Sas de Décontamination", "grid_x": 1.5, "grid_y": 3.5, "target_level": 4, "target_id": "ss3_05_sas_decontam", "color_hex": "#00d4ff" }
+  ],
+  "lights": [
+    { "grid_x": 4.5, "grid_y": 2.5, "radius": 300.0, "strength": 1.0 }
+  ],
+  "occluders": [],
+  "props": [
+    { "type": "wall_back", "x": 0, "y": 0, "w": 10, "h": 1, "label": "Serveurs Neuro" },
+    { "type": "console_sec", "x": 3, "y": 2, "w": 1, "h": 1, "label": "Baie Neural-01" },
+    { "type": "pilier_metal", "x": 6, "y": 2, "w": 1, "h": 1, "label": "Pilier Technique" }
+  ],
+  "hotspots": [],
+  "npcs": [],
+  "neighbors": {}
+}

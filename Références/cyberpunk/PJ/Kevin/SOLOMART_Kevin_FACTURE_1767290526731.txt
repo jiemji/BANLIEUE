@@ -1,0 +1,58 @@
+SOLOMART 2000 -- MANIFESTE DE COMMANDE
+====================================================================================================
+DATE  : 01/01/2026 19:02:06
+ID TR : T1HVH4PVP
+====================================================================================================
+
+CATALOGUE   TYPE              ARTICLE                         QTE   PRIX U.          TOTAL
+----------------------------------------------------------------------------------------------------
+Apps        Contrôle          Open Sesame Max                 x1    1100 E          1100 E
+Apps        Contrôle          Vocal Override                  x1    800 E            800 E
+Armes       Archerie          Bolas Tangler                   x2    81 E             162 E
+Armes       Arme de poing     Avante P-11 Needlegun           x1    400 E            400 E
+Armes       Corps à corps     Hachette tactique               x1    225 E            225 E
+Armes       Mitraillette      Cyberarm Light SMG              x1    1600 E          1600 E
+Console     Premium           Mind Weaver Pro                 x1    8300 E          8300 E
+Implants    Bras              Cyberarm Standard (CA)          x1    30000 E        30000 E
+Implants    Bras              Realskinn™                      x1    100 E            100 E
+Implants    Bras              Storage Space (2x2x6)           x1    100 E            100 E
+Implants    Main              Tool Hand (Multi-Tool)          x1    900 E            900 E
+Implants    Peau              Cowl Plate                      x1    1600 E          1600 E
+Implants    Sens (Odorat/Écou Bug Detector Mk. II             x1    100 E            100 E
+Implants    Sens (Odorat/Écou Cyberaudio Standard             x1    2500 E          2500 E
+Implants    Sens (Odorat/Écou Level Damper (LD-Sound)         x1    900 E            900 E
+Implants    Sens (Odorat/Écou Olfactory Boost (O-Boost)       x1    1600 E          1600 E
+Implants    Système Circulato Biomonitor                      x1    1600 E          1600 E
+Implants    Système Nerveux   Interface Plugs (Fiches)        x1    10000 E        10000 E
+Implants    Vision            Anti-Dazzle                     x1    100 E            100 E
+Implants    Vision            Image Enhancement (IE)          x1    900 E            900 E
+Implants    Vision            Infrared (IR-Sight)             x1    100 E            100 E
+Implants    Vision            Retina-Cam Digital              x1    900 E            900 E
+Logiciels   Analyse           Sniffer_Dog                     x1    180 E            180 E
+Logiciels   Analyse           Gossip_Girl                     x1    2340 E          2340 E
+Logiciels   Analyse           Poke_It                         x1    185 E            185 E
+Logiciels   Analyse           Price_Tag                       x1    185 E            185 E
+Logiciels   Analyse           Ctrl+F                          x1    195 E            195 E
+Logiciels   Cartographie      Feng_Shui                       x1    1530 E          1530 E
+Logiciels   Contrôle          Puppet_Strings                  x1    1610 E          1610 E
+Logiciels   Contrôle          Overseer                        x1    2320 E          2320 E
+Logiciels   Glissement        Slippery Eel                    x1    175 E            175 E
+Logiciels   Glissement        Beat_Drop                       x1    1875 E          1875 E
+Logiciels   Masquage          White Noise                     x1    250 E            250 E
+Logiciels   Porte Dérobée     Thermite_Paste                  x1    1865 E          1865 E
+Logiciels   Élimination       Butcher_Knife                   x1    1495 E          1495 E
+Logiciels   Élimination       Bass-Cannon                     x1    1895 E          1895 E
+Modules     Corps à corps     Actuateur Cinétique Mass-Drive  x1    2800 E          2800 E
+Modules     Corps à corps     Fourreau Magnétique Quick-Draw  x1    450 E            450 E
+Vetements   Bas               Pantalon de Maître des Arts Ma  x1    2000 E          2000 E
+Vetements   Bas               Undergarments Anti-Glitch       x1    1500 E          1500 E
+Vetements   Bas               Chaussures Cyber-Grip Pro       x1    1000 E          1000 E
+Vetements   Haut              Veste Anti-Tracement EMP        x1    8500 E          8500 E
+Vetements   Haut              Chemise Anti-Traçage Ghost      x1    800 E            800 E
+Vetements   Tête              Smartgoggles Optic Master       x1    6000 E          6000 E
+----------------------------------------------------------------------------------------------------
+TOTAL A PAYER:                                                                    103137 E
+====================================================================================================
+
+MERCI DE VOTRE VISITE, CHOOM.
+TRANSMISSION TERMINEE.

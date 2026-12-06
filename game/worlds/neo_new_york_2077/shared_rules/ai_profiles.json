@@ -1,0 +1,28 @@
+{
+  "ai_profiles": [
+    {
+      "id": "drone_nettoyeur",
+      "label": "Drone de désinfection",
+      "prefer_cover": false,
+      "can_charge": false,
+      "preferred_range": "ranged",
+      "fallback_action": "laser_sweep"
+    },
+    {
+      "id": "brute_cryo",
+      "label": "Brute sous hypertrophie",
+      "prefer_cover": false,
+      "can_charge": true,
+      "preferred_range": "melee",
+      "fallback_action": "heavy_slam"
+    },
+    {
+      "id": "garde_pss",
+      "label": "Milicien P.S.S.",
+      "prefer_cover": true,
+      "can_charge": false,
+      "preferred_range": "ranged",
+      "fallback_action": "suppress_fire"
+    }
+  ]
+}

@@ -98,7 +98,7 @@ func switch_to_group(group_id: int) -> void:
 	if gmembers.is_empty():
 		return
 	GameState.active_group_id = group_id
-	AudioRadio.play_cassette_click()
+	AudioEngine.play_cassette_click()
 	var loc_id: String = GameState.get_active_location_id()
 	GameState.add_log("Bascule sur Groupe %d (%s) — %s." % [group_id + 1, _names_list(gmembers), _loc_name(loc_id)])
 	GameState.active_group_changed.emit(group_id)
@@ -200,9 +200,11 @@ func cycle_group_order(group_id: int) -> void:
 	if gmembers.is_empty():
 		return
 	var first_st: Dictionary = GameState.get_member_state(gmembers[0])
-	var cur: String = str(first_st.get("order_label", "Guetter"))
-	var idx: int = ALL_ORDERS.find(cur)
-	var next_order: String = ALL_ORDERS[(idx + 1) % ALL_ORDERS.size()]
+	var orders: Array[String] = DataLoader.get_squad_orders_catalog()
+	var default_ord: String = orders[0] if not orders.is_empty() else "Guetter"
+	var cur: String = str(first_st.get("order_label", default_ord))
+	var idx: int = orders.find(cur)
+	var next_order: String = orders[(idx + 1) % maxi(1, orders.size())]
 	for cid in gmembers:
 		var st: Dictionary = GameState.get_member_state(cid)
 		st["order_label"] = next_order

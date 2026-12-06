@@ -5,6 +5,8 @@ signal targeting_state_changed(target_kind: String, valid_ids: Array, action_id:
 signal frise_actor_hovered(kind: String, entity_id: String)
 
 const UiThemeFactoryScript: GDScript = preload("res://scripts/ui/ui_theme_factory.gd")
+const TimelineRailViewScript: GDScript = preload("res://scripts/ui/timeline_rail_view.gd")
+const CombatSheetViewScript: GDScript = preload("res://scripts/ui/combat_sheet_view.gd")
 const FRISE_CARD_W: float = 76.0
 const FRISE_CARD_H: float = 84.0
 const FRISE_BUCKET_H: float = 104.0
@@ -600,7 +602,7 @@ func refresh() -> void:
 	_sync_charge_alert_panel()
 
 	var turn_c: int = int(_timeline.get("turn_count"))
-	var crs_t: int = int(_timeline.get("crs_ticks"))
+	var crs_t: int = int(_timeline.get("clock_ticks"))
 	var shield_p: int = int(_timeline.get("interposition_shield"))
 	var is_waiting: bool = bool(_timeline.get("awaiting_step"))
 	var step_lbl: String = str(_timeline.get("pending_beat_label"))
@@ -627,29 +629,16 @@ func refresh() -> void:
 
 ## Clé stable d'une carte de Frise (un Renfort qui arrive garde la même carte que l'allié présent).
 func _frise_key(ed: Dictionary) -> String:
-	var k: String = str(ed.get("kind", ""))
-	if k == "reinforcement":
-		k = "ally"
-	return "%s:%s" % [k, str(ed.get("id", ""))]
+	return TimelineRailViewScript.frise_key(ed)
 
 ## Reconstruit la Frise en règle graduée (Cran 0, +1, +2… avec crans vides) et animation « FLIP » :
 ## chaque carte repart de sa position visuelle précédente et glisse vers son nouveau cran.
 func _rebuild_top_frise() -> void:
-	var prev_x: Dictionary = {}
-	var prev_index: Dictionary = {}
-	var prev_tick: Dictionary = {}
-	var prev_acting: Dictionary = {}
-	for i in range(_frise_cards.size()):
-		var old_card: Control = _frise_cards[i]
-		if not is_instance_valid(old_card):
-			continue
-		var ok_key: String = str(old_card.get_meta("frise_key", ""))
-		if ok_key == "":
-			continue
-		prev_x[ok_key] = float(old_card.get_meta("frise_slot_x", 0.0)) + old_card.position.x
-		prev_index[ok_key] = int(old_card.get_meta("frise_index", i))
-		prev_tick[ok_key] = int(old_card.get_meta("frise_tick", 0))
-		prev_acting[ok_key] = bool(old_card.get_meta("frise_acting", false))
+	var prev_snap: Dictionary = TimelineRailViewScript.collect_prev_positions(_frise_cards)
+	var prev_x: Dictionary = prev_snap.get("prev_x", {}) as Dictionary
+	var prev_index: Dictionary = prev_snap.get("prev_index", {}) as Dictionary
+	var prev_tick: Dictionary = prev_snap.get("prev_tick", {}) as Dictionary
+	var prev_acting: Dictionary = prev_snap.get("prev_acting", {}) as Dictionary
 	for c in _rail_hbox.get_children():
 		c.queue_free()
 	_frise_cards.clear()
@@ -657,19 +646,9 @@ func _rebuild_top_frise() -> void:
 	var entries_var: Variant = _timeline.call("get_ordered_rail_entries")
 	if not (entries_var is Array):
 		return
-	var by_tick: Dictionary = {}
-	var max_tick: int = 4
-	for ed_var in (entries_var as Array):
-		if not (ed_var is Dictionary):
-			continue
-		var ed: Dictionary = ed_var as Dictionary
-		var tk: int = maxi(0, int(ed.get("tick", 0)))
-		max_tick = maxi(max_tick, tk)
-		if not by_tick.has(tk):
-			var arr: Array[Dictionary] = []
-			by_tick[tk] = arr
-		(by_tick[tk] as Array[Dictionary]).append(ed)
-	max_tick = clampi(max_tick, 4, 14)
+	var grouped: Dictionary = TimelineRailViewScript.group_entries_by_tick(entries_var as Array)
+	var by_tick: Dictionary = grouped.get("by_tick", {}) as Dictionary
+	var max_tick: int = int(grouped.get("max_tick", 4))
 
 	var first_build: bool = prev_x.is_empty()
 	var cursor_x: float = 0.0
@@ -1439,65 +1418,11 @@ func _rebuild_minutes_panel(is_waiting: bool, step_lbl: String) -> void:
 		_btn_step.add_theme_stylebox_override("normal", _make_box(Color(0.14, 0.14, 0.18), Color(0.36, 0.38, 0.44), 1, 4))
 
 func _make_box(bg: Color, border: Color, bw: int, pad: int) -> StyleBoxFlat:
-	var sb: StyleBoxFlat = StyleBoxFlat.new()
-	sb.bg_color = bg
-	sb.border_color = border
-	sb.set_border_width_all(bw)
-	sb.set_content_margin_all(pad)
-	return sb
+	return CombatSheetViewScript.make_box(bg, border, bw, pad)
 
 ## Applique un style visuel par niveau d'action (+1c Rapide, +2c Standard, +3c Lourde) avec liseré gauche 4 px.
 func _apply_action_level_style(btn: Button, cost_tick: int, is_disabled: bool, is_flaw: bool) -> void:
-	var accent: Color = Color(0.22, 0.90, 0.76)
-	var bg_norm: Color = Color(0.06, 0.19, 0.19, 0.96)
-	var bg_hov: Color = Color(0.10, 0.27, 0.27, 0.98)
-	var bg_dis: Color = Color(0.05, 0.11, 0.12, 0.78)
-	var bd_dis: Color = Color(0.16, 0.50, 0.44, 0.65)
-	var fg_norm: Color = Color(0.84, 1.0, 0.96)
-	var fg_dis: Color = Color(0.52, 0.74, 0.70, 0.80)
-	if cost_tick == 2:
-		accent = Color(0.38, 0.66, 0.98)
-		bg_norm = Color(0.08, 0.13, 0.22, 0.96)
-		bg_hov = Color(0.13, 0.20, 0.32, 0.98)
-		bg_dis = Color(0.06, 0.09, 0.14, 0.78)
-		bd_dis = Color(0.24, 0.38, 0.58, 0.65)
-		fg_norm = Color(0.88, 0.94, 1.0)
-		fg_dis = Color(0.56, 0.65, 0.78, 0.80)
-	elif cost_tick >= 3:
-		accent = Color(0.98, 0.54, 0.16)
-		bg_norm = Color(0.22, 0.12, 0.05, 0.96)
-		bg_hov = Color(0.31, 0.17, 0.07, 0.98)
-		bg_dis = Color(0.13, 0.08, 0.05, 0.78)
-		bd_dis = Color(0.56, 0.33, 0.14, 0.65)
-		fg_norm = Color(1.0, 0.90, 0.78)
-		fg_dis = Color(0.76, 0.62, 0.50, 0.80)
-
-	var make_lvl_sb: Callable = func(bg: Color, bd: Color) -> StyleBoxFlat:
-		var sb: StyleBoxFlat = StyleBoxFlat.new()
-		sb.bg_color = bg
-		sb.border_color = bd
-		sb.border_width_left = 4
-		sb.border_width_top = 1
-		sb.border_width_right = 1
-		sb.border_width_bottom = 1
-		sb.content_margin_left = 6
-		sb.content_margin_right = 4
-		sb.content_margin_top = 3
-		sb.content_margin_bottom = 3
-		return sb
-
-	if is_flaw and not is_disabled:
-		btn.add_theme_stylebox_override("normal", make_lvl_sb.call(Color(0.20, 0.09, 0.10, 0.96), accent) as StyleBoxFlat)
-		btn.add_theme_stylebox_override("hover", make_lvl_sb.call(Color(0.28, 0.12, 0.13, 0.98), Color(0.96, 0.42, 0.40)) as StyleBoxFlat)
-		btn.add_theme_stylebox_override("pressed", make_lvl_sb.call(Color(0.34, 0.14, 0.15, 0.98), accent) as StyleBoxFlat)
-		btn.add_theme_color_override("font_color", Color(1.0, 0.62, 0.58))
-	else:
-		btn.add_theme_stylebox_override("normal", make_lvl_sb.call(bg_norm, accent) as StyleBoxFlat)
-		btn.add_theme_stylebox_override("hover", make_lvl_sb.call(bg_hov, accent.lightened(0.15)) as StyleBoxFlat)
-		btn.add_theme_stylebox_override("pressed", make_lvl_sb.call(bg_hov.lightened(0.08), Color.WHITE) as StyleBoxFlat)
-		btn.add_theme_color_override("font_color", fg_norm)
-	btn.add_theme_stylebox_override("disabled", make_lvl_sb.call(bg_dis, bd_dis) as StyleBoxFlat)
-	btn.add_theme_color_override("font_disabled_color", fg_dis)
+	CombatSheetViewScript.apply_action_level_style(btn, cost_tick, is_disabled, is_flaw)
 
 func _load_texture_safe(res_path: String) -> Texture2D:
 	return DataLoader.load_texture_safe(res_path)

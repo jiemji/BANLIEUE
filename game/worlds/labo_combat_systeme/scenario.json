@@ -1,0 +1,71 @@
+{
+  "id": "labo_combat_systeme",
+  "title": "Labo Combat — Sandbox Systémique",
+  "subtitle": "BANC D'ESSAI GÉNÉRIQUE · MÉTRIQUES & DYNAMIQUES",
+  "era": "Système · Neutre",
+  "new_game_subtitle": "Scénario d'analyse mécanique en termes génériques : Vitalité, Résistance, Crans, Charge, Garde, Couverts et Interactifs.",
+  "squad_start_note": "4 Unités de test (01 Polyvalent, 02 Choc proche seuil critique, 03 Distance, 04 Soutien) + Coffre Modules ★.",
+  "synopsis": "Environnement neutre sans bruit narratif pour calibrer la dynamique du combat : échanges de Crans, Garde/Contre, Charge temps réel, Couverts, Interactifs et État Critique.",
+  "allow_import_cassette": false,
+  "allow_companion_import": false,
+  "map_levels": [
+    4
+  ],
+  "world_root_file": "",
+  "leader_char_id": "leader",
+  "title_backdrop": {
+    "location_id": "grille_labo",
+    "day_label": "Labo · Neutre",
+    "twilight_label": "Labo · Transition",
+    "night_label": "Labo · Contraste"
+  },
+  "start_hierarchy": {
+    "zoom_level": 4,
+    "region_id": "",
+    "department_id": "",
+    "city_id": "",
+    "location_id": "grille_labo"
+  },
+  "intro_dialogue_id": "labo_briefing",
+  "start_state": {
+    "phase": "day",
+    "clock_minutes": 0,
+    "resources": {
+      "res_budget": 100,
+      "res_jetons": 2,
+      "res_tension": 0
+    },
+    "stash_label": "COFFRE MODULES",
+    "stash_items": [
+      "equip_arme_distance",
+      "equip_module_brise",
+      "equip_module_bouclier",
+      "equip_module_ralliement",
+      "equip_armure_lourde"
+    ],
+    "initial_hint": "Ouvre [F] pour équiper les modules ★ ou clique le marqueur central pour lancer Test Complet / Test Duel.",
+    "opening_log_with_arch": "Labo Combat — {leader_name} ({archetype_title}) prêt avec 4 unités sur la grille 8x8.",
+    "opening_log_default": "Labo Combat — Session d'essai initialisée (4 unités actives).",
+    "recruit_log_template": "{name} activée dans l'escouade."
+  },
+  "phase_transitions": {
+    "twilight_button_label": "Basculer Contraste",
+    "twilight_clock_minutes": 720,
+    "night_clock_minutes": 1440,
+    "sas_overlay_text": "LABO SYSTÉMIQUE — MODE CONTRASTE\n\nPassage en éclairage nocturne.",
+    "night_arrival_log": "Mode Contraste (Nuit) actif sur la grille."
+  },
+  "travel_modifiers": [],
+  "endings": {
+    "banner_title": "RAPPORT SYSTÈME — Labo Combat",
+    "replay_button_label": "Relancer le Labo",
+    "outcome_labels": {
+      "social_win": "Victoire — Toutes les cibles neutralisées",
+      "escaped": "Sortie — Objectif d'extraction validé",
+      "horloge_expiree": "Défaite / Timeout — Horloge globale expirée",
+      "default": "Session système terminée"
+    },
+    "status_notes": [],
+    "footer_text": "Pack générique dédié au réglage des métriques et de la Frise."
+  }
+}

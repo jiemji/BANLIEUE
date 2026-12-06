@@ -1,0 +1,196 @@
+{
+  "encounters": {
+    "encounter_bastion_cendres": {
+      "id": "encounter_bastion_cendres",
+      "title": "Salle de Garde — Le Capitaine Noir",
+      "location_id": "salle_garde",
+      "intro_text": "Le Capitaine Noir verrouille la herse. Utilise les colonnes comme couvert et le Brasier d'huile sur la Frise !",
+      "pre_modifiers": [
+        {
+          "if_flag": "citadelle_potdevin",
+          "clock_delta": 1,
+          "log": "Éclaireur payé : la relève tarde (+1 cran)."
+        }
+      ],
+      "escalation_clock": {
+        "enabled": true,
+        "id": "garnison",
+        "label": "Relève de la Garde",
+        "short_label": "Garde",
+        "sub": "Cor de guerre",
+        "color": "#e0b354",
+        "intent": "Fermeture de la herse",
+        "start_ticks": 5,
+        "expire_outcome": "garde_arrive",
+        "expire_summary": "La garnison encercle la salle de garde (-6 Vigueur).",
+        "expire_effects": [
+          {
+            "op": "modify_moral",
+            "target": "all_allies",
+            "amount": -2,
+            "use_shield": false,
+            "stat": "mind"
+          }
+        ]
+      },
+      "escape_config": {
+        "enabled": true,
+        "required_progress": 2,
+        "action_label": "Forcer la poterne !",
+        "action_title": "Percée par la poterne Nord",
+        "target_name": "Herse Nord",
+        "status_ready_label": "HERSE LEVÉE !",
+        "outcome_id": "escaped",
+        "summary": "La compagnie franchit la poterne avant le cor !"
+      },
+      "cover_tiles": [
+        {
+          "grid": [
+            5,
+            5
+          ],
+          "label": "Pilier de basalte",
+          "defense_bonus": 2,
+          "moral_absorb": 2,
+          "blocks_movement": false
+        },
+        {
+          "grid": [
+            3,
+            4
+          ],
+          "label": "Râtelier lourd",
+          "defense_bonus": 1,
+          "moral_absorb": 1,
+          "blocks_movement": true
+        }
+      ],
+      "combat_interactables": [
+        {
+          "id": "prop_brasier_bastion",
+          "label": "Renverser le Brasier",
+          "desc": "Jet Savoir/Arbalète (2c) : aveugle et recule la Garde (-2 résol. & +1 cran).",
+          "grid": [
+            6,
+            2
+          ],
+          "max_range": 2,
+          "one_shot": true,
+          "skill": "arcanes",
+          "dc": 8,
+          "on_success": {
+            "shake": true,
+            "effects": [
+              {
+                "op": "damage_resolve",
+                "amount": 2,
+                "scope": "all_enemies"
+              },
+              {
+                "op": "modify_escalation_clock",
+                "amount": 1
+              }
+            ],
+            "log": "🔥 {actor} renverse le Brasier d'huile (-2 résol. aux gardes, +1 cran) !"
+          },
+          "on_fail": {
+            "effects": [],
+            "log": "Les braises roulent sans atteindre la Garde."
+          }
+        }
+      ],
+      "timed_events": [],
+      "player_action_ids": [
+        "act_escrime",
+        "act_arbalete",
+        "act_sommation",
+        "act_repli"
+      ],
+      "enemies": [
+        {
+          "id": "capitaine_noir",
+          "name": "Capitaine Noir",
+          "role": "Commandant de la Herse",
+          "tags": [
+            "garde"
+          ],
+          "portrait": "assets/portraits/so_veteran.png",
+          "appearance": {
+            "head": "assets/modular/heads/so_agent.png",
+            "top": "assets/modular/tops/imper_vigile.png",
+            "bottom": "assets/modular/bottoms/pantalon_so.png"
+          },
+          "characteristics": {
+            "sagesse": 3,
+            "force": 5,
+            "agilite": 5
+          },
+          "start_grid": [
+            4,
+            2
+          ],
+          "move_points": 2,
+          "can_charge": true,
+          "intercept_bonus": 1,
+          "resolve_max": 4,
+          "initial_tick": 1,
+          "speed": 2,
+          "dc_social": 10,
+          "dc_pression": 11,
+          "intent_label": "Charge au pavois",
+          "bark": "« Nul ne franchit la herse sans mon sceau ! »",
+          "has_counter_interrupt": false,
+          "counter_label": "",
+          "charge_attack": {
+            "log": "💥 {enemy} percute {target} au pavois (-2 Force) !",
+            "effects": [
+              {
+                "op": "modify_moral",
+                "target": "target_ally",
+                "amount": -2,
+                "use_shield": true,
+                "stat": "body"
+              }
+            ]
+          },
+          "melee_attack": {
+            "log": "{enemy} frappe {target} au pommeau (-6 Vigueur) !",
+            "effects": [
+              {
+                "op": "modify_moral",
+                "target": "target_ally",
+                "amount": -2,
+                "use_shield": true,
+                "stat": "mind"
+              }
+            ]
+          }
+        }
+      ],
+      "outcomes": {
+        "default_flags": {
+          "bastion_garde_vaincue": true
+        },
+        "win_summary": "La Garde Noire recule et la herse s'ouvre !",
+        "social_win": {
+          "xp_all": 30,
+          "regroup_squad": true,
+          "move_to": "salle_garde",
+          "next_dialogue": "citadelle_epilogue"
+        },
+        "escaped": {
+          "xp_all": 20,
+          "regroup_squad": true,
+          "move_to": "salle_garde",
+          "next_dialogue": "citadelle_epilogue"
+        },
+        "garde_arrive": {
+          "xp_all": 10,
+          "regroup_squad": true,
+          "move_to": "salle_garde",
+          "next_dialogue": "citadelle_epilogue"
+        }
+      }
+    }
+  }
+}

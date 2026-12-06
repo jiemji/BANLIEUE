@@ -61,11 +61,11 @@
           "tags": [
             "garde"
           ],
-          "portrait": "res://assets/portraits/so_veteran.png",
+          "portrait": "assets/portraits/so_veteran.png",
           "appearance": {
-            "head": "res://assets/modular/heads/so_agent.png",
-            "top": "res://assets/modular/tops/imper_vigile.png",
-            "bottom": "res://assets/modular/bottoms/pantalon_so.png"
+            "head": "assets/modular/heads/so_agent.png",
+            "top": "assets/modular/tops/imper_vigile.png",
+            "bottom": "assets/modular/bottoms/pantalon_so.png"
           },
           "start_grid": [
             4,
@@ -84,14 +84,14 @@
           "has_counter_interrupt": false,
           "counter_label": "",
           "charge_attack": {
-            "log": "💥 {enemy} bouscule {target} (-7 Moral) !",
+            "log": "💥 {enemy} bouscule {target} (-2 Corps) !",
             "effects": [
               {
                 "op": "modify_moral",
                 "target": "target_ally",
                 "amount": -2,
                 "use_shield": true,
-                "stat": "mind"
+                "stat": "body"
               }
             ]
           },

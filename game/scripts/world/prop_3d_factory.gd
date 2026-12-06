@@ -654,15 +654,32 @@ static func build_prop_3d(
 	var size_x: float = w * CELL_SIZE - 0.14
 	var size_z: float = h * CELL_SIZE - 0.14
 
-	var model_path: String = str(prop.get("model_3d", str(pdef.get("model_3d", ""))))
+	var raw_model_path: String = str(prop.get("model_3d", str(pdef.get("model_3d", "")))).strip_edges()
+	var model_path: String = DataLoader.resolve_scenario_path(raw_model_path) if raw_model_path != "" else ""
 	if model_path != "" and ResourceLoader.exists(model_path):
 		var m_ps: PackedScene = load(model_path) as PackedScene
 		if m_ps != null:
 			var inst: Node = m_ps.instantiate()
 			if inst is Node3D:
 				var n3: Node3D = inst as Node3D
-				n3.position = center
-				_apply_toon_recursive(n3)
+				var off_v: Variant = prop.get("model_offset", pdef.get("model_offset", [0.0, 0.0, 0.0]))
+				var off_vec: Vector3 = Vector3.ZERO
+				if off_v is Array and (off_v as Array).size() >= 3:
+					var oa: Array = off_v as Array
+					off_vec = Vector3(float(oa[0]), float(oa[1]), float(oa[2]))
+				n3.position = center + off_vec
+				var sc_v: Variant = prop.get("model_scale", pdef.get("model_scale", 1.0))
+				if sc_v is Array and (sc_v as Array).size() >= 3:
+					var sa: Array = sc_v as Array
+					n3.scale = Vector3(float(sa[0]), float(sa[1]), float(sa[2]))
+				elif sc_v is float or sc_v is int:
+					var sf: float = float(sc_v)
+					n3.scale = Vector3(sf, sf, sf)
+				var rot_y_deg: float = float(prop.get("rotation_y_deg", pdef.get("rotation_y_deg", 0.0)))
+				if not is_zero_approx(rot_y_deg):
+					n3.rotation_degrees.y = rot_y_deg
+				if bool(prop.get("apply_toon", pdef.get("apply_toon", true))):
+					_apply_toon_recursive(n3)
 				root.add_child(n3)
 				return
 

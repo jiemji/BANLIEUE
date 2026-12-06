@@ -3,6 +3,7 @@ import json
 import os
 import re
 import sys
+import tempfile
 from collections import deque
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
@@ -790,8 +791,14 @@ def _resolve_pack_disk_path(game_root: str, pack_dir: str, raw_path: str) -> str
     if not p:
         return ""
     if p.startswith("res://"):
-        return os.path.join(game_root, p[6:])
-    return os.path.join(pack_dir, p.lstrip("/\\"))
+        return os.path.normpath(os.path.join(game_root, p[6:]))
+    if p.startswith("world://"):
+        rel_w = p[8:].lstrip("/\\")
+        parent_d = os.path.dirname(pack_dir)
+        if os.path.basename(parent_d) == "scenarios":
+            return os.path.normpath(os.path.join(os.path.dirname(parent_d), rel_w))
+        return os.path.normpath(os.path.join(pack_dir, rel_w))
+    return os.path.normpath(os.path.join(pack_dir, p.lstrip("/\\")))
 
 
 def _list_pack_json_files(folder_path: str) -> list[str]:
@@ -842,8 +849,15 @@ def _validate_single_scenario_pack(game_root: str, sid: str, pack_dir: str, erro
             if isinstance(sl_e, dict) and sl_e.get("id"):
                 valid_slots.add(str(sl_e["id"]))
 
-    ext_rules = str(manifest.get("extends_rules", "")).strip()
-    if ext_rules:
+    ext_raw = manifest.get("extends_rules", "")
+    ext_list: list[str] = []
+    if isinstance(ext_raw, str) and ext_raw.strip():
+        ext_list.append(ext_raw.strip())
+    elif isinstance(ext_raw, list):
+        for item in ext_raw:
+            if isinstance(item, str) and item.strip():
+                ext_list.append(item.strip())
+    for ext_rules in ext_list:
         ext_dir = _resolve_pack_disk_path(game_root, pack_dir, ext_rules)
         if not ext_dir or not os.path.isdir(ext_dir):
             errors.append(f"[{sid}] Missing extends_rules directory '{ext_rules}'")
@@ -1359,9 +1373,70 @@ def validate_project(game_root: str, target_scenario: str = "") -> int:
     return 0
 
 
+def slice_grid_sheet(
+    src_path: str,
+    out_dir: str,
+    cols: int,
+    rows: int,
+    names: list[str],
+    cell_kind: str = "portrait",
+    pad_px: int = 0,
+    strip_standee: bool = True,
+    collar_y: int = 122,
+    waist_y: int = 265,
+) -> None:
+    """Découpe une planche groupée (cols x rows) et traite chaque case selon cell_kind."""
+    img = Image.open(src_path).convert("RGBA")
+    cw = img.width // max(1, cols)
+    ch = img.height // max(1, rows)
+    tmp_dir = tempfile.gettempdir()
+    max_cells = min(len(names), cols * rows)
+    for idx in range(max_cells):
+        name = names[idx].strip()
+        if not name:
+            continue
+        r = idx // cols
+        c = idx % cols
+        x0 = c * cw + pad_px
+        y0 = r * ch + pad_px
+        x1 = (c + 1) * cw - pad_px
+        y1 = (r + 1) * ch - pad_px
+        crop = img.crop((x0, y0, max(x0 + 1, x1), max(y0 + 1, y1)))
+        tmp_crop = os.path.join(tmp_dir, f"slice_crop_{os.getpid()}_{idx}_{name}.png")
+        tmp_clean = os.path.join(tmp_dir, f"slice_clean_{os.getpid()}_{idx}_{name}.png")
+        crop.save(tmp_crop, "PNG")
+        try:
+            if cell_kind == "portrait":
+                dst = os.path.join(out_dir, "portraits", f"{name}.png")
+                os.makedirs(os.path.dirname(dst), exist_ok=True)
+                convert_to_png(tmp_crop, dst, "PORTRAIT")
+            elif cell_kind == "backdrop":
+                dst = os.path.join(out_dir, "locations", f"{name}.png")
+                os.makedirs(os.path.dirname(dst), exist_ok=True)
+                convert_to_png(tmp_crop, dst, "BACKDROP")
+            elif cell_kind == "pawn_clean":
+                dst = os.path.join(out_dir, "pawns", f"{name}.png")
+                os.makedirs(os.path.dirname(dst), exist_ok=True)
+                cutout_clean_pawn(tmp_crop, dst, strip_standee=strip_standee)
+            elif cell_kind == "pawn_modular":
+                cutout_clean_pawn(tmp_crop, tmp_clean, strip_standee=strip_standee)
+                h_dst = os.path.join(out_dir, "modular", "heads", f"{name}.png")
+                t_dst = os.path.join(out_dir, "modular", "tops", f"{name}_top.png")
+                b_dst = os.path.join(out_dir, "modular", "bottoms", f"{name}_bottom.png")
+                os.makedirs(os.path.dirname(h_dst), exist_ok=True)
+                os.makedirs(os.path.dirname(t_dst), exist_ok=True)
+                os.makedirs(os.path.dirname(b_dst), exist_ok=True)
+                split_pawn_to_modular(tmp_clean, h_dst, t_dst, b_dst, cfg={"collar_y": collar_y, "waist_y": waist_y})
+        finally:
+            for tf in (tmp_crop, tmp_clean):
+                if os.path.exists(tf):
+                    os.remove(tf)
+    print(f"SLICE_GRID DONE: {max_cells} asset(s) ({cell_kind}) -> {out_dir}")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--mode", required=True, choices=["portrait", "clean_pawn", "backdrop", "preview", "split_pawn", "split_all_pawns", "preview_modular", "validate"])
+    parser.add_argument("--mode", required=True, choices=["portrait", "clean_pawn", "backdrop", "preview", "split_pawn", "split_all_pawns", "preview_modular", "slice_grid", "validate"])
     parser.add_argument("--src", default="")
     parser.add_argument("--dst", default="")
     parser.add_argument("--head-dst", default="")
@@ -1377,6 +1452,12 @@ if __name__ == "__main__":
     parser.add_argument("--height", type=int, default=162)
     parser.add_argument("--scenario", default="")
     parser.add_argument("--game-root", default=r"e:\JDR\BANLIEUE\game")
+    parser.add_argument("--cols", type=int, default=2)
+    parser.add_argument("--rows", type=int, default=2)
+    parser.add_argument("--pad-px", type=int, default=0)
+    parser.add_argument("--cell-kind", choices=["portrait", "backdrop", "pawn_clean", "pawn_modular"], default="portrait")
+    parser.add_argument("--names", nargs="*", default=[])
+    parser.add_argument("--out-dir", default="")
     args = parser.parse_args()
 
     if args.mode == "portrait":
@@ -1396,5 +1477,19 @@ if __name__ == "__main__":
         make_modular_preview(args.game_root, args.combos_json, args.dst)
     elif args.mode == "preview":
         make_preview(args.backdrop, args.pawns, args.dst, target_h=args.height)
+    elif args.mode == "slice_grid":
+        out_root = args.out_dir or os.path.dirname(args.dst) or "."
+        slice_grid_sheet(
+            args.src,
+            out_root,
+            cols=args.cols,
+            rows=args.rows,
+            names=args.names,
+            cell_kind=args.cell_kind,
+            pad_px=args.pad_px,
+            strip_standee=args.strip_standee,
+            collar_y=args.collar_y,
+            waist_y=args.waist_y,
+        )
     elif args.mode == "validate":
         sys.exit(validate_project(args.game_root, args.scenario))

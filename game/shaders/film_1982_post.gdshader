@@ -3,7 +3,7 @@ shader_type canvas_item;
 uniform sampler2D screen_texture : hint_screen_texture, repeat_disable, filter_linear_mipmap;
 uniform float night_amount : hint_range(0.0, 1.0) = 0.0;
 uniform float grain_strength : hint_range(0.0, 0.15) = 0.045;
-uniform float low_moral_amount : hint_range(0.0, 1.0) = 0.0;
+uniform float low_vital_amount : hint_range(0.0, 1.0) = 0.0;
 uniform float shake_amount : hint_range(0.0, 0.02) = 0.0;
 
 float hash12(vec2 p) {
@@ -42,13 +42,13 @@ void fragment() {
 	// Grain pellicule 16mm 1982 (indépendant de la résolution / HiDPI)
 	vec2 screen_res = 1.0 / max(SCREEN_PIXEL_SIZE, vec2(0.0001));
 	float n = hash12(uv * screen_res + floor(TIME * 18.0) * 13.7);
-	float grain = (n - 0.5) * (grain_strength + night_amount * 0.02 + low_moral_amount * 0.025);
+	float grain = (n - 0.5) * (grain_strength + night_amount * 0.02 + low_vital_amount * 0.025);
 	col += vec3(grain);
 
 	// Vignettage discret amplifie la nuit ou sous bas Moral
 	vec2 centered = uv - vec2(0.5);
 	float dist = dot(centered, centered);
-	float vig_power = mix(0.12, 0.58, clamp(night_amount * 0.75 + low_moral_amount * 0.35, 0.0, 1.0));
+	float vig_power = mix(0.12, 0.58, clamp(night_amount * 0.75 + low_vital_amount * 0.35, 0.0, 1.0));
 	col *= 1.0 - dist * vig_power;
 
 	COLOR = vec4(clamp(col, 0.0, 1.0), tex.a);

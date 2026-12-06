@@ -1,0 +1,42 @@
+{
+  "id": "ss3_04_bureau_medecin",
+  "parent_city_id": "",
+  "zoom_level": 4,
+  "type": "interior",
+  "name": "SS3-04 · Bureau du Médecin-Chef",
+  "sector": "Sous-Sol -3 · Cyber-Clinique",
+  "day_desc": "Un miroir sans tain donne sur le bloc cryo. Le terminal du Médecin-Chef est resté allumé après sa fuite.",
+  "night_desc": "Le bureau désert est éclairé par la lueur cyan du terminal crypté.",
+  "day_tint": "#74a9bf",
+  "night_tint": "#47141f",
+  "render_mode": "backdrop",
+  "backdrop": "../../assets/locations/ss3_04_bureau_medecin.png",
+  "tile_w": 84,
+  "tile_h": 42,
+  "grid_w": 6,
+  "grid_h": 6,
+  "camera": { "default_zoom": 1.0, "min_zoom": 0.85, "max_zoom": 1.45, "follow_squad": false },
+  "spawn": [2.5, 4.2],
+  "blocked_cells": [
+    [0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [5, 0],
+    [3, 2]
+  ],
+  "zones": [],
+  "exits": [
+    { "id": "exit_back_bloc_op", "label": "Retour SS3-02 Bloc Opératoire", "grid_x": 1.2, "grid_y": 4.8, "target_level": 4, "target_id": "ss3_02_bloc_op", "color_hex": "#8fa3b8" },
+    { "id": "exit_to_sas_2", "label": "Vers SS3-05 Sas de Décontamination", "grid_x": 4.8, "grid_y": 4.2, "target_level": 4, "target_id": "ss3_05_sas_decontam", "color_hex": "#00d4ff" }
+  ],
+  "lights": [
+    { "grid_x": 3.0, "grid_y": 2.0, "radius": 310.0, "strength": 1.0 }
+  ],
+  "occluders": [],
+  "props": [
+    { "type": "wall_back", "x": 0, "y": 0, "w": 6, "h": 1, "label": "Miroir sans tain" },
+    { "type": "console_sec", "x": 3, "y": 2, "w": 1, "h": 1, "label": "Terminal Médecin-Chef" }
+  ],
+  "hotspots": [
+    { "id": "hs_terminal_medecin", "label": "Terminal crypté (Sarah.Exe)", "grid_x": 3, "grid_y": 3, "dialogue_id": "ss3_terminal_medecin", "phase": "any", "color_hex": "#00d4ff" }
+  ],
+  "npcs": [],
+  "neighbors": {}
+}

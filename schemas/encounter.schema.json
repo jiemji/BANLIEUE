@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "encounter.schema.json",
+  "title": "Tactical Encounter",
+  "type": "object",
+  "required": ["id", "enemies"],
+  "properties": {
+    "id": { "type": "string", "minLength": 1 },
+    "title": { "type": "string" },
+    "intro_text": { "type": "string" },
+    "location_id": { "type": "string" },
+    "grid_w": { "type": "integer", "minimum": 4 },
+    "grid_h": { "type": "integer", "minimum": 4 },
+    "enemies": { "type": "array", "items": { "type": "object" } },
+    "timed_events": { "type": "array", "items": { "type": "object" } },
+    "cover_tiles": { "type": "array", "items": { "type": "object" } },
+    "interactables": { "type": "array", "items": { "type": "object" } },
+    "custom_script": { "type": "string" }
+  }
+}

@@ -1,0 +1,105 @@
+{
+  "dialogues": {
+    "ryker_ss3_intro": {
+      "speaker_id": "alton",
+      "speaker_name": "Système Cryo SS-3",
+      "text": "ERREUR NEURO-STATIQUE — ÉJECTION D'URGENCE DU BLOC 4.\n\nUne vibration sub-basse traverse le métal glacé. Vos sangles pneumatiques claquent et cèdent à moitié tandis qu'une alarme rouge balaie la salle.",
+      "choices": [
+        {
+          "label": "Arracher les sangles et saisir un scalpel thermique",
+          "tag": "Corps / Vigueur",
+          "skill_check": { "stat": "corps", "skill": "baston_pression", "dc": 10 },
+          "effects": {
+            "grant_item": "scalpel_thermique",
+            "set_flag": { "ss3_awake": true }
+          },
+          "fail_effects": {
+            "gauges": { "alton": { "stat": "corps", "amount": -1 } },
+            "grant_item": "scalpel_thermique",
+            "set_flag": { "ss3_awake": true }
+          },
+          "next": "ryker_ss3_awake_ok"
+        }
+      ]
+    },
+    "ryker_ss3_awake_ok": {
+      "speaker_id": "alton",
+      "speaker_name": "Bloc Cryo SS3-01",
+      "text": "Vous êtes debout dans la vapeur d'azote. Au bout du couloir, des lasers rouges balaient déjà le Bloc Opératoire Goldfinger.",
+      "choices": [
+        { "label": "Explorer le Sous-Sol -3", "next": "" }
+      ]
+    },
+    "ss3_bloc_op_alerte": {
+      "speaker_id": "alton",
+      "speaker_name": "Drones de Stérilisation",
+      "text": "CONTAMINATION BIOLOGIQUE DÉTECTÉE. PROCÉDURE DE PURGE LASER ACTIVÉE.\n\nDeux drones chirurgicaux pivotent vers vous dans le Bloc Goldfinger.",
+      "choices": [
+        {
+          "label": "Engager les drones sur la Frise Tactique",
+          "tag": "Combat tactique",
+          "effects": { "start_encounter": "encounter_ss3_drones" },
+          "next": ""
+        },
+        { "label": "Reculer prudemment", "next": "" }
+      ]
+    },
+    "ss3_terminal_medecin": {
+      "speaker_id": "alton",
+      "speaker_name": "Terminal du Médecin-Chef",
+      "text": "L'écran affiche vos fiches médicales. En bas de page : « Financement greffes noires — Cabinet Sarah.Exe ». Un lecteur de badge clignote.",
+      "choices": [
+        {
+          "label": "Extraire les logs Sarah.Exe et encoder le Pass N1",
+          "tag": "Hack DD 11",
+          "skill_check": { "stat": "esprit", "skill": "hack_reseau", "dc": 11 },
+          "effects": {
+            "grant_item": "pass_biometrique_n1",
+            "set_flag": { "has_pass_biometrique_n1": true },
+            "resources": { "cyber_sync": 15 }
+          },
+          "next": "ss3_terminal_ok"
+        },
+        {
+          "label": "Prendre le badge posé sur le bureau",
+          "effects": {
+            "grant_item": "pass_biometrique_n1",
+            "set_flag": { "has_pass_biometrique_n1": true }
+          },
+          "next": "ss3_terminal_ok"
+        },
+        { "label": "Quitter le terminal", "next": "" }
+      ]
+    },
+    "ss3_terminal_ok": {
+      "speaker_id": "alton",
+      "speaker_name": "Terminal du Médecin-Chef",
+      "text": "Pass Biométrique N1 validé ! Vous pouvez maintenant ouvrir le Sas de Décontamination vers le Sous-Sol -2.",
+      "choices": [
+        { "label": "Fermer", "next": "" }
+      ]
+    },
+    "ss3_sas_sortie": {
+      "speaker_id": "alton",
+      "speaker_name": "Sas de Décontamination SS3-05",
+      "text": "La lourde porte blindée mène vers l'escalier logistique du Sous-Sol -2 (Morgue & Armurerie).",
+      "choices": [
+        {
+          "label": "Scanner le Pass Biométrique N1 et monter au SS-2",
+          "conditions": { "require_flag": "has_pass_biometrique_n1" },
+          "effects": { "finish_slice": true },
+          "next": ""
+        },
+        {
+          "label": "Forcer le verrouillage d'urgence du sas",
+          "tag": "Hack DD 12",
+          "skill_check": { "stat": "esprit", "skill": "hack_reseau", "dc": 12 },
+          "effects": { "finish_slice": true },
+          "fail_effects": { "resources": { "alerte_pss": 2 } },
+          "next": ""
+        },
+        { "label": "Rester au SS-3 pour l'instant", "next": "" }
+      ]
+    }
+  }
+}

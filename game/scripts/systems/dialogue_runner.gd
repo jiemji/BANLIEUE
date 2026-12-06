@@ -1,6 +1,8 @@
 ## Interpréteur Data-Driven des dialogues : prérequis, Jets de rue (skill_check), déblocages dynamiques et effets sur GameState.
 extends Node
 
+const EffectRegistryScript: GDScript = preload("res://scripts/systems/effect_registry.gd")
+
 signal node_updated(dialogue_id: String, node_data: Dictionary, choices: Array)
 signal dialogue_finished
 signal move_requested(location_id: String)
@@ -88,13 +90,13 @@ func pick_choice(choice_index: int) -> void:
 		GameState.add_log(str(roll_res.get("roll_summary", "")))
 		skill_roll_resolved.emit(roll_res)
 		if bool(roll_res.get("success", false)):
-			AudioRadio.play_cassette_click()
+			AudioEngine.play_cassette_click()
 			if bool(roll_res.get("is_brilliant", false)):
 				GameState.add_xp(str(roll_res.get("char_id", leader_cid)), 10)
 				last_roll_result["brilliant_xp"] = 10
 			triggers = _apply_effects(choice.get("effects", {}))
 		else:
-			AudioRadio.play_crisis_buzz()
+			AudioEngine.play_crisis_buzz()
 			if ff != "":
 				GameState.set_flag(ff, true)
 			triggers = _apply_effects(choice.get("fail_effects", {}))
@@ -110,7 +112,7 @@ func pick_choice(choice_index: int) -> void:
 			if fnext != "":
 				next_id = fnext
 	else:
-		AudioRadio.play_cassette_click()
+		AudioEngine.play_cassette_click()
 		var eff: Variant = choice.get("effects", {})
 		triggers = _apply_effects(eff)
 
@@ -125,7 +127,7 @@ func pick_choice(choice_index: int) -> void:
 		ending_requested.emit("")
 		slice_completed.emit()
 		return
-	if bool(triggers.get("trigger_twilight", false)):
+	if bool(triggers.get("trigger_sas", false)):
 		close_dialogue()
 		twilight_requested.emit()
 		return
@@ -216,26 +218,10 @@ func _check_conditions(cond_var: Variant) -> Dictionary:
 	if cond.is_empty():
 		return {"ok": true, "reason": ""}
 
-	if cond.has("min_francs"):
-		var req_f: int = int(cond.get("min_francs", 0))
-		if GameState.francs < req_f:
-			return {"ok": false, "reason": "Manque %d F" % req_f}
-	if cond.has("min_faveurs"):
-		var req_fv: int = int(cond.get("min_faveurs", 0))
-		if GameState.faveurs < req_fv:
-			return {"ok": false, "reason": "%d Faveur requise" % req_fv}
-	if cond.has("min_body") or cond.has("min_aura"):
-		var req_fa: int = int(cond.get("min_body", cond.get("min_aura", 0)))
+	if cond.has("min_body"):
+		var req_fa: int = int(cond.get("min_body", 0))
 		if GameState.get_total_group_body() < req_fa:
 			return {"ok": false, "reason": "%s groupe %d requis" % [DataLoader.get_characteristic_label(DataLoader.get_body_stat_id()), req_fa]}
-	if cond.has("min_notoriete"):
-		var req_not: int = int(cond.get("min_notoriete", 0))
-		if GameState.notoriete < req_not:
-			return {"ok": false, "reason": "Notoriété %d+ requise" % req_not}
-	if cond.has("max_notoriete"):
-		var max_not: int = int(cond.get("max_notoriete", 99))
-		if GameState.notoriete > max_not:
-			return {"ok": false, "reason": "Trop de Notoriété (%d max)" % max_not}
 	if cond.has("min_resources"):
 		var min_res_v: Variant = cond.get("min_resources", {})
 		if min_res_v is Dictionary:
@@ -258,10 +244,10 @@ func _check_conditions(cond_var: Variant) -> Dictionary:
 					var rdef: Dictionary = DataLoader.get_resource_def(rid)
 					var rlbl: String = str(rdef.get("label", rid.capitalize()))
 					return {"ok": false, "reason": "%s max %d" % [rlbl, max_v]}
-	if cond.has("min_moral"):
-		var req_mor: int = int(cond.get("min_moral", 0))
-		if GameState.get_lowest_moral() < req_mor:
-			return {"ok": false, "reason": "Moral %d+ requis" % req_mor}
+	if cond.has("min_vital_pct"):
+		var req_vp: int = int(cond.get("min_vital_pct", 0))
+		if GameState.get_lowest_vital_ratio() < req_vp:
+			return {"ok": false, "reason": "Tenue %d%%+ requise" % req_vp}
 	if cond.has("min_skill"):
 		var ms_var: Variant = cond.get("min_skill", {})
 		if ms_var is Dictionary:
@@ -306,6 +292,9 @@ func _check_conditions(cond_var: Variant) -> Dictionary:
 		if GameState.phase != rp:
 			var label_p: String = "De nuit uniquement" if rp == "night" else "De jour uniquement"
 			return {"ok": false, "reason": label_p}
+	var custom_chk: Dictionary = EffectRegistryScript.evaluate_condition(cond, {"source": "dialogue"})
+	if not bool(custom_chk.get("ok", true)):
+		return custom_chk
 	return {"ok": true, "reason": ""}
 
 ## Applique les effets d'un nœud sur GameState et retourne les déclencheurs spéciaux (move_to, rencontre, crépuscule, fin).
@@ -321,18 +310,14 @@ func _apply_effects(eff_var: Variant) -> Dictionary:
 			var res_d: Dictionary = res_v as Dictionary
 			for rk in res_d.keys():
 				GameState.modify_resource(str(rk), int(res_d.get(rk, 0)))
-	if eff.has("francs"):
-		GameState.modify_resource("francs", int(eff.get("francs", 0)))
-	if eff.has("faveurs"):
-		GameState.modify_resource("faveurs", int(eff.get("faveurs", 0)))
-	if eff.has("notoriete"):
-		GameState.modify_resource("notoriete", int(eff.get("notoriete", 0)))
-	if eff.has("aura_bonus"):
-		GameState.modify_resource("aura_bonus", int(eff.get("aura_bonus", 0)))
 	if eff.has("advance_clock"):
 		GameState.advance_clock(int(eff.get("advance_clock", 0)))
 	if eff.has("set_phase"):
-		GameState.set_phase(str(eff.get("set_phase", GameState.phase)))
+		var tgt_ph: String = str(eff.get("set_phase", GameState.phase))
+		if tgt_ph == "twilight" and GameState.phase == "day" and bool(eff.get("use_sas", true)):
+			triggers["trigger_sas"] = true
+		else:
+			GameState.set_phase(tgt_ph)
 
 	if eff.has("set_flag"):
 		var sf_var: Variant = eff.get("set_flag", {})
@@ -341,12 +326,17 @@ func _apply_effects(eff_var: Variant) -> Dictionary:
 			for k in sf.keys():
 				GameState.set_flag(str(k), bool(sf.get(k, true)))
 
-	if eff.has("moral"):
-		var m_var: Variant = eff.get("moral", {})
-		if m_var is Dictionary:
-			var md: Dictionary = m_var as Dictionary
-			for cid in md.keys():
-				GameState.modify_moral(str(cid), int(md.get(cid, 0)))
+	if eff.has("gauges"):
+		var g_var: Variant = eff.get("gauges", {})
+		if g_var is Dictionary:
+			var gd: Dictionary = g_var as Dictionary
+			for cid in gd.keys():
+				var entry_v: Variant = gd.get(cid)
+				if entry_v is Dictionary:
+					var ed: Dictionary = entry_v as Dictionary
+					GameState.modify_charac_gauge(str(cid), str(ed.get("stat", "mind")), int(ed.get("amount", 0)))
+				else:
+					GameState.modify_charac_gauge(str(cid), "mind", int(entry_v))
 
 	if eff.has("unlock_clue"):
 		GameState.unlock_clue(str(eff.get("unlock_clue", "")))
@@ -377,8 +367,8 @@ func _apply_effects(eff_var: Variant) -> Dictionary:
 
 	if eff.has("move_to"):
 		triggers["move_to"] = str(eff.get("move_to", ""))
-	if eff.has("trigger_twilight"):
-		triggers["trigger_twilight"] = bool(eff.get("trigger_twilight", false))
+	if eff.has("trigger_sas"):
+		triggers["trigger_sas"] = bool(eff.get("trigger_sas", false))
 	if eff.has("start_encounter"):
 		triggers["start_encounter"] = str(eff.get("start_encounter", ""))
 	if eff.has("trigger_ending"):
@@ -386,6 +376,7 @@ func _apply_effects(eff_var: Variant) -> Dictionary:
 	if eff.has("finish_slice"):
 		triggers["finish_slice"] = bool(eff.get("finish_slice", false))
 
+	EffectRegistryScript.execute_effect(eff, {"source": "dialogue", "triggers": triggers})
 	GameState.state_changed.emit()
 	return triggers
 

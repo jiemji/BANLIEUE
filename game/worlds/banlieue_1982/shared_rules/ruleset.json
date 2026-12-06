@@ -1,0 +1,29 @@
+{
+  "ruleset": {
+    "characteristics": [
+      {
+        "id": "esprit",
+        "label": "Esprit"
+      },
+      {
+        "id": "corps",
+        "label": "Corps"
+      },
+      {
+        "id": "energie",
+        "label": "Énergie"
+      }
+    ],
+    "movement": {
+      "stat_id": "corps",
+      "stat_threshold": 4,
+      "skill_id": "caves_esquive",
+      "skill_threshold": 2,
+      "base_mp": 2,
+      "bonus_mp": 3
+    },
+    "pawn_assembly": {
+      "scale": 2.0
+    }
+  }
+}

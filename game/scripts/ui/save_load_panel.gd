@@ -87,7 +87,7 @@ func _build_ui() -> void:
 	btn_close.text = "◄ Fermer [Échap]"
 	btn_close.custom_minimum_size = Vector2(150, 38)
 	btn_close.pressed.connect(func() -> void:
-		AudioRadio.play_cassette_click()
+		AudioEngine.play_cassette_click()
 		close_panel()
 		closed.emit()
 	)
@@ -172,7 +172,7 @@ func _rebuild_slots() -> void:
 	for child in _slots_box.get_children():
 		child.queue_free()
 
-	for slot_idx in range(1, SaveManager.SLOT_COUNT + 1):
+	for slot_idx in range(1, SaveManager.get_slot_count() + 1):
 		var meta: Dictionary = SaveManager.read_slot_meta(slot_idx)
 		var is_empty: bool = meta.is_empty()
 		var slot_label: String = SaveManager.get_slot_label(slot_idx)
@@ -254,13 +254,21 @@ func _rebuild_slots() -> void:
 			lbl_det.text = "Clique sur Sauvegarder pour enregistrer la partie en cours." if _mode == "save" else "Aucune donnée enregistrée sur cette cassette."
 		else:
 			var ph: String = str(meta.get("phase", "day"))
-			var ph_lbl: String = "NUIT" if ph == "night" else ("CRÉPUSCULE" if ph == "twilight" else "JOUR")
-			lbl_det.text = "%s  |  %s · %s  |  %d membres · %d F" % [
+			var ph_lbl: String = ph.to_upper()
+			if ph == "night":
+				ph_lbl = "NUIT"
+			elif ph == "twilight":
+				ph_lbl = "CRÉPUSCULE"
+			elif ph == "day":
+				ph_lbl = "JOUR"
+			var res_sum: String = str(meta.get("primary_resource_summary", "")).strip_edges()
+			var res_suffix: String = (" · " + res_sum) if res_sum != "" else ""
+			lbl_det.text = "%s  |  %s · %s  |  %d membres%s" % [
 				str(meta.get("location_name", "")),
 				ph_lbl,
 				str(meta.get("clock_text", "")),
 				int(meta.get("squad_count", 3)),
-				int(meta.get("francs", 0))
+				res_suffix
 			]
 		info_vb.add_child(lbl_det)
 
@@ -290,7 +298,7 @@ func _rebuild_slots() -> void:
 		act_vb.add_child(btn_del)
 
 func _on_save_clicked(slot_idx: int, occupied: bool) -> void:
-	AudioRadio.play_cassette_click()
+	AudioEngine.play_cassette_click()
 	if occupied:
 		_pending_action = "save"
 		_pending_slot = slot_idx
@@ -300,7 +308,7 @@ func _on_save_clicked(slot_idx: int, occupied: bool) -> void:
 		_perform_save(slot_idx)
 
 func _on_load_clicked(slot_idx: int) -> void:
-	AudioRadio.play_cassette_click()
+	AudioEngine.play_cassette_click()
 	if GameState.has_active_session:
 		_pending_action = "load"
 		_pending_slot = slot_idx
@@ -310,7 +318,7 @@ func _on_load_clicked(slot_idx: int) -> void:
 		_perform_load(slot_idx)
 
 func _on_delete_clicked(slot_idx: int) -> void:
-	AudioRadio.play_cassette_click()
+	AudioEngine.play_cassette_click()
 	_pending_action = "delete"
 	_pending_slot = slot_idx
 	_lbl_confirm.text = "Effacer définitivement %s ?" % SaveManager.get_slot_label(slot_idx)
@@ -320,7 +328,7 @@ func _on_confirm_yes() -> void:
 	var act: String = _pending_action
 	var slot_idx: int = _pending_slot
 	close_confirm()
-	AudioRadio.play_cassette_click()
+	AudioEngine.play_cassette_click()
 	if act == "save":
 		_perform_save(slot_idx)
 	elif act == "load":

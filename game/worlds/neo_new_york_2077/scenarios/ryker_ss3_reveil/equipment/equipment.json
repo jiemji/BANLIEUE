@@ -1,0 +1,77 @@
+{
+  "equipment": [
+    {
+      "id": "combinaison_detenu",
+      "name": "Combinaison Cryo P.S.S.",
+      "slot": "tenue_corps",
+      "desc": "Combinaison de quarantaine numérotée du Bloc 4.",
+      "stat_mods": {},
+      "skill_mods": {},
+      "unlocks_skills": [],
+      "unlocks_actions": []
+    },
+    {
+      "id": "scalpel_thermique",
+      "name": "Scalpel Thermique ★",
+      "slot": "arme_poing",
+      "desc": "Lame chirurgicale chauffante récupérée au bloc cryo.",
+      "stat_mods": {},
+      "skill_mods": { "baston_pression": 1, "systeme_d": 1 },
+      "unlocks_skills": [],
+      "unlocks_actions": [
+        {
+          "id": "act_equip_scalpel",
+          "label": "Coupe Thermique",
+          "combat_action": {
+            "id": "act_equip_scalpel",
+            "label": "Coupe Thermique",
+            "title": "Incision au scalpel thermique",
+            "desc": "Jet Combat Rapproché (1 case) : -3 Corps et neutralise la garde.",
+            "target_kind": "enemy",
+            "min_range": 1,
+            "max_range": 1,
+            "cost_tick": 2,
+            "skill": "baston_pression",
+            "dc_source": "enemy_pression",
+            "on_success": {
+              "shake": true,
+              "effects": [
+                { "op": "damage_resolve", "amount": 3, "scope": "target", "stat": "body" },
+                { "op": "cut_counter" }
+              ],
+              "log": "[Scalpel] {actor} tranche les capteurs de {target} (-{dmg} Corps){cut_suffix} !"
+            },
+            "on_fail": {
+              "effects": [
+                { "op": "damage_resolve", "amount": 1, "scope": "target", "stat": "body" }
+              ],
+              "log": "[Scalpel] Entaille légère sur {target} (-1).",
+              "preview_fail": "-1 Résol."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "pistolet_seringue",
+      "name": "Pistolet Hypodermique",
+      "slot": "outil_cyber",
+      "is_ranged_tool": true,
+      "desc": "Lance-seringues pneumatique du bloc opératoire.",
+      "stat_mods": {},
+      "skill_mods": { "observation": 1 },
+      "unlocks_skills": [],
+      "unlocks_actions": []
+    },
+    {
+      "id": "pass_biometrique_n1",
+      "name": "Pass Biométrique N1",
+      "slot": "puce_memoire",
+      "desc": "Badge d'accès du Médecin-Chef ouvrant le Sas de Décontamination.",
+      "stat_mods": {},
+      "skill_mods": { "hack_reseau": 1 },
+      "unlocks_skills": [],
+      "unlocks_actions": []
+    }
+  ]
+}

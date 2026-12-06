@@ -103,7 +103,7 @@ static func handle_combat_input(view: Node3D, event: InputEvent) -> void:
 			var hit_c: Dictionary = pick_combat_actor_at(hit_entries_c, mb.position)
 			if not hit_c.is_empty():
 				view.combat_actor_clicked.emit(str(hit_c.get("kind", "")), str(hit_c.get("id", "")))
-				AudioRadio.play_cassette_click()
+				AudioEngine.play_cassette_click()
 				view.get_viewport().set_input_as_handled()
 				return
 			var click_v: Variant = view.call("screen_to_grid_3d", mb.position)
@@ -252,7 +252,8 @@ static func sync_combat_pawns(view: Node3D) -> void:
 			var base_name: String = str(cdef.get("name", cid)).split(" ")[0]
 			actor.visible = true
 			actor.position = wpos
-			actor.call("setup_bd_sprite", pawn_tex, base_name, col, "ally", 126.0, px_per_meter, cam_basis, port_fb)
+			var combat_pawn_h: float = 63.0 * maxf(0.25, float(DataLoader.get_ruleset_value("pawn_assembly.scale", 1.0)))
+			actor.call("setup_bd_sprite", pawn_tex, base_name, col, "ally", combat_pawn_h, px_per_meter, cam_basis, port_fb)
 			if Vector2(gx_vis, gy_vis).distance_to(Vector2(gx_log, gy_log)) < 0.05:
 				actor.call("set_facing_yaw", -PI * 0.75)
 
@@ -319,7 +320,8 @@ static func sync_combat_pawns(view: Node3D) -> void:
 			var e_port: Texture2D = DataLoader.load_texture_safe(str(en.get("portrait", "")))
 			e_actor.visible = true
 			e_actor.position = ewpos
-			e_actor.call("setup_bd_sprite", e_tex, e_name, e_col, "enemy", 126.0, px_per_meter, cam_basis, e_port)
+			var e_combat_pawn_h: float = 63.0 * maxf(0.25, float(DataLoader.get_ruleset_value("pawn_assembly.scale", 1.0)))
+			e_actor.call("setup_bd_sprite", e_tex, e_name, e_col, "enemy", e_combat_pawn_h, px_per_meter, cam_basis, e_port)
 			if Vector2(gxe_vis, gye_vis).distance_to(Vector2(gxe_log, gye_log)) < 0.05:
 				e_actor.call("set_facing_yaw", PI * 0.25)
 

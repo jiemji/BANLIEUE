@@ -1,6 +1,6 @@
 # *Banlieue* — Architecture Technique Modulaire
 
-> **Version courante : 0.12.0** — Mise à jour : 2026-11-28
+> **Version courante : 0.13.0** — Mise à jour : 2026-12-05
 
 *Spécification technique de référence : Moteur JDR tactique universel (thème, lexique, ressources, slots et ruleset pilotés par JSON), Packs de Scénarios isolés (Option 1B), Moteur d'effets déclaratifs + Hooks scriptés (Option 2A), Continuité Hybride (Option 3A) et Plateau Tactique `8×8` à Couverts & Interactifs.*
 
@@ -73,10 +73,10 @@ BANLIEUE/
     │   └── ui/*.tscn                    # 8 scènes UI F6-ready (hud_overlay, dialogue_panel, timeline_panel, character_sheet_panel, title_menu_panel, new_game_panel, save_load_panel, options_panel)
     └── scripts/                         # Cœur moteur 100 % générique (zéro ID métier en dur)
         ├── main.gd                      # Orchestrateur piloté par scenario.json et outcomes de rencontres
-        ├── autoload/                    # data_loader.gd, settings_manager.gd, game_state.gd, audio_radio.gd, save_manager.gd
-        ├── systems/                     # squad_manager.gd, tension_timeline.gd, dialogue_runner.gd + 5 services RefCounted (street_roll_engine, progression_service, combat_grid_math, combat_effect_vm, combat_charge_controller)
+        ├── autoload/                    # data_loader.gd, settings_manager.gd, game_state.gd, audio_engine.gd, save_manager.gd
+        ├── systems/                     # squad_manager.gd, tension_timeline.gd, dialogue_runner.gd + services RefCounted (street_roll_engine, progression_service, combat_grid_math, combat_effect_vm, effect_registry, combat_charge_controller, combat_ai_planner, combat_cover_system, combat_snapshot_builder, combat_event_scheduler)
         ├── world/                       # world_map_view.gd, iso_stage_3d.gd, iso_combat_stage_3d.gd, prop_3d_factory.gd, pawn_actor_3d.gd
-        └── ui/                          # ui_theme_factory.gd + 8 scripts UI associés aux .tscn
+        └── ui/                          # ui_theme_factory.gd, timeline_rail_view.gd, combat_sheet_view.gd + 8 scripts UI associés aux .tscn
 ```
 
 ---
@@ -100,6 +100,7 @@ BANLIEUE/
 ## 4. Validation Automatisée & Tests Headless
 
 ```powershell
+python "tools/validate_world.py"
 python ".agents/skills/banlieue-asset-pipeline/scripts/process_banlieue_assets.py" --mode validate --game-root "game"
 g:\Programmes\Godot\Godot_v4.7.2-stable_win64_console.exe --headless --path "game" --script ".agents/tests/smoke_test_menus.gd"
 ```

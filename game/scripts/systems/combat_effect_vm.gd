@@ -2,6 +2,8 @@
 class_name CombatEffectVM
 extends RefCounted
 
+const EffectRegistryScript: GDScript = preload("res://scripts/systems/effect_registry.gd")
+
 ## Formate un gabarit de log de combat avec les variables contextuelles de la Frise.
 static func format_combat_log(
 	tpl: String,
@@ -91,8 +93,8 @@ static func simulate_effects(effects_var: Variant, roll_bonus: int, scaled_activ
 			if op == "modify_moral" and not eff.has("stat") and absi(m) >= 4:
 				m = (1 if m > 0 else -1) * clampi(int(round(float(absi(m)) / 3.0)), 1, 3)
 			res["moral_delta"] = int(res["moral_delta"]) + m
-		elif op == "modify_notoriete":
-			res["notoriete_delta"] = int(res["notoriete_delta"]) + int(eff.get("amount", 1))
+		elif op == "modify_resource":
+			res["resource_delta"] = int(res.get("resource_delta", 0)) + int(eff.get("amount", 1))
 		elif op == "delay_crises":
 			res["delays_crisis"] = true
 	return res
@@ -178,11 +180,11 @@ static func execute_effects(tl: Node, effects_var: Variant, ctx: Dictionary) -> 
 				c_amt = int(eff.get("brilliant_amount", c_amt))
 			if scaled_active and eff.has("scaled_bonus"):
 				c_amt += int(eff.get("scaled_bonus", 0))
-			var cur_crs: int = int(tl.get("crs_ticks"))
+			var cur_clk: int = int(tl.get("clock_ticks"))
 			if eff.has("min_val"):
-				tl.set("crs_ticks", maxi(int(eff.get("min_val", 0)), cur_crs + c_amt))
+				tl.set("clock_ticks", maxi(int(eff.get("min_val", 0)), cur_clk + c_amt))
 			else:
-				tl.set("crs_ticks", cur_crs + c_amt)
+				tl.set("clock_ticks", cur_clk + c_amt)
 			ctx["clock"] = c_amt
 
 		elif op == "advance_escape":
@@ -244,10 +246,15 @@ static func execute_effects(tl: Node, effects_var: Variant, ctx: Dictionary) -> 
 			tl.set("turn_count", int(tl.get("turn_count")) + int(eff.get("amount", 1)))
 			tl.call("_check_timed_events")
 
-		elif op == "modify_notoriete":
-			GameState.notoriete = maxi(0, GameState.notoriete + int(eff.get("amount", 1)))
+		elif op == "modify_resource":
+			var res_id: String = str(eff.get("resource", "notoriete")).strip_edges()
+			if res_id != "":
+				GameState.modify_resource(res_id, int(eff.get("amount", 1)))
 
 		elif op == "set_flag":
 			var fl_n: String = str(eff.get("flag", ""))
 			if fl_n != "":
 				GameState.set_flag(fl_n, bool(eff.get("value", true)))
+
+		else:
+			EffectRegistryScript.execute_effect(eff, ctx)

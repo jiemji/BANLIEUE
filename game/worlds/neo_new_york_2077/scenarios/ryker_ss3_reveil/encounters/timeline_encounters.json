@@ -1,0 +1,91 @@
+{
+  "encounters": {
+    "encounter_ss3_drones": {
+      "id": "encounter_ss3_drones",
+      "title": "Purge Laser — Bloc Goldfinger",
+      "intro_text": "Deux drones de désinfection décalibrés verrouillent le Bloc Opératoire.",
+      "location_id": "ss3_02_bloc_op",
+      "grid_w": 8,
+      "grid_h": 8,
+      "escalation_clock": {
+        "enabled": true,
+        "label": "Alerte P.S.S.",
+        "short_label": "PSS",
+        "start_ticks": 2,
+        "max_ticks": 10
+      },
+      "escape_config": {
+        "enabled": true,
+        "label": "Repli vers le couloir",
+        "required_progress": 3
+      },
+      "cover_tiles": [
+        { "x": 3, "y": 4, "label": "Table d'opération", "defense_bonus": 1, "moral_absorb": 1, "blocks_movement": false },
+        { "x": 5, "y": 4, "label": "Pilier blindé", "defense_bonus": 2, "moral_absorb": 1, "blocks_movement": true }
+      ],
+      "combat_interactables": [
+        {
+          "id": "prop_bidon_azote",
+          "label": "Bonbonne d'azote",
+          "x": 2,
+          "y": 3,
+          "max_range": 2,
+          "cost_tick": 2,
+          "skill": "systeme_d",
+          "dc": 10,
+          "one_shot": true,
+          "effects": [
+            { "op": "damage_resolve", "amount": 2, "scope": "all_enemies", "stat": "body" },
+            { "op": "push_ticks", "amount": 1 }
+          ],
+          "fail_effects": []
+        }
+      ],
+      "enemies": [
+        {
+          "id": "drone_laser_1",
+          "name": "Drone Chirurgical A",
+          "role": "Unité de stérilisation",
+          "ai_profile": "drone_nettoyeur",
+          "portrait": "res://assets/engine_defaults/default_portrait.png",
+          "sprite": "res://assets/engine_defaults/default_pawn.png",
+          "grid_x": 3,
+          "grid_y": 2,
+          "resolve": 5,
+          "resolve_max": 5,
+          "dc_social": 10,
+          "dc_pression": 11,
+          "intent_label": "Balayage laser",
+          "bark": "CIBLE NON STÉRILE.",
+          "next_tick": 1
+        },
+        {
+          "id": "drone_laser_2",
+          "name": "Drone Chirurgical B",
+          "role": "Unité de stérilisation",
+          "ai_profile": "drone_nettoyeur",
+          "portrait": "res://assets/engine_defaults/default_portrait.png",
+          "sprite": "res://assets/engine_defaults/default_pawn.png",
+          "grid_x": 5,
+          "grid_y": 2,
+          "resolve": 5,
+          "resolve_max": 5,
+          "dc_social": 10,
+          "dc_pression": 11,
+          "intent_label": "Cautérisation",
+          "bark": "PURGE EN COURS.",
+          "next_tick": 2
+        }
+      ],
+      "outcomes": {
+        "social_win": {
+          "set_flag": { "ss3_drones_cleared": true },
+          "resources": { "cyber_sync": 10 }
+        },
+        "escaped": {
+          "resources": { "alerte_pss": 1 }
+        }
+      }
+    }
+  }
+}

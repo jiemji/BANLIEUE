@@ -25,7 +25,9 @@ var _xray_mat: ShaderMaterial = null
 var _shadow_mat: ShaderMaterial = null
 
 var _active_tex: Texture2D = null
-var _target_h_px: float = 162.0
+var _custom_model_node: Node3D = null
+var _custom_model_path: String = ""
+var _target_h_px: float = 81.0
 var _px_per_meter: float = 40.0
 var _size_m: Vector2 = Vector2(1.0, 2.0)
 
@@ -117,6 +119,14 @@ func setup_bd_sprite(
 	var chosen_tex: Texture2D = tex if tex != null else portrait_fallback
 	if chosen_tex == null:
 		return
+	if _custom_model_node != null and is_instance_valid(_custom_model_node):
+		_custom_model_node.queue_free()
+		_custom_model_node = null
+		_custom_model_path = ""
+	if _body_mesh != null:
+		_body_mesh.visible = true
+	if _xray_mesh != null:
+		_xray_mesh.visible = true
 
 	var need_resize: bool = (_active_tex != chosen_tex) or not is_equal_approx(_target_h_px, target_h_px)
 	_active_tex = chosen_tex
@@ -141,7 +151,7 @@ func setup_bd_sprite(
 		var y_center: float = h_m * 0.5 - foot_pad_m
 		_body_mesh.position = Vector3(0.0, y_center, 0.0)
 		_xray_mesh.position = Vector3(0.0, y_center, 0.0)
-		head_height = maxf(1.2, h_m - foot_pad_m)
+		head_height = maxf(0.6, h_m - foot_pad_m)
 
 		var q_sh: QuadMesh = _shadow_mesh.mesh as QuadMesh
 		q_sh.size = Vector2(w_m * 0.85, h_m * 0.52)
@@ -162,6 +172,55 @@ func update_cam_basis(cam_basis: Basis) -> void:
 func set_facing_yaw(yaw_rad: float) -> void:
 	_flip_h = (sin(yaw_rad) < -0.15)
 	_apply_flip_param()
+
+## Remplace le QuadMesh 2.5D par un modèle 3D personnalisé (.glb/.tscn) tout en conservant l'ombre au sol et l'anneau.
+func set_custom_model_3d(model_path: String, scale_vec: Vector3 = Vector3.ONE) -> bool:
+	var resolved: String = DataLoader.resolve_scenario_path(model_path)
+	if resolved == "" or not ResourceLoader.exists(resolved):
+		return false
+	if _custom_model_path == resolved and _custom_model_node != null and is_instance_valid(_custom_model_node):
+		_custom_model_node.scale = scale_vec
+		return true
+	var ps: PackedScene = load(resolved) as PackedScene
+	if ps == null:
+		return false
+	var inst: Node = ps.instantiate()
+	if not (inst is Node3D):
+		inst.queue_free()
+		return false
+	if _custom_model_node != null and is_instance_valid(_custom_model_node):
+		_custom_model_node.queue_free()
+	var n3: Node3D = inst as Node3D
+	n3.scale = scale_vec
+	add_child(n3)
+	_custom_model_node = n3
+	_custom_model_path = resolved
+	if _body_mesh != null:
+		_body_mesh.visible = false
+	if _xray_mesh != null:
+		_xray_mesh.visible = false
+	return true
+
+## Découpe une frame d'une spritesheet (hframes x vframes) via AtlasTexture pour l'afficher sur le pion 2.5D.
+func set_spritesheet_frame(sheet_tex: Texture2D, short_name_in: String, char_col: Color, role_kind_in: String, cam_basis: Basis, hframes: int, vframes: int, frame_idx: int, target_h_px: float = 81.0, px_per_meter: float = 40.0) -> void:
+	if sheet_tex == null:
+		return
+	var hf: int = maxi(1, hframes)
+	var vf: int = maxi(1, vframes)
+	if hf == 1 and vf == 1:
+		setup_bd_sprite(sheet_tex, short_name_in, char_col, role_kind_in, target_h_px, px_per_meter, cam_basis)
+		return
+	var total: int = hf * vf
+	var idx: int = clampi(frame_idx, 0, total - 1)
+	var col: int = idx % hf
+	var row: int = int(idx / hf)
+	var sz: Vector2 = sheet_tex.get_size()
+	var fw: float = sz.x / float(hf)
+	var fh: float = sz.y / float(vf)
+	var atlas: AtlasTexture = AtlasTexture.new()
+	atlas.atlas = sheet_tex
+	atlas.region = Rect2(float(col) * fw, float(row) * fh, fw, fh)
+	setup_bd_sprite(atlas, short_name_in, char_col, role_kind_in, target_h_px, px_per_meter, cam_basis)
 
 func _apply_flip_param() -> void:
 	var fv: float = 1.0 if _flip_h else 0.0

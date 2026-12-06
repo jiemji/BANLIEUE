@@ -1,0 +1,26 @@
+SOLOMART 2000 -- MANIFESTE DE COMMANDE BOB
+====================================================================================================
+DATE  : 09/12/2025 17:09:39
+ID TR : QTAABPLM2
+====================================================================================================
+
+CATALOGUE   TYPE              ARTICLE                         QTE   PRIX U.          TOTAL
+----------------------------------------------------------------------------------------------------
+Armes       Armes lourdes     Micromissile Launcher (MML)     x1    2500 E          2500 E
+Armes       Corps à corps     Poing américain                 x1    9 E                9 E
+Armes       Mitraillette      H&K MPK-11                      x1    4624 E          4624 E
+Implants    Bras              Cyberarm Standard (CA)          x1    30000 E        30000 E
+Implants    Bras              Popup .45 Pistol (LMP)          x1    1225 E          1225 E
+Implants    Bras              Realskinn™                      x1    100 E            100 E
+Implants    Bras              Thickened Myomar (T-Myo)        x1    3600 E          3600 E
+Implants    Jambes            Cyberleg Standard (CL)          x1    30000 E        30000 E
+Implants    Jambes            T-Myo Leaper                    x1    3600 E          3600 E
+Implants    Vision            Anti-Dazzle                     x1    100 E            100 E
+Implants    Vision            Infrared (IR-Sight)             x1    100 E            100 E
+Vetements   Haut              Gilet de Combat Myomar          x1    6000 E          6000 E
+----------------------------------------------------------------------------------------------------
+TOTAL A PAYER:                                                                     81858 E
+====================================================================================================
+
+MERCI DE VOTRE VISITE, CHOOM.
+TRANSMISSION TERMINEE.

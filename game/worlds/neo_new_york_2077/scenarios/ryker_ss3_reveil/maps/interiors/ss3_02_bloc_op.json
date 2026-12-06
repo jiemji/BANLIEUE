@@ -1,0 +1,43 @@
+{
+  "id": "ss3_02_bloc_op",
+  "parent_city_id": "",
+  "zoom_level": 4,
+  "type": "interior",
+  "name": "SS3-02 · Bloc Opératoire Goldfinger",
+  "sector": "Sous-Sol -3 · Cyber-Clinique",
+  "day_desc": "Tables d'opération chromées, bras chirurgicaux et lasers de stérilisation hors de contrôle.",
+  "night_desc": "Les drones de purge balaient le bloc opératoire dans l'obscurité rouge.",
+  "day_tint": "#84b8cc",
+  "night_tint": "#54111c",
+  "render_mode": "modular",
+  "tile_w": 84,
+  "tile_h": 42,
+  "grid_w": 10,
+  "grid_h": 8,
+  "camera": { "default_zoom": 1.0, "min_zoom": 0.85, "max_zoom": 1.45, "follow_squad": false },
+  "spawn": [1.5, 4.5],
+  "blocked_cells": [
+    [0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [5, 0], [6, 0], [7, 0], [8, 0], [9, 0],
+    [4, 3], [6, 2]
+  ],
+  "zones": [],
+  "exits": [
+    { "id": "exit_back_cryo", "label": "Retour SS3-01 Bloc Cryo", "grid_x": 1.2, "grid_y": 6.2, "target_level": 4, "target_id": "ss3_01_cryo", "color_hex": "#8fa3b8" },
+    { "id": "exit_to_medecin", "label": "Vers SS3-04 Bureau Médecin-Chef", "grid_x": 8.5, "grid_y": 3.5, "target_level": 4, "target_id": "ss3_04_bureau_medecin", "color_hex": "#00d4ff" }
+  ],
+  "lights": [
+    { "grid_x": 5.0, "grid_y": 3.0, "radius": 340.0, "strength": 1.0 }
+  ],
+  "occluders": [],
+  "props": [
+    { "type": "wall_back", "x": 0, "y": 0, "w": 10, "h": 1, "label": "Baie Vitrée Bloc" },
+    { "type": "table_op", "x": 4, "y": 3, "w": 1, "h": 1, "label": "Table Goldfinger" },
+    { "type": "bidon_azote", "x": 6, "y": 2, "w": 1, "h": 1, "label": "Bonbonne Azote" }
+  ],
+  "hotspots": [
+    { "id": "hs_drones_purge", "label": "Drones de stérilisation actifs", "grid_x": 5, "grid_y": 3, "dialogue_id": "ss3_bloc_op_alerte", "phase": "any", "color_hex": "#ff3b5c" }
+  ],
+  "npcs": [],
+  "neighbors": {},
+  "completed_if_flag": "ss3_drones_cleared"
+}

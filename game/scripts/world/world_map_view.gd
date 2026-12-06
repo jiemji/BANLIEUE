@@ -39,8 +39,12 @@ func set_view_active(active: bool) -> void:
 			_camera.make_current()
 			_apply_camera_transform()
 
+func _get_max_map_zoom() -> int:
+	var cfg_max: int = int(DataLoader.scenario_manifest.get("max_map_zoom_level", 3))
+	return maxi(1, cfg_max)
+
 func set_zoom_view(level: int, map_id: String) -> void:
-	_zoom_level = clampi(level, 1, 3)
+	_zoom_level = clampi(level, 1, _get_max_map_zoom())
 	_map_id = map_id
 	_hover_id = ""
 	_hover_lore = ""
@@ -214,13 +218,13 @@ func _handle_left_click(world_pos: Vector2) -> void:
 	var hid: String = str(hit.get("id", ""))
 	var hname: String = str(hit.get("name", hid))
 	if not GameState.is_node_playable(hit):
-		AudioRadio.play_cassette_click()
+		AudioEngine.play_cassette_click()
 		var lore: String = str(hit.get("lore", "Zone non encore décrite."))
 		show_notice("%s — Non décrit pour l'instant : %s" % [hname, lore])
 		undescribed_clicked.emit(hname, lore)
 		return
 
-	AudioRadio.play_cassette_click()
+	AudioEngine.play_cassette_click()
 	if _zoom_level == 1:
 		zoom_in_requested.emit(2, hid)
 	elif _zoom_level == 2:

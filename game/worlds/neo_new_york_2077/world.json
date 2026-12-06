@@ -1,0 +1,8 @@
+{
+  "id": "neo_new_york_2077",
+  "title": "Néo-New-York 2077 — Ryker",
+  "subtitle": "Cyberpunk 2077 · République Orientale d'Amérique",
+  "engine_api": "1.0",
+  "default_scenario_id": "ryker_ss3_reveil",
+  "scenarios_dir": "scenarios"
+}

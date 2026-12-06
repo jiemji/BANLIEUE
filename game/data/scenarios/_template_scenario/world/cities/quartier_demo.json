@@ -8,7 +8,7 @@
   "subtitle": "Plan de ville N3 — Gabarit prêt à étendre",
   "map_width": 1040,
   "map_height": 760,
-  "backdrop": "res://assets/maps/map_cradon.png",
+  "backdrop": "assets/maps/map_cradon.png",
   "paper_tint": "#ded3bc",
   "night_tint": "#181c24",
   "sectors": [

@@ -42,11 +42,14 @@
             "unlock_clue": "Parka de ronde (★ Bluff Démo) récupérée dans le casier."
           },
           "fail_effects": {
-            "moral": {
-              "leader": -3
-            },
             "set_flag": {
               "demo_hotspot_done": true
+            },
+            "gauges": {
+              "leader": {
+                "stat": "mind",
+                "amount": -1
+              }
             }
           },
           "next": ""

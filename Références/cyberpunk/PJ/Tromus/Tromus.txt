@@ -1,0 +1,64 @@
+>>> FICHE DE PERSONNAGE CYBERPUNK 2020 <<<
+
+> IDENTITÉ
+--------------------------------------------------
+Nom        : Tromus
+Pseudonyme : Tédété
+
+Rôle       : Cop (Le Cop est entraîné au combat armé (armes de poing) et au corps à corps (bagarre, mêlée). Il est très efficace en recherche (Empathie, Perspicacité). Il est capable d'interroger des suspects et est souvent bien éduqué.)
+Titre      : Chef de Police
+
+Compétences Spéciales (niv. 10) : Autorité : Représente sa capacité à intimider ou à contrôler les autres en s'appuyant sur le poids de la Loi et du Gouvernement, lui permettant d'arrêter, de détenir, de confisquer, et d'entrer dans des lieux avec les mandats appropriés.
+
+Histoire   : Vous êtes une brute en armure lourde, habitué aux raids et aux sièges. La subtilité n'est pas votre fort, mais l'efficacité tactique, oui.
+
+> HISTOIRE
+--------------------------------------------------
+Style vestimentaire : Armure corporelle polie chromée et bleue qui imite la carrosserie d'une voiture de police. Donne une apparence déshumanisée et industrielle. Cette apparence déshumanise la fonction policière pour la rendre plus intimidante et insensible.
+
+Coiffure            : Cagoule intégrale en latex noir portée comme accessoire de mode, ne laissant voir que les yeux et la bouche. Pas de cheveux visibles.
+
+Accessoire          : Dossier 'Cold Case' Le dossier papier d'une affaire non résolue qui vous obsède depuis 10 ans.
+
+Origine ethnique    : Latinx
+Langue maternelle   : Spanish, English
+
+Enfance             : Dans un petit village ou une ville loin de la Cité
+Adelphe(s)          : Vous avez 1 frère(s) et 1 soeur(s)
+Destin Familial     : Vos 2 parents sont vivants.Vous êtes l'héritier(e) d'une dette familiale. Vous devez honorer cette dette avant de continuer votre vie
+
+> ATTRIBUTS
+--------------------------------------------------
+Puissance   : 4
+Reflexes    : 8
+Sang-Froid  : 6
+Classe      : 3
+Esprit      : 5
+Intelligence: 7
+Technique   : 5
+Humanité    : 50
+
+> COMPÉTENCES
+--------------------------------------------------
+[INTELLIGENCE]
+  - Droit                    : 1
+  - Perspicacité             : 9
+
+[RÉFLEXES]
+  - Melée                    : 5
+  - Voiture                  : 3
+  - Archerie                 : 1
+  - Arme de poing            : 5
+  - Arme lourde              : 2
+  - Fusil                    : 3
+  - Mitraillette             : 4
+
+[PUISSANCE]
+  - Athlétisme               : 6
+  - Escalade                 : 2
+
+> BUDGET
+--------------------------------------------------
+Fonds d'équipement : 80000 D$
+Epargne            : 9000 D$
+Salaire Mensuel    : 9000 D$

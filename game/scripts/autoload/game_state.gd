@@ -11,18 +11,12 @@ signal active_group_changed(group_id: int)
 signal zoom_changed(level: int, map_id: String)
 signal log_added(entry: String)
 
-const EQUIP_SLOTS: Array[String] = ["look_top", "look_bottom", "tool", "fetish"]
-
 var current_scenario_id: String = ""
 var scenario_completed: bool = false
 var unlocked_nodes: Array[String] = []
 
-var phase: String = "day" # "day", "twilight", "night"
+var phase: String = "day"
 var clock_minutes: int = 17 * 60 + 30
-var francs: int = 25
-var faveurs: int = 0
-var notoriete: int = 1
-var aura_bonus: int = 0
 var resources: Dictionary = {}
 
 var flags: Dictionary = {}
@@ -41,6 +35,7 @@ var current_zoom_level: int = 4
 var current_region_id: String = ""
 var current_department_id: String = ""
 var current_city_id: String = ""
+var map_stack: Array[String] = []
 
 var has_active_session: bool = false
 var leader_profile: Dictionary = {}
@@ -85,15 +80,6 @@ func start_scenario_session(profile: Dictionary = {}, scenario_id: String = "", 
 		var rcfg: Dictionary = raw_res_cfg as Dictionary
 		for rk in rcfg.keys():
 			resources[str(rk)] = int(rcfg.get(rk, 0))
-	if st_cfg.has("francs") or not resources.has("francs"):
-		resources["francs"] = int(st_cfg.get("francs", resources.get("francs", 25)))
-	if st_cfg.has("faveurs") or not resources.has("faveurs"):
-		resources["faveurs"] = int(st_cfg.get("faveurs", resources.get("faveurs", 0)))
-	if st_cfg.has("notoriete") or not resources.has("notoriete"):
-		resources["notoriete"] = int(st_cfg.get("notoriete", resources.get("notoriete", 1)))
-	if st_cfg.has("aura_bonus") or not resources.has("aura_bonus"):
-		resources["aura_bonus"] = int(st_cfg.get("aura_bonus", resources.get("aura_bonus", 0)))
-	_sync_legacy_resources_from_dict()
 
 	flags.clear()
 	clues.clear()
@@ -104,6 +90,7 @@ func start_scenario_session(profile: Dictionary = {}, scenario_id: String = "", 
 	member_progression.clear()
 	box_stash.clear()
 	forced_roll_queue.clear()
+	map_stack.clear()
 
 	var raw_stash: Variant = st_cfg.get("stash_items", [])
 	if raw_stash is Array:
@@ -165,6 +152,23 @@ func start_scenario_session(profile: Dictionary = {}, scenario_id: String = "", 
 	if not port_def.is_empty():
 		chosen_port_id = str(port_def.get("id", chosen_port_id))
 
+	var custom_squad: Array[String] = []
+	var sel_sq_v: Variant = eff_profile.get("selected_squad_ids", [])
+	if sel_sq_v is Array:
+		for sv in (sel_sq_v as Array):
+			var scid: String = str(sv).strip_edges()
+			if scid != "" and DataLoader.characters.has(scid) and not custom_squad.has(scid):
+				custom_squad.append(scid)
+	if not custom_squad.is_empty():
+		DataLoader.set_runtime_leader_char_id(custom_squad[0])
+		leader_cid = custom_squad[0]
+		var ldef_roster: Dictionary = DataLoader.get_character(leader_cid)
+		var ldef_name: String = str(ldef_roster.get("name", leader_cid)).strip_edges()
+		if ldef_name != "":
+			chosen_name = ldef_name
+	else:
+		DataLoader.set_runtime_leader_char_id("")
+
 	leader_profile = {
 		"name": chosen_name,
 		"archetype_id": chosen_arch_id,
@@ -172,9 +176,11 @@ func start_scenario_session(profile: Dictionary = {}, scenario_id: String = "", 
 		"portrait_path": str(port_def.get("portrait", str(eff_profile.get("portrait_path", "")))),
 		"head_path": str(port_def.get("head", str(eff_profile.get("head_path", "")))),
 		"default_top_path": str(port_def.get("default_top", str(eff_profile.get("default_top_path", "")))),
-		"default_bottom_path": str(port_def.get("default_bottom", str(eff_profile.get("default_bottom_path", ""))))
+		"default_bottom_path": str(port_def.get("default_bottom", str(eff_profile.get("default_bottom_path", "")))),
+		"selected_squad_ids": custom_squad.duplicate()
 	}
-	DataLoader.apply_leader_profile(leader_profile)
+	if custom_squad.is_empty():
+		DataLoader.apply_leader_profile(leader_profile)
 
 	if not arch_def.is_empty():
 		var rbon_v: Variant = arch_def.get("resource_bonuses", {})
@@ -182,12 +188,6 @@ func start_scenario_session(profile: Dictionary = {}, scenario_id: String = "", 
 			var rbon_d: Dictionary = rbon_v as Dictionary
 			for rbk in rbon_d.keys():
 				modify_resource(str(rbk), int(rbon_d.get(rbk, 0)))
-		if int(arch_def.get("francs_bonus", 0)) != 0:
-			modify_resource("francs", int(arch_def.get("francs_bonus", 0)))
-		if int(arch_def.get("faveurs_bonus", 0)) != 0:
-			modify_resource("faveurs", int(arch_def.get("faveurs_bonus", 0)))
-		if int(arch_def.get("aura_bonus", 0)) != 0:
-			modify_resource("aura_bonus", int(arch_def.get("aura_bonus", 0)))
 		var sf_var: Variant = arch_def.get("start_flags", [])
 		if sf_var is Array:
 			for fl_var in (sf_var as Array):
@@ -207,17 +207,17 @@ func start_scenario_session(profile: Dictionary = {}, scenario_id: String = "", 
 	for cid_var in DataLoader.characters.keys():
 		var cid: String = str(cid_var)
 		var cdef: Dictionary = DataLoader.get_character(cid)
-		var in_default: bool = bool(cdef.get("in_squad_default", false))
+		var in_default: bool = custom_squad.has(cid) if not custom_squad.is_empty() else bool(cdef.get("in_squad_default", false))
 		_ensure_progression_entry(cid, 40 if cid == leader_cid else (20 if in_default else 0))
 		var g_map: Dictionary = {}
 		var g_max_map: Dictionary = {}
 		var start_g_v: Variant = cdef.get("start_gauges", {})
 		var start_g: Dictionary = start_g_v as Dictionary if (start_g_v is Dictionary) else {}
-		for ch_id in DataLoader.get_characteristic_ids():
-			var gm: int = get_gauge_max(cid, ch_id)
-			var gcur: int = int(start_g.get(ch_id, gm))
-			g_max_map[ch_id] = gm
-			g_map[ch_id] = clampi(gcur, 0, gm)
+		for gid_k in _get_active_gauge_ids():
+			var gm: int = get_gauge_max(cid, gid_k)
+			var gcur: int = int(start_g.get(gid_k, gm))
+			g_max_map[gid_k] = gm
+			g_map[gid_k] = clampi(gcur, 0, gm)
 		member_states[cid] = {
 			"gauges": g_map,
 			"gauges_max": g_max_map,
@@ -231,6 +231,9 @@ func start_scenario_session(profile: Dictionary = {}, scenario_id: String = "", 
 		member_states[cid]["stress_active"] = is_member_critical(cid)
 		if in_default:
 			squad_members.append(cid)
+
+	if not custom_squad.is_empty():
+		squad_members = custom_squad.duplicate()
 
 	if not imported_data.is_empty():
 		_apply_cassette_import(imported_data, bool(man.get("allow_companion_import", true)), start_loc_id, sp_x, sp_y)
@@ -257,12 +260,9 @@ func _apply_cassette_import(imported_data: Dictionary, allow_companions: bool, s
 		for rk in src_res.keys():
 			var rks: String = str(rk)
 			set_resource(rks, maxi(get_resource(rks, 0), int(src_res.get(rk, 0))))
-	if gs_d.has("francs"):
-		set_resource("francs", maxi(francs, int(gs_d.get("francs", francs))))
-	if gs_d.has("faveurs"):
-		set_resource("faveurs", maxi(faveurs, int(gs_d.get("faveurs", faveurs))))
-	if gs_d.has("notoriete"):
-		set_resource("notoriete", maxi(notoriete, int(gs_d.get("notoriete", notoriete))))
+	for leg_rk in ["francs", "faveurs", "notoriete"]:
+		if gs_d.has(leg_rk):
+			set_resource(leg_rk, maxi(get_resource(leg_rk, 0), int(gs_d.get(leg_rk, 0))))
 
 	# Fusionner le coffre compatible sans dupliquer
 	var saved_stash_v: Variant = gs_d.get("box_stash", [])
@@ -345,7 +345,7 @@ func _apply_cassette_import(imported_data: Dictionary, allow_companions: bool, s
 					st_r["order_label"] = "En bande"
 					member_states[rcid] = st_r
 
-	add_log("Cassette importée : %s retrouve la bande (Notoriété %d, %d membres)." % [str(leader_profile.get("name", "Alex")), notoriete, squad_members.size()])
+	add_log("Sauvegarde importée : %s retrouve la bande (%d membres)." % [str(leader_profile.get("name", "Alex")), squad_members.size()])
 
 func add_log(msg: String) -> void:
 	if msg == "":
@@ -475,7 +475,7 @@ func get_total_group_body() -> int:
 		if cb > best_body:
 			best_body = cb
 	var size_bonus: int = max(0, active_ids.size() - 1)
-	return best_body + aura_bonus + size_bonus
+	return best_body + get_resource("body_bonus", 0) + size_bonus
 
 func get_total_aura() -> int:
 	return get_total_group_body()
@@ -575,42 +575,93 @@ func get_character_pawn_texture(char_id: String) -> Texture2D:
 func _sum_equipment_stat_mod(char_id: String, stat_key: String) -> int:
 	return ProgressionServiceScript.sum_equipment_stat_mod(_get_equipped_item_ids(char_id), stat_key)
 
-## Calcule la caractéristique maximale (1..5) d'un PJ en cumulant base et bonus d'équipement.
+func _is_single_pool_mode() -> bool:
+	return str(DataLoader.get_gauges_config().get("mode", "per_stat")) == "single_pool"
+
+func _get_single_pool_id() -> String:
+	return str(DataLoader.get_gauges_config().get("single_pool_id", "hp")).strip_edges()
+
+func _get_single_pool_label() -> String:
+	return str(DataLoader.get_gauges_config().get("single_pool_label", "PV")).strip_edges()
+
+func _get_active_gauge_ids() -> Array[String]:
+	if _is_single_pool_mode():
+		var out_sp: Array[String] = [_get_single_pool_id()]
+		return out_sp
+	return DataLoader.get_characteristic_ids()
+
+func _get_gauge_multiplier() -> int:
+	return maxi(1, int(DataLoader.get_gauges_config().get("multiplier", 2)))
+
+## Calcule la caractéristique maximale d'un PJ en cumulant base et bonus d'équipement.
 func get_max_characteristic(char_id: String, charac_id: String) -> int:
 	var cdef: Dictionary = DataLoader.get_character(char_id)
 	var ch_var: Variant = cdef.get("characteristics", {})
 	var base: int = 3
 	if ch_var is Dictionary:
 		base = int((ch_var as Dictionary).get(charac_id, 3))
-	return clampi(base + _sum_equipment_stat_mod(char_id, charac_id), 1, 5)
+	var max_stat_cap: int = int(DataLoader.get_gauges_config().get("stat_max", 5))
+	return clampi(base + _sum_equipment_stat_mod(char_id, charac_id), 1, maxi(1, max_stat_cap))
 
-## Retourne la jauge maximale C2 (Carac × 2) d'un PJ pour une caractéristique donnée.
+## Retourne la jauge maximale d'un PJ pour une caractéristique (ou la jauge unique single_pool).
 func get_gauge_max(char_id: String, charac_id: String) -> int:
-	return clampi(get_max_characteristic(char_id, charac_id) * 2 + _sum_equipment_stat_mod(char_id, charac_id + "_gauge"), 2, 12)
+	var gcfg: Dictionary = DataLoader.get_gauges_config()
+	if _is_single_pool_mode():
+		var sp_id: String = _get_single_pool_id()
+		var base_pool: int = int(gcfg.get("single_pool_max", 12))
+		var scale_stat: String = str(gcfg.get("single_pool_stat_id", "")).strip_edges()
+		if scale_stat != "":
+			base_pool += get_max_characteristic(char_id, scale_stat) * _get_gauge_multiplier()
+		return maxi(1, base_pool + _sum_equipment_stat_mod(char_id, sp_id + "_gauge"))
+	var mult: int = _get_gauge_multiplier()
+	var max_cap: int = int(gcfg.get("gauge_max_cap", 12))
+	return clampi(get_max_characteristic(char_id, charac_id) * mult + _sum_equipment_stat_mod(char_id, charac_id + "_gauge"), mult, maxi(mult, max_cap))
 
-## Retourne la jauge courante C2 (0..Max) d'un PJ pour une caractéristique donnée.
+## Retourne la jauge courante (0..Max) d'un PJ pour une caractéristique (ou single_pool).
 func get_gauge_value(char_id: String, charac_id: String) -> int:
-	var gmax: int = get_gauge_max(char_id, charac_id)
+	var target_id: String = _get_single_pool_id() if _is_single_pool_mode() else charac_id
+	var gmax: int = get_gauge_max(char_id, target_id)
 	if member_states.has(char_id):
 		var st: Dictionary = member_states[char_id] as Dictionary
 		var gv: Variant = st.get("gauges", {})
-		if gv is Dictionary and (gv as Dictionary).has(charac_id):
-			return clampi(int((gv as Dictionary).get(charac_id, gmax)), 0, gmax)
+		if gv is Dictionary and (gv as Dictionary).has(target_id):
+			return clampi(int((gv as Dictionary).get(target_id, gmax)), 0, gmax)
 	return gmax
 
-## Calcule la caractéristique effective (0..5) d'un PJ : ceil(jauge_courante / 2).
+## Calcule la caractéristique effective d'un PJ (ceil(cur / mult) si degrade_effective_stat actif, sinon max).
 func get_effective_characteristic(char_id: String, charac_id: String) -> int:
+	var gcfg: Dictionary = DataLoader.get_gauges_config()
+	var degrade: bool = bool(gcfg.get("degrade_effective_stat", not _is_single_pool_mode()))
+	if not degrade or _is_single_pool_mode():
+		return get_max_characteristic(char_id, charac_id)
 	if member_states.has(char_id):
 		var st: Dictionary = member_states[char_id] as Dictionary
 		var gv: Variant = st.get("gauges", {})
 		if gv is Dictionary and (gv as Dictionary).has(charac_id):
+			var mult: int = _get_gauge_multiplier()
+			var max_stat_cap: int = int(gcfg.get("stat_max", 5))
 			var cur: int = clampi(int((gv as Dictionary).get(charac_id, 6)), 0, get_gauge_max(char_id, charac_id))
-			return clampi(int((cur + 1) / 2), 0, 5)
+			return clampi(int((cur + mult - 1) / mult), 0, maxi(1, max_stat_cap))
 	return get_max_characteristic(char_id, charac_id)
 
-## Retourne le résumé ordonné des 3 jauges C2 d'un PJ.
+## Retourne le résumé ordonné des jauges du PJ (N caractéristiques en per_stat, ou 1 jauge en single_pool).
 func get_member_gauges_summary(char_id: String) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
+	if _is_single_pool_mode():
+		var sp_id: String = _get_single_pool_id()
+		var sp_lbl: String = _get_single_pool_label()
+		var cur_sp: int = get_gauge_value(char_id, sp_id)
+		var max_sp: int = get_gauge_max(char_id, sp_id)
+		out.append({
+			"id": sp_id,
+			"label": sp_lbl,
+			"short": sp_lbl.substr(0, 3),
+			"cur": cur_sp,
+			"max": max_sp,
+			"eff": cur_sp
+		})
+		return out
+	var mult: int = _get_gauge_multiplier()
 	for cdef in DataLoader.get_characteristics_catalog():
 		var ch_id: String = str(cdef.get("id", "")).strip_edges()
 		if ch_id == "":
@@ -624,26 +675,33 @@ func get_member_gauges_summary(char_id: String) -> Array[Dictionary]:
 			"short": lbl.substr(0, 3),
 			"cur": cur,
 			"max": gmax,
-			"eff": clampi(int((cur + 1) / 2), 0, 5)
+			"eff": clampi(int((cur + mult - 1) / mult), 0, 10)
 		})
 	return out
 
 func is_member_ko(char_id: String) -> bool:
-	for ch_id in DataLoader.get_characteristic_ids():
-		if get_gauge_value(char_id, ch_id) <= 0:
+	if not bool(DataLoader.get_gauges_config().get("ko_at_zero", true)):
+		return false
+	for gid_k in _get_active_gauge_ids():
+		if get_gauge_value(char_id, gid_k) <= 0:
 			return true
 	return false
 
 func is_member_critical(char_id: String) -> bool:
 	if is_member_ko(char_id):
 		return false
-	for ch_id in DataLoader.get_characteristic_ids():
-		if get_gauge_value(char_id, ch_id) <= 2:
+	var crit_thr: int = int(DataLoader.get_gauges_config().get("crisis_threshold", 2))
+	if crit_thr <= 0:
+		return false
+	for gid_k in _get_active_gauge_ids():
+		if get_gauge_value(char_id, gid_k) <= crit_thr:
 			return true
 	return false
 
-## Retourne l'ID de caractéristique le plus entamé (ou le plus bas si prefer_lowest).
+## Retourne l'ID de jauge le plus entamé (ou le plus bas si prefer_lowest).
 func get_most_wounded_stat_id(char_id: String, prefer_lowest: bool = false) -> String:
+	if _is_single_pool_mode():
+		return _get_single_pool_id()
 	var best_id: String = DataLoader.get_body_stat_id()
 	var best_score: int = -999
 	for ch_id in DataLoader.get_characteristic_ids():
@@ -655,19 +713,20 @@ func get_most_wounded_stat_id(char_id: String, prefer_lowest: bool = false) -> S
 			best_id = ch_id
 	return best_id
 
-## Retourne la valeur de base (-3..+5) d'une compétence sur la fiche du PJ.
+## Retourne la valeur de base d'une compétence sur la fiche du PJ.
 func get_base_skill(char_id: String, skill_id: String) -> int:
 	var prog: Dictionary = get_member_progression(char_id)
 	var sk_var: Variant = prog.get("skills", {})
 	if sk_var is Dictionary:
-		return clampi(int((sk_var as Dictionary).get(skill_id, 0)), -3, 5)
+		var bounds: Vector2i = ProgressionServiceScript.get_progression_bounds()
+		return clampi(int((sk_var as Dictionary).get(skill_id, 0)), bounds.x, bounds.y)
 	return 0
 
 ## Somme les modificateurs de compétence apportés par les objets équipés du PJ.
 func get_equipment_skill_bonus(char_id: String, skill_id: String) -> int:
 	return ProgressionServiceScript.get_equipment_skill_bonus(_get_equipped_item_ids(char_id), skill_id)
 
-## Calcule la compétence effective (-3..+5) incluant base, bonus d'équipement et déblocage minimal à +1.
+## Calcule la compétence effective incluant base, bonus d'équipement et déblocage minimal à +1.
 func get_effective_skill(char_id: String, skill_id: String) -> int:
 	var base: int = get_base_skill(char_id, skill_id)
 	var bonus: int = get_equipment_skill_bonus(char_id, skill_id)
@@ -683,7 +742,8 @@ func get_effective_skill(char_id: String, skill_id: String) -> int:
 					break
 	if unlocked_by_item and total < 1:
 		total = 1
-	return clampi(total, -3, 5)
+	var bounds_eff: Vector2i = ProgressionServiceScript.get_progression_bounds()
+	return clampi(total, bounds_eff.x, bounds_eff.y)
 
 ## Retourne le meilleur score effectif du sous-groupe actif pour une compétence donnée.
 func get_best_active_group_skill(skill_id: String) -> int:
@@ -721,13 +781,17 @@ func get_effective_stress_threshold(char_id: String) -> int:
 func get_unlocked_equipment_actions(char_id: String) -> Array[Dictionary]:
 	return ProgressionServiceScript.get_unlocked_equipment_actions(_get_equipped_item_ids(char_id))
 
-## Enfile un lancer 2d6 déterministe (utilisé par les tests automatisés).
-func enqueue_forced_roll(d1: int, d2: int) -> void:
-	forced_roll_queue.append([clampi(d1, 1, 6), clampi(d2, 1, 6)])
+## Enfile un lancer déterministe (utilisé par les tests automatisés).
+func enqueue_forced_roll(d1: int, d2: int = 0) -> void:
+	if d2 > 0:
+		forced_roll_queue.append([clampi(d1, 1, 100), clampi(d2, 1, 100)])
+	else:
+		forced_roll_queue.append([clampi(d1, 1, 100)])
 
 ## Vide la file des lancers 2d6 forcés.
 func clear_forced_rolls() -> void:
 	forced_roll_queue.clear()
+	map_stack.clear()
 
 ## Indique si un PJ possède l'action d'équipement demandée via son matériel porté.
 func has_equipped_action(char_id: String, action_id: String) -> bool:
@@ -791,11 +855,15 @@ func get_best_active_group_roller(skill_id: String, specific_char_id: String = "
 		func(cid: String) -> String: return str(DataLoader.get_character(cid).get("name", cid))
 	)
 
-## Calcule la probabilité exacte (3..97 %) de réussir 2d6 + mod >= dc (double 1 = échec, double 6 = succès).
-func compute_street_roll_chance(mod: int, dc: int) -> int:
-	return StreetRollEngineScript.compute_chance(mod, dc)
+func _get_active_dice_cfg() -> Dictionary:
+	var dv: Variant = DataLoader.get_ruleset_value("dice", {})
+	return dv as Dictionary if (dv is Dictionary) else {}
 
-## Prévisualise sans lancer les dés un Jet de rue (chance_pct, formule, modificateurs et état Faille).
+## Calcule la probabilité exacte (%) de réussite selon ruleset.dice (par défaut 2d6 + mod >= dc).
+func compute_street_roll_chance(mod: int, dc: int) -> int:
+	return StreetRollEngineScript.compute_chance(mod, dc, _get_active_dice_cfg())
+
+## Prévisualise sans lancer les dés un jet (chance_pct, formule, modificateurs et état Faille).
 func preview_street_roll(char_id: String, skill_id: String, dc: int, bonus: int = 0, bonus_label: String = "") -> Dictionary:
 	var charac_id: String = get_skill_charac_id(skill_id)
 	var charac_lbl: String = get_charac_label(charac_id)
@@ -804,12 +872,12 @@ func preview_street_roll(char_id: String, skill_id: String, dc: int, bonus: int 
 	var sk_name: String = str(sk_def.get("name", skill_id))
 	var sk_val: int = get_effective_skill(char_id, skill_id)
 	var cname: String = str(DataLoader.get_character(char_id).get("name", char_id))
-	return StreetRollEngineScript.build_preview(char_id, cname, charac_id, charac_lbl, charac_val, skill_id, sk_name, sk_val, dc, bonus, bonus_label)
+	return StreetRollEngineScript.build_preview(char_id, cname, charac_id, charac_lbl, charac_val, skill_id, sk_name, sk_val, dc, bonus, bonus_label, _get_active_dice_cfg())
 
-## Exécute un Jet de rue 2d6 + Carac + Comp (ou consomme forced_roll_queue) et produit le verdict complet.
+## Exécute un jet selon ruleset.dice (ou consomme forced_roll_queue) et produit le verdict complet.
 func perform_street_roll(char_id: String, skill_id: String, dc: int, bonus: int = 0, bonus_label: String = "") -> Dictionary:
 	var pv: Dictionary = preview_street_roll(char_id, skill_id, dc, bonus, bonus_label)
-	return StreetRollEngineScript.resolve_roll(pv, forced_roll_queue)
+	return StreetRollEngineScript.resolve_roll(pv, forced_roll_queue, _get_active_dice_cfg())
 
 ## Retourne le coût en XP du prochain rang de compétence (-1 si plafond +5 atteint).
 func get_skill_upgrade_cost(current_val: int, is_new_learn: bool = false) -> int:
@@ -877,16 +945,16 @@ func _sync_gauge_bounds_for(char_id: String) -> void:
 	var g_map: Dictionary = (gv as Dictionary).duplicate(true) if (gv is Dictionary) else {}
 	var gmv: Variant = st.get("gauges_max", {})
 	var gm_map: Dictionary = (gmv as Dictionary).duplicate(true) if (gmv is Dictionary) else {}
-	for ch_id in DataLoader.get_characteristic_ids():
-		var new_max: int = get_gauge_max(char_id, ch_id)
-		var old_max: int = int(gm_map.get(ch_id, new_max))
-		var cur: int = int(g_map.get(ch_id, new_max))
-		if g_map.has(ch_id) and new_max != old_max:
+	for gid_k in _get_active_gauge_ids():
+		var new_max: int = get_gauge_max(char_id, gid_k)
+		var old_max: int = int(gm_map.get(gid_k, new_max))
+		var cur: int = int(g_map.get(gid_k, new_max))
+		if g_map.has(gid_k) and new_max != old_max:
 			cur = clampi(cur + (new_max - old_max), 1 if cur > 0 else 0, new_max)
 		else:
 			cur = clampi(cur, 0, new_max)
-		g_map[ch_id] = cur
-		gm_map[ch_id] = new_max
+		g_map[gid_k] = cur
+		gm_map[gid_k] = new_max
 	st["gauges"] = g_map
 	st["gauges_max"] = gm_map
 	st["stress_active"] = is_member_critical(char_id)
@@ -895,18 +963,21 @@ func _sync_gauge_bounds_for(char_id: String) -> void:
 func _sync_moral_bounds_for(char_id: String) -> void:
 	_sync_gauge_bounds_for(char_id)
 
-func get_lowest_moral() -> int:
+func get_lowest_vital_ratio() -> int:
 	var low_pct: int = 100
 	for cid in squad_members:
-		for ch_id in DataLoader.get_characteristic_ids():
-			var cur: int = get_gauge_value(cid, ch_id)
-			var gmax: int = maxi(1, get_gauge_max(cid, ch_id))
+		for gid_k in _get_active_gauge_ids():
+			var cur: int = get_gauge_value(cid, gid_k)
+			var gmax: int = maxi(1, get_gauge_max(cid, gid_k))
 			var pct: int = int((cur * 100) / gmax)
 			if pct < low_pct:
 				low_pct = pct
 	return low_pct
 
-## Modifie la jauge C2 (0..Max) d'une caractéristique (ou "wounded" pour la plus entamée) d'un PJ ou de toute l'escouade ("all").
+func get_lowest_moral() -> int:
+	return get_lowest_vital_ratio()
+
+## Modifie la jauge (0..Max) d'une caractéristique (ou single_pool / "wounded") d'un PJ ou de toute l'escouade ("all").
 func modify_charac_gauge(char_id: String, stat_alias_or_id: String, delta: int) -> int:
 	if char_id == "all":
 		for cid in squad_members:
@@ -918,7 +989,9 @@ func modify_charac_gauge(char_id: String, stat_alias_or_id: String, delta: int) 
 	var st: Dictionary = get_member_state(char_id)
 	var g_map: Dictionary = (st.get("gauges", {}) as Dictionary).duplicate(true)
 	var stat_id: String = ""
-	if stat_alias_or_id == "wounded" or (delta > 0 and stat_alias_or_id == ""):
+	if _is_single_pool_mode():
+		stat_id = _get_single_pool_id()
+	elif stat_alias_or_id == "wounded" or (delta > 0 and stat_alias_or_id == ""):
 		stat_id = get_most_wounded_stat_id(char_id, false)
 	else:
 		stat_id = DataLoader.resolve_stat_alias(stat_alias_or_id)
@@ -932,29 +1005,31 @@ func modify_charac_gauge(char_id: String, stat_alias_or_id: String, delta: int) 
 	if delta != 0 and squad_members.has(char_id):
 		var cdef: Dictionary = DataLoader.get_character(char_id)
 		var cname: String = str(cdef.get("name", char_id))
-		var slbl: String = DataLoader.get_characteristic_label(stat_id)
+		var slbl: String = _get_single_pool_label() if _is_single_pool_mode() else DataLoader.get_characteristic_label(stat_id)
 		var sign_txt: String = "+" if delta > 0 else ""
-		add_log("%s — %s %s%d (%d/%d, niv. %d)" % [cname, slbl, sign_txt, delta, new_g, g_max, clampi(int((new_g + 1) / 2), 0, 5)])
+		var mult: int = _get_gauge_multiplier()
+		add_log("%s — %s %s%d (%d/%d, niv. %d)" % [cname, slbl, sign_txt, delta, new_g, g_max, clampi(int((new_g + mult - 1) / mult), 0, 10)])
 	state_changed.emit()
 	return new_g - old_g
 
-## Récupération post-rencontre : relève toute jauge à 0 au niveau 1 (2/max), ou restaure tout si full_rest.
+## Récupération post-rencontre : relève toute jauge à 0 à post_combat_recover_to (2 par défaut), ou restaure tout si full_rest.
 func recover_after_encounter(full_rest: bool = false) -> void:
+	var rec_to: int = int(DataLoader.get_gauges_config().get("post_combat_recover_to", 2))
 	for cid in squad_members:
 		if not member_states.has(cid):
 			continue
 		_sync_gauge_bounds_for(cid)
 		var st: Dictionary = get_member_state(cid)
 		var g_map: Dictionary = (st.get("gauges", {}) as Dictionary).duplicate(true)
-		for ch_id in DataLoader.get_characteristic_ids():
-			var g_max: int = get_gauge_max(cid, ch_id)
-			var cur: int = int(g_map.get(ch_id, g_max))
+		for gid_k in _get_active_gauge_ids():
+			var g_max: int = get_gauge_max(cid, gid_k)
+			var cur: int = int(g_map.get(gid_k, g_max))
 			if full_rest:
-				g_map[ch_id] = g_max
+				g_map[gid_k] = g_max
 			elif cur <= 0:
-				g_map[ch_id] = mini(2, g_max)
+				g_map[gid_k] = mini(rec_to, g_max)
 			elif cur < g_max:
-				g_map[ch_id] = mini(g_max, cur + 1)
+				g_map[gid_k] = mini(g_max, cur + 1)
 		st["gauges"] = g_map
 		st["stress_active"] = is_member_critical(cid)
 		member_states[cid] = st
@@ -1088,10 +1163,6 @@ func to_save_dict() -> Dictionary:
 		"unlocked_nodes": unl_copy,
 		"phase": phase,
 		"clock_minutes": clock_minutes,
-		"francs": francs,
-		"faveurs": faveurs,
-		"notoriete": notoriete,
-		"aura_bonus": aura_bonus,
 		"resources": resources.duplicate(true),
 		"flags": flags.duplicate(true),
 		"clues": clues_copy,
@@ -1106,7 +1177,9 @@ func to_save_dict() -> Dictionary:
 		"current_zoom_level": current_zoom_level,
 		"current_region_id": current_region_id,
 		"current_department_id": current_department_id,
-		"current_city_id": current_city_id
+		"current_city_id": current_city_id,
+		"map_stack": map_stack.duplicate(),
+		"leader_char_id": DataLoader.get_leader_char_id()
 	}
 
 ## Restaure le profil du protagoniste et l'état complet d'une session depuis une sauvegarde JSON.
@@ -1117,11 +1190,17 @@ func load_from_save_dict(profile_data: Dictionary, state_data: Dictionary) -> vo
 	scenario_completed = bool(state_data.get("scenario_completed", false))
 
 	leader_profile = profile_data.duplicate(true)
+	var saved_lcid: String = str(state_data.get("leader_char_id", "")).strip_edges()
+	var saved_sq_v: Variant = leader_profile.get("selected_squad_ids", [])
+	var is_roster_save: bool = (saved_sq_v is Array and not (saved_sq_v as Array).is_empty())
+	if saved_lcid != "" and DataLoader.characters.has(saved_lcid):
+		DataLoader.set_runtime_leader_char_id(saved_lcid)
 	var lp_name: String = str(leader_profile.get("name", "Alex")).strip_edges()
 	if lp_name == "":
 		lp_name = "Alex"
 	leader_profile["name"] = lp_name
-	DataLoader.apply_leader_profile(leader_profile)
+	if not is_roster_save:
+		DataLoader.apply_leader_profile(leader_profile)
 
 	var st_cfg_v: Variant = DataLoader.scenario_manifest.get("start_state", {})
 	var st_cfg: Dictionary = st_cfg_v as Dictionary if st_cfg_v is Dictionary else {}
@@ -1145,15 +1224,9 @@ func load_from_save_dict(profile_data: Dictionary, state_data: Dictionary) -> vo
 		var saved_res: Dictionary = saved_res_v as Dictionary
 		for srk in saved_res.keys():
 			resources[str(srk)] = int(saved_res.get(srk, 0))
-	if state_data.has("francs") or st_cfg.has("francs") or not resources.has("francs"):
-		resources["francs"] = int(state_data.get("francs", int(st_cfg.get("francs", resources.get("francs", 25)))))
-	if state_data.has("faveurs") or st_cfg.has("faveurs") or not resources.has("faveurs"):
-		resources["faveurs"] = int(state_data.get("faveurs", int(st_cfg.get("faveurs", resources.get("faveurs", 0)))))
-	if state_data.has("notoriete") or st_cfg.has("notoriete") or not resources.has("notoriete"):
-		resources["notoriete"] = int(state_data.get("notoriete", int(st_cfg.get("notoriete", resources.get("notoriete", 1)))))
-	if state_data.has("aura_bonus") or state_data.has("fasa_bonus") or not resources.has("aura_bonus"):
-		resources["aura_bonus"] = int(state_data.get("aura_bonus", state_data.get("fasa_bonus", resources.get("aura_bonus", 0))))
-	_sync_legacy_resources_from_dict()
+	for leg_rk in ["francs", "faveurs", "notoriete"]:
+		if state_data.has(leg_rk) and not (saved_res_v is Dictionary and (saved_res_v as Dictionary).has(leg_rk)):
+			resources[leg_rk] = int(state_data.get(leg_rk, 0))
 
 	unlocked_nodes.clear()
 	var unl_var: Variant = state_data.get("unlocked_nodes", [])
@@ -1219,6 +1292,7 @@ func load_from_save_dict(profile_data: Dictionary, state_data: Dictionary) -> vo
 			for ds in (raw_def_stash as Array):
 				box_stash.append(str(ds))
 	forced_roll_queue.clear()
+	map_stack.clear()
 
 	active_group_id = int(state_data.get("active_group_id", 0))
 	current_station_idx = int(state_data.get("current_station_idx", 0))
@@ -1227,6 +1301,17 @@ func load_from_save_dict(profile_data: Dictionary, state_data: Dictionary) -> vo
 	current_region_id = str(state_data.get("current_region_id", str(sh_cfg.get("region_id", ""))))
 	current_department_id = str(state_data.get("current_department_id", str(sh_cfg.get("department_id", ""))))
 	current_city_id = str(state_data.get("current_city_id", str(sh_cfg.get("city_id", ""))))
+	map_stack.clear()
+	var ms_stack_v: Variant = state_data.get("map_stack", [])
+	if ms_stack_v is Array:
+		for msv in (ms_stack_v as Array):
+			var ms_str: String = str(msv).strip_edges()
+			if ms_str != "":
+				map_stack.append(ms_str)
+	if map_stack.is_empty():
+		for legacy_nid in [current_region_id, current_department_id, current_city_id]:
+			if legacy_nid != "":
+				map_stack.append(legacy_nid)
 	has_active_session = true
 
 	var emit_id: String = current_region_id
@@ -1242,22 +1327,30 @@ func load_from_save_dict(profile_data: Dictionary, state_data: Dictionary) -> vo
 	zoom_changed.emit(current_zoom_level, emit_id)
 	state_changed.emit()
 
-func _sync_legacy_resources_from_dict() -> void:
-	francs = int(resources.get("francs", francs))
-	faveurs = int(resources.get("faveurs", faveurs))
-	notoriete = int(resources.get("notoriete", notoriete))
-	aura_bonus = int(resources.get("aura_bonus", aura_bonus))
+## Empile un nœud hiérarchique de carte dans map_stack et synchronise les champs hérités.
+func push_map_node(node_id: String) -> void:
+	var nid: String = node_id.strip_edges()
+	if nid == "":
+		return
+	if map_stack.is_empty() or map_stack[map_stack.size() - 1] != nid:
+		map_stack.append(nid)
+	if map_stack.size() >= 1:
+		current_region_id = map_stack[0]
+	if map_stack.size() >= 2:
+		current_department_id = map_stack[1]
+	if map_stack.size() >= 3:
+		current_city_id = map_stack[2]
 
-## Retourne la valeur courante d'une ressource générique (ou l'un des champs historiques francs/faveurs/notoriete/aura_bonus).
+## Dépile le dernier nœud hiérarchique de carte (en conservant la racine) et retourne le nœud actif.
+func pop_map_node() -> String:
+	if map_stack.size() > 1:
+		map_stack.pop_back()
+	if map_stack.is_empty():
+		return ""
+	return map_stack[map_stack.size() - 1]
+
+## Retourne la valeur courante d'une ressource générique.
 func get_resource(res_id: String, fallback: int = 0) -> int:
-	if res_id == "francs":
-		return francs
-	if res_id == "faveurs":
-		return faveurs
-	if res_id == "notoriete":
-		return notoriete
-	if res_id == "aura_bonus":
-		return aura_bonus
 	return int(resources.get(res_id, fallback))
 
 ## Définit la valeur d'une ressource en respectant les bornes min/max éventuelles de rules/resources.json.
@@ -1266,12 +1359,9 @@ func set_resource(res_id: String, value: int) -> void:
 	var clamped: int = value
 	if rdef.has("min"):
 		clamped = maxi(int(rdef.get("min", clamped)), clamped)
-	elif res_id == "francs" or res_id == "notoriete":
-		clamped = maxi(0, clamped)
 	if rdef.has("max"):
 		clamped = mini(int(rdef.get("max", clamped)), clamped)
 	resources[res_id] = clamped
-	_sync_legacy_resources_from_dict()
 
 ## Applique un delta positif ou négatif sur une ressource générique et retourne sa nouvelle valeur.
 func modify_resource(res_id: String, delta: int) -> int:

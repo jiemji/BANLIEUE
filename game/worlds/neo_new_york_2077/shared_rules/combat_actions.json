@@ -1,0 +1,111 @@
+{
+  "actions": [
+    {
+      "id": "act_pression",
+      "label": "Frappe directe",
+      "title": "Frappe au corps-à-corps",
+      "desc": "Jet Combat Rapproché (Corps, 1 case) : -2/-3 Résolution et repousse la cible (+1/+2 crans).",
+      "target_kind": "enemy",
+      "min_range": 1,
+      "max_range": 1,
+      "cost_tick": 2,
+      "skill": "baston_pression",
+      "dc_source": "enemy_pression",
+      "on_success": {
+        "shake": true,
+        "effects": [
+          { "op": "damage_resolve", "amount": 2, "brilliant_amount": 3, "scope": "target", "stat": "body" },
+          { "op": "push_ticks", "amount": 1, "crit_amount": 2 }
+        ],
+        "log": "{actor} percute {target} (-{dmg} Corps, +{push} cran) !"
+      },
+      "on_fail": {
+        "effects": [
+          { "op": "damage_resolve", "amount": 1, "scope": "target", "stat": "body" }
+        ],
+        "log": "Coup freiné ({actor}) : -1 sur {target}.",
+        "preview_fail": "-1 Résol."
+      }
+    },
+    {
+      "id": "act_tchatche",
+      "label": "Leurre / Piratage",
+      "title": "Surcharge / Leurre",
+      "desc": "Jet Hack & Terminaux (Esprit, 1–4 cases) : -2 Esprit et coupe la garde sur réussite brillante.",
+      "target_kind": "enemy",
+      "min_range": 1,
+      "max_range": 4,
+      "cost_tick": 2,
+      "skill": "hack_reseau",
+      "dc_source": "enemy_social",
+      "on_success": {
+        "shake_on_brilliant": true,
+        "effects": [
+          { "op": "damage_resolve", "amount": 2, "brilliant_amount": 3, "scope": "target", "stat": "mind" },
+          { "op": "cut_counter", "only_if_brilliant": true }
+        ],
+        "log": "{actor} brouille {target} (-{dmg} Esprit){cut_suffix} !"
+      },
+      "on_fail": {
+        "effects": [
+          { "op": "damage_resolve", "amount": 1, "scope": "target", "stat": "mind" }
+        ],
+        "log": "Signal parasité ({actor}) : -1 Esprit sur {target}.",
+        "preview_fail": "-1 Résol."
+      }
+    },
+    {
+      "id": "act_tir",
+      "label": "Tir",
+      "title": "Tir de précision ({tool})",
+      "desc": "Jet Perception & Tir (Énergie, 2–6 cases, arme à distance requise).",
+      "target_kind": "enemy",
+      "min_range": 2,
+      "max_range": 6,
+      "cost_tick": 2,
+      "requires_ranged_tool": true,
+      "missing_tool_reason": "Arme à distance requise",
+      "skill": "observation",
+      "dc_source": "enemy_social",
+      "default_tool_label": "Pistolet",
+      "on_success": {
+        "shake_on_brilliant": true,
+        "effects": [
+          { "op": "damage_resolve", "amount": 2, "brilliant_amount": 3, "scope": "target", "stat": "body" },
+          { "op": "cut_counter", "only_if_brilliant": true }
+        ],
+        "log": "[{tool}] {actor} touche {target} (-{dmg} Corps){cut_suffix} !"
+      },
+      "on_fail": {
+        "effects": [
+          { "op": "damage_resolve", "amount": 1, "scope": "target", "stat": "body" }
+        ],
+        "log": "[{tool}] Tir rasant de {actor} : -1 sur {target}.",
+        "preview_fail": "-1 Résol."
+      }
+    },
+    {
+      "id": "act_repli",
+      "label": "Repli",
+      "title": "Manœuvre d'esquive",
+      "desc": "Action rapide (+1 cran) : temporise et récupère du terrain.",
+      "target_kind": "self",
+      "min_range": 0,
+      "max_range": 0,
+      "cost_tick": 1,
+      "skill": "caves_esquive",
+      "dc_fixed": 9,
+      "on_success": {
+        "effects": [
+          { "op": "advance_escape", "amount": 1 }
+        ],
+        "log": "{actor} se met à couvert (+1 progression sortie)."
+      },
+      "on_fail": {
+        "effects": [],
+        "log": "{actor} reste exposé.",
+        "preview_fail": "Aucun gain"
+      }
+    }
+  ]
+}

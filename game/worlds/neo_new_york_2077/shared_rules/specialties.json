@@ -1,0 +1,22 @@
+{
+  "specialties": [
+    {
+      "id": "interposition",
+      "name": "Couverture Tactique",
+      "desc": "Absorbe les dégâts destinés à un allié exposé.",
+      "intercept_skills": ["baston_pression", "caves_esquive"]
+    },
+    {
+      "id": "sang_froid",
+      "name": "Sursaut Cryo",
+      "desc": "Stabilise l'esprit d'un allié en crise d'autonomie.",
+      "intercept_skills": ["sang_froid", "tchatche"]
+    },
+    {
+      "id": "surcharge_cyber",
+      "name": "Surcharge Cyber",
+      "desc": "Court-circuite les systèmes adverses à distance.",
+      "intercept_skills": ["hack_reseau", "systeme_d"]
+    }
+  ]
+}

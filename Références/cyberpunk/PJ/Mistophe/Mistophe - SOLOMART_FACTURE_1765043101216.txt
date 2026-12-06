@@ -1,0 +1,53 @@
+SOLOMART 2000 -- MANIFESTE DE COMMANDE MISTOPHE
+====================================================================================================
+DATE  : 06/12/2025 18:45:01
+ID TR : COSH7STKK
+====================================================================================================
+
+CATALOGUE   TYPE              ARTICLE                         QTE   PRIX U.          TOTAL
+----------------------------------------------------------------------------------------------------
+Apps        Contrôle          Dee-2 Pro                       x1    2500 E          2500 E
+Apps        Contrôle          Dee-2 Shutdown                  x1    1450 E          1450 E
+Apps        Contrôle          Dee-2 Shutdown                  x1    2500 E          2500 E
+Apps        Contrôle          Grapple Ghost                   x1    3800 E          3800 E
+Apps        Contrôle          Smartgun Hijack                 x1    4800 E          4800 E
+Apps        Contrôle          Smartgun Hijack                 x1    7500 E          7500 E
+Armes       Archerie          Bolas Tangler                   x6    81 E             486 E
+Armes       Arme de poing     Militech Arms Avenger           x2    1225 E          2450 E
+Armes       Armes lourdes     Kenshiri Adachi F-253 Flamethr  x1    10000 E        10000 E
+Armes       Corps à corps     Matraque électrique Stun        x1    625 E            625 E
+Armes       Fusil             Arasaka Rapid Assault Shot 12   x1    4900 E          4900 E
+Armes       Mitraillette      H&K MPK-11                      x1    4624 E          4624 E
+Console     Qualité           Resilience Core Deck            x1    4700 E          4700 E
+Implants    Main              Grapple Hand (Grip)             x2    400 E            800 E
+Implants    Main              Tool Hand (Multi-Tool)          x1    900 E            900 E
+Implants    Peau              Subdermal Pocket (PKT)          x1    100 E            100 E
+Implants    Sens (Odorat/Écou Cyberaudio Standard             x1    2500 E          2500 E
+Implants    Sens (Odorat/Écou Digital Record Link             x1    900 E            900 E
+Implants    Sens (Odorat/Écou ECM Scrambler                   x1    100 E            100 E
+Implants    Sens (Odorat/Écou Level Damper (LD-Sound)         x1    900 E            900 E
+Implants    Sens (Odorat/Écou Micro-Rec Link                  x1    900 E            900 E
+Implants    Sens (Odorat/Écou Olfactory Boost (O-Boost)       x1    1600 E          1600 E
+Implants    Sens (Odorat/Écou Voice Stress Analyzer (VSA)     x1    400 E            400 E
+Implants    Système Circulato Gills Implant                   x1    2500 E          2500 E
+Implants    Système Circulato Toxin Binders                   x1    1600 E          1600 E
+Implants    Vision            Cyberoptique Standard           x1    400 E            400 E
+Implants    Vision            Infrared (IR-Sight)             x1    100 E            100 E
+Implants    Vision            Micro-Optics (Micro-Viz)        x1    400 E            400 E
+Implants    Vision            Retina-Cam Digital              x1    900 E            900 E
+Implants    Vision            Teleoptics (Zoom x20)           x1    400 E            400 E
+Modules     Arme de poing     Silent-Runner                   x2    1100 E          2200 E
+Modules     Corps à corps     Actuateur Cinétique Mass-Drive  x1    2800 E          2800 E
+Vetements   Bas               Jambes Bioniques de Course      x1    4500 E          4500 E
+Vetements   Bas               Undergarments Anti-Glitch       x1    1500 E          1500 E
+Vetements   Bas               Chaussures de Furtivité 'Shado  x1    300 E            300 E
+Vetements   Haut              Combinaison de Bio-Contention   x1    1800 E          1800 E
+Vetements   Haut              Chemise Vidéo Static Flash      x1    150 E            150 E
+Vetements   Tête              Casque Balistique Nylon M-78    x1    300 E            300 E
+Vetements   Tête              Lunettes Rétro-Chic (Mirrorsha  x1    50 E              50 E
+----------------------------------------------------------------------------------------------------
+TOTAL A PAYER:                                                                     79335 E
+====================================================================================================
+
+MERCI DE VOTRE VISITE, CHOOM.
+TRANSMISSION TERMINEE.

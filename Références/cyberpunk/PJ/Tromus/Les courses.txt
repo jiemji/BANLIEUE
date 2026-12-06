@@ -1,0 +1,20 @@
+SOLOMART 2000 -- MANIFESTE DE COMMANDE
+====================================================================================================
+DATE  : 02/01/2026 17:00:41
+ID TR : GGV71C0J4
+====================================================================================================
+
+CATALOGUE   TYPE              ARTICLE                         QTE   PRIX U.          TOTAL
+----------------------------------------------------------------------------------------------------
+Armes       Archerie          Arbalète à répétition Stinger   x1    48400 E        48400 E
+Armes       Corps à corps     Sabre type Katana               x1    2500 E          2500 E
+Armes       Mitraillette      Arasaka Minami 10               x1    3025 E          3025 E
+Vetements   Bas               Pantalon Flak Sentinel          x1    1500 E          1500 E
+Vetements   Haut              Veste Door Gunner               x1    600 E            600 E
+Vetements   Tête              Casque Balistique Fissuré       x1    100 E            100 E
+----------------------------------------------------------------------------------------------------
+TOTAL A PAYER:                                                                     56125 E
+====================================================================================================
+
+MERCI DE VOTRE VISITE, CHOOM.
+TRANSMISSION TERMINEE.

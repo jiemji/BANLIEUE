@@ -20,7 +20,10 @@ Antigravity découvre et charge directement les dossiers suivants :
     * `banlieue-asset-artist` (Directeur Artistique & Pipeline Assets 2D : portraits BD, pions modulaires `256×526`, décors isométriques)
     * `banlieue-combat-ux` (Designer UX/UI Tactique & Game Feel Godot 4 pour la Frise Chronologique de Tension)
 * **Skills (`skills/`)** :
-  * `studio-creation-jeu` : feuille de route d'idéation ludo-narrative et modèles de livrables (`references/templates.md`).
+  * `studio-creation-jeu` : feuille de route globale d'idéation ludo-narrative et modèles de livrables (`references/templates.md`).
+  * `atelier-univers` : protocole différencié en 4 salves pour définir un univers et générer son pack monde (`world.json`, `ruleset.json`, `resources.json`, `locales/`).
+  * `atelier-personnages` : protocole différencié en 4 salves pour concevoir PJ/PNJ/boss et générer `characters.json` / `player_profiles.json`.
+  * `atelier-style-graphique` : protocole différencié en 4 salves pour définir la DA, les phases lumineuses et générer `theme.json` + charte DA.
   * `banlieue-asset-pipeline` : gabarits graphiques, script de traitement/validation `scripts/process_banlieue_assets.py` et contrats moteur Godot 4.
 * **Workflows (`workflows/`)** :
   * `analyse-code.md` (`/analyse`) : audit en lecture seule de la codebase.

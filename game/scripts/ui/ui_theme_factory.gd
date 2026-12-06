@@ -36,6 +36,19 @@ static func get_active_theme() -> Theme:
 
 	var t: Theme = Theme.new()
 
+	var fonts_v: Variant = DataLoader.ui_theme.get("fonts", {})
+	if fonts_v is Dictionary:
+		var main_font_raw: String = str((fonts_v as Dictionary).get("main", "")).strip_edges()
+		if main_font_raw != "":
+			var main_font_path: String = DataLoader.resolve_scenario_path(main_font_raw)
+			if main_font_path != "" and ResourceLoader.exists(main_font_path):
+				var loaded_font: Font = load(main_font_path) as Font
+				if loaded_font != null:
+					t.default_font = loaded_font
+		var base_sz: int = int((fonts_v as Dictionary).get("base_size", 0))
+		if base_sz > 0:
+			t.default_font_size = base_sz
+
 	# Palette centralisée
 	t.set_color(&"bg_panel", &"Palette", col_bg_panel)
 	t.set_color(&"bg_side", &"Palette", col_bg_side)
@@ -95,3 +108,17 @@ static func apply_to_control(ctrl: Control) -> Theme:
 	if ctrl != null:
 		ctrl.theme = t
 	return t
+
+## Retourne la couleur configurée pour une jauge (theme.json["gauge_colors"]) avec fallback.
+static func get_gauge_color(gauge_id: String, fallback: Color) -> Color:
+	var gc_v: Variant = DataLoader.ui_theme.get("gauge_colors", {})
+	if gc_v is Dictionary and (gc_v as Dictionary).has(gauge_id):
+		return DataLoader.parse_theme_color_value((gc_v as Dictionary).get(gauge_id), fallback)
+	return fallback
+
+## Retourne la couleur configurée pour un palier d'action (theme.json["action_tier_colors"]) avec fallback.
+static func get_action_tier_color(tier_id: String, fallback: Color) -> Color:
+	var tc_v: Variant = DataLoader.ui_theme.get("action_tier_colors", {})
+	if tc_v is Dictionary and (tc_v as Dictionary).has(tier_id):
+		return DataLoader.parse_theme_color_value((tc_v as Dictionary).get(tier_id), fallback)
+	return fallback

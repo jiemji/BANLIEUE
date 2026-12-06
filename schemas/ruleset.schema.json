@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ruleset.schema.json",
+  "title": "Ruleset Configuration",
+  "type": "object",
+  "properties": {
+    "dice": {
+      "type": "object",
+      "properties": {
+        "mode": { "type": "string", "enum": ["sum", "d100_under", "pool"] },
+        "count": { "type": "integer", "minimum": 1 },
+        "sides": { "type": "integer", "minimum": 2 },
+        "crit_fail_sum": { "type": "integer" },
+        "crit_success_sum": { "type": "integer" },
+        "pool_hit_min": { "type": "integer" },
+        "default_dc": { "type": "integer" }
+      }
+    },
+    "gauges": {
+      "type": "object",
+      "properties": {
+        "mode": { "type": "string", "enum": ["per_stat", "single_pool"] },
+        "vital_pool_id": { "type": "string" },
+        "critical_threshold_pct": { "type": "integer", "minimum": 0, "maximum": 100 }
+      }
+    },
+    "combat": {
+      "type": "object",
+      "properties": {
+        "grid_w": { "type": "integer", "minimum": 4 },
+        "grid_h": { "type": "integer", "minimum": 4 },
+        "speed_stat_id": { "type": "string" },
+        "speed_desc_intra_tick": { "type": "boolean" },
+        "charge_window_seconds": { "type": "number", "minimum": 1.0 },
+        "charge_stun_penalty": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "progression": { "type": "object" },
+    "pawn_assembly": {
+      "type": "object",
+      "properties": {
+        "canvas_width": { "type": "integer", "minimum": 16 },
+        "canvas_height": { "type": "integer", "minimum": 16 },
+        "layers": { "type": "array" }
+      }
+    }
+  }
+}

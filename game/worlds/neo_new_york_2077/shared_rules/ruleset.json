@@ -1,0 +1,42 @@
+{
+  "ruleset": {
+    "characteristics": [
+      { "id": "esprit", "label": "Esprit" },
+      { "id": "corps", "label": "Corps" },
+      { "id": "energie", "label": "Énergie" }
+    ],
+    "dice": {
+      "mode": "sum",
+      "count": 2,
+      "sides": 6,
+      "crit_fail_sum": 2,
+      "crit_success_sum": 12,
+      "default_dc": 11
+    },
+    "gauges": {
+      "mode": "per_stat",
+      "critical_threshold_pct": 40
+    },
+    "movement": {
+      "stat_id": "corps",
+      "stat_threshold": 4,
+      "skill_id": "caves_esquive",
+      "skill_threshold": 2,
+      "base_mp": 2,
+      "bonus_mp": 3
+    },
+    "combat": {
+      "grid_w": 8,
+      "grid_h": 8,
+      "speed_stat_id": "energie",
+      "speed_desc_intra_tick": false,
+      "charge_window_seconds": 10.0,
+      "charge_stun_penalty": 2,
+      "interposition_absorb": 2
+    },
+    "pawn_assembly": {
+      "canvas_width": 256,
+      "canvas_height": 526
+    }
+  }
+}

@@ -46,9 +46,9 @@ description: >-
 
 ### C. Décor Isométrique 2:1 (`4:3`, `1200×896`) → `game/assets/locations/<loc_id>.png`
 1. **Référence stricte obligatoire** : `game/assets/locations/box_garage.png`.
-2. **Contraintes d'échelle critiques** :
-   * Vue isométrique en coupe 3/4 de dessus (**grille 30° / 2:1**) flottant centrée sur fond uni `#141418`.
-   * Hauteur de mur standard ~2,45 m (pour que nos personnages affichés à **`162 px`** dans `870×650` correspondent exactement à ~1,75 m, soit ~2/3 de mur et ~1,75× un dossier de canapé/comptoir).
+2. **Contraintes d'échelle critiques (`Références/Exemple_decor.png`)** :
+   * Vue isométrique en coupe 3/4 de dessus (**grille 30° / 2:1**) centrée sur fond sombre.
+   * **Ratio universel quel que soit `grid_w × grid_h`** : 1 case iso `2:1` = `84×42 px`, 1 personnage affiché = **`81 px`** (`1,93×` la hauteur d'une case). Les portes mesurent ~`1,3×` la hauteur du pion, les fauteuils/bureaux ~`0,5×`. Pour les grandes salles (`grid_w > 12` ou `grid_h > 10`), conserver exactement ce ratio humain : `IsoStage3D` suit l'équipe automatiquement sans rétrécir les personnages.
    * **ZÉRO personnage, ZÉRO texte, ZÉRO interface**.
 3. **Post-traitement** :
    `python ".agents/skills/banlieue-asset-pipeline/scripts/process_banlieue_assets.py" --mode backdrop --src "<raw>" --dst "game/assets/locations/<loc_id>.png"`
@@ -64,3 +64,13 @@ description: >-
   2. Câbler les pièces dans `game/data/characters.json` (`"appearance"` + `"default_equipment"`), `game/data/equipment.json` (`"slot": "look_top" | "look_bottom"` + `"sprite"`), `game/data/timeline_encounters.json` (`"appearance"` des ennemis) ou `"backdrop"` / `"hotspots"` / `"lights"` dans les JSON de `game/data/maps/interiors/`. Conserver `"portrait"` intact (`1024×1024`).
   3. Lancer :
      `python ".agents/skills/banlieue-asset-pipeline/scripts/process_banlieue_assets.py" --mode validate --game-root "game"`
+
+---
+
+## 4. Mode Économie de Quota & Tokens (FinOps)
+
+1. **Planches groupées (`--mode slice_grid`)** : pour économiser jusqu'à 75 % du quota image, générer **4 portraits (`2×2`)** ou **4 à 6 pions en pied sur `#FF00FF` (`2×2` / `3×2`)** en **1 seul appel**, puis découper automatiquement :
+   ```powershell
+   python ".agents/skills/banlieue-asset-pipeline/scripts/process_banlieue_assets.py" --mode slice_grid --src "sheet.jpg" --out-dir "game/worlds/<world_id>/assets" --cols 3 --rows 2 --cell-kind pawn_modular --strip-standee --names bob douglas kevin kyra mistophe tromus
+   ```
+2. **Relais `Model="flash_lite"`** : toujours invoquer `image-generator` avec `Model="flash_lite"` (un prompt déjà rédigé n'a pas besoin d'un modèle lourd pour être relayé).

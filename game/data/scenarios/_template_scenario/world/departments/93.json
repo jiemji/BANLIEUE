@@ -9,7 +9,7 @@
   "subtitle": "Carte départementale modèle — 1 commune jouable",
   "map_width": 1000,
   "map_height": 760,
-  "backdrop": "res://assets/maps/map_93.png",
+  "backdrop": "assets/maps/map_93.png",
   "paper_tint": "#dbd2bd",
   "night_tint": "#191d26",
   "routes": [

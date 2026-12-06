@@ -1,0 +1,80 @@
+{
+  "id": "ryker_ss3_reveil",
+  "title": "Évasion de Ryker : Sous-Sol -3",
+  "subtitle": "NÉO-NEW-YORK 2077 · CYBER-CLINIQUE SS-3",
+  "era": "2077 · Baie de Néo-New-York",
+  "new_game_subtitle": "Réveil d'urgence en cryostase au Sous-Sol -3 de la prison sous-marine de Ryker.",
+  "squad_start_note": "Choisis tes 4 évadés parmi les 7 détenus du Bloc 4 (Alton, Bob, Douglas, Kevin, Kyra, Mistophe, Tromus).",
+  "synopsis": "Une onde sub-basse pirate éjecte votre bloc de cryostase au Sous-Sol -3 de Ryker. Survivez aux drones de stérilisation, piratez le terminal du médecin-chef et forcez le sas vers le Sous-Sol -2.",
+  "extends_rules": "../../shared_rules",
+  "allow_import_cassette": false,
+  "allow_companion_import": false,
+  "map_levels": [4],
+  "world_root_file": "",
+  "leader_char_id": "alton",
+  "squad_selection": {
+    "mode": "roster_pick",
+    "min_members": 1,
+    "max_members": 4,
+    "exact_count": 4,
+    "pool_ids": ["alton", "bob", "douglas", "kevin", "kyra", "mistophe", "tromus"]
+  },
+  "start_location": "ss3_01_cryo",
+  "intro_dialogue_id": "ryker_ss3_intro",
+  "title_backdrop": {
+    "location_id": "ss3_01_cryo",
+    "day_label": "Ryker SS-3 · Alarme Cryo",
+    "twilight_label": "Ryker SS-3 · Coupure Secteur",
+    "night_label": "Ryker SS-3 · Confinement"
+  },
+  "start_hierarchy": {
+    "zoom_level": 4,
+    "region_id": "",
+    "department_id": "",
+    "city_id": "",
+    "location_id": "ss3_01_cryo"
+  },
+  "start_state": {
+    "phase": "day",
+    "clock_minutes": 45,
+    "resources": {
+      "eurodollars": 0,
+      "alerte_pss": 1,
+      "cyber_sync": 10
+    },
+    "stash_label": "CASIER CRYO",
+    "stash_items": [
+      "pistolet_seringue"
+    ],
+    "initial_hint": "Libère-toi du Bloc Cryo puis explore le Bloc Opératoire ou le Labo Neuro.",
+    "opening_log_with_arch": "00:45 — {leader_name} ({archetype_title}) est éjecté de stase au SS-3.",
+    "opening_log_default": "00:45 — Éjection d'urgence au Sous-Sol -3 de Ryker.",
+    "recruit_log_template": "{name} rejoint l'évasion !"
+  },
+  "phase_transitions": {
+    "twilight_button_label": "Passer en Confinement",
+    "twilight_clock_minutes": 90,
+    "night_clock_minutes": 120,
+    "sas_overlay_text": "CONFINEMENT P.S.S.\n\nLes portes blindées se verrouillent et l'éclairage passe en rouge d'urgence.",
+    "night_arrival_log": "02:00 — Confinement général actif dans l'Under-Ryker."
+  },
+  "travel_modifiers": [],
+  "endings": {
+    "banner_title": "PILOTE SS-3 ACHEVÉ — Évasion de Ryker",
+    "replay_button_label": "Rejouer le Réveil SS-3",
+    "outcome_labels": {
+      "social_win": "Drones neutralisés, voie libre vers le Sas",
+      "escaped": "Sortie réussie vers le Sous-Sol -2",
+      "default": "Fin de la séquence SS-3"
+    },
+    "status_notes": [
+      {
+        "label": "Pass biométrique N1",
+        "if_flag": "has_pass_biometrique_n1",
+        "true_text": "Récupéré sur le terminal Sarah.Exe",
+        "false_text": "Non récupéré (passage forcé)"
+      }
+    ],
+    "footer_text": "Néo-New-York 2077 — Monde autonome généré par Atelier Univers."
+  }
+}

@@ -161,3 +161,27 @@ python "e:\JDR\BANLIEUE\.agents\skills\banlieue-asset-pipeline\scripts\process_b
 * **Validation `0` erreur** : toujours passer `--mode validate` avant de commiter ; vérifie tous les liens `dialogue_id`, `interior_file`, `portrait`, `256×526` RGBA à coins transparents et `res://` existants.
 * **Import de Cassette (Option 3A)** : si tu souhaites que le scénario accepte les sauvegardes d'un autre épisode, garde les identifiants de base des 10 compétences dans `rules/skills.json` et `allow_import_cassette: true` dans `scenario.json`.
 * **GDScript strict dans `scripts/*.gd`** : le validateur interdit l'opérateur `:=` sur toute valeur `Variant` (`.get(...)`, `.call(...)`, `JSON.parse_string(...)`, indexation `[...]`) — toujours typer explicitement (`var val: String = str(...)`).
+
+---
+
+## 5. Architecture Mondes Isolés & Moteur Paramétrique (v0.13+)
+
+* **Mondes autonomes (`game/worlds/<world_id>/`) & mods utilisateur** :
+  * Chaque monde peut vivre dans `game/worlds/<world_id>/` (avec `world.json`, `shared_rules/`, `assets/`, `scenarios/`), ou en externe dans `user://worlds/<world_id>/` et `user://packs/*.pck` montés automatiquement au démarrage par `DataLoader`.
+  * Le préfixe `world://` résout un chemin relatif à la racine du monde actif.
+* **`ruleset.json` paramétrique** :
+  * `dice` : `mode` (`"sum"`, `"d100_under"`, `"pool"`), `count`, `sides`, `crit_fail_sum`, `crit_success_sum`, `pool_hit_min`.
+  * `gauges` : `mode` (`"per_stat"` ou `"single_pool"` avec `vital_pool_id`), `critical_threshold_pct`.
+  * `combat` : `grid_w`, `grid_h`, `speed_stat_id`, `speed_desc_intra_tick`, `charge_window_seconds`, `charge_stun_penalty`, `interposition_absorb`.
+  * `pawn_assembly` : `canvas_width`, `canvas_height`, `layers[]` pour personnaliser l'assemblage des pions modulaires.
+* **`ai_profiles.json`** : profils IA déclaratifs (`prefer_cover`, `can_charge`, `preferred_range`, `fallback_action`).
+* **`theme.json` & `locales/<lang>.json`** :
+  * `theme.json` supporte `phases` (couleurs/énergies soleil, ambiance, fond, `night_mix`, `room_night`), `post_process` (`enabled`, `grain_scale`), `fonts` (`main`, `base_size`), `gauge_colors`, `action_tier_colors`.
+  * `locales/<lang>.json` fournit les traductions UI via `DataLoader.tr_ui(key, fallback, params)`.
+* **Extensions scriptées (`EffectRegistry` + `world_bootstrap.gd`)** :
+  * Un monde peut fournir `world_bootstrap.gd` avec `register_world_extensions(registry)` pour enregistrer des conditions/effets personnalisés (`EffectRegistry.register_condition`, `EffectRegistry.register_effect`).
+* **Validation neutre (`tools/validate_world.py`)** :
+  ```powershell
+  python "e:\JDR\BANLIEUE\tools\validate_world.py"
+  python "e:\JDR\BANLIEUE\tools\validate_world.py" --world banlieue_1982
+  ```

@@ -1,0 +1,39 @@
+{
+  "default_names": ["Vex", "Kestrel", "Nova", "Reyes"],
+  "portraits": [
+    {
+      "id": "default_runner",
+      "label": "Sujet Cryo #04",
+      "portrait": "res://assets/engine_defaults/default_portrait.png",
+      "head": "res://assets/engine_defaults/default_pawn.png",
+      "default_top": "res://assets/engine_defaults/default_pawn.png",
+      "default_bottom": "res://assets/engine_defaults/default_pawn.png"
+    }
+  ],
+  "archetypes": [
+    {
+      "id": "survivant_harlem",
+      "title": "Évadé d'Harlem",
+      "subtitle": "Robuste et débrouillard dans les conduits",
+      "story": "Arrêté après le carnage d'Harlem et jeté en cryostase au Sous-Sol -3 de Ryker.",
+      "specialty_id": "interposition",
+      "characteristics": { "esprit": 3, "corps": 5, "energie": 4 },
+      "skills": { "baston_pression": 2, "caves_esquive": 1, "systeme_d": 1 },
+      "default_equipment": { "tenue_corps": "combinaison_detenu", "arme_poing": "scalpel_thermique" },
+      "start_resources": { "eurodollars": 20, "alerte_pss": 1, "cyber_sync": 15 },
+      "start_flags": { "origin_harlem": true }
+    },
+    {
+      "id": "netrunner_grille",
+      "title": "Pirate de Bed-Stuy",
+      "subtitle": "Capte les fréquences de Lil' Z-RO et casse les sas",
+      "story": "Ancien pirate de fréquences de Bed-Stuy réveillé par l'onde sub-basse de The Cypher.",
+      "specialty_id": "surcharge_cyber",
+      "characteristics": { "esprit": 5, "corps": 3, "energie": 4 },
+      "skills": { "hack_reseau": 2, "observation": 1, "sang_froid": 1 },
+      "default_equipment": { "tenue_corps": "combinaison_detenu", "outil_cyber": "pistolet_seringue" },
+      "start_resources": { "eurodollars": 50, "alerte_pss": 1, "cyber_sync": 25 },
+      "start_flags": { "origin_bedstuy": true }
+    }
+  ]
+}

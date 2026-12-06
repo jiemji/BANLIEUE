@@ -14,6 +14,11 @@ const PawnActor3DScript: GDScript = preload("res://scripts/world/pawn_actor_3d.g
 const IsoCombatStage3DScript: GDScript = preload("res://scripts/world/iso_combat_stage_3d.gd")
 const ToonPropMaterial: ShaderMaterial = preload("res://shaders/toon_prop_3d_material.tres")
 
+const REF_TILE_H: float = 42.0
+const PAWN_TO_TILE_H_RATIO_BACKDROP: float = 81.0 / 42.0
+const PAWN_TO_TILE_H_RATIO_MODULAR: float = 56.0 / 42.0
+const REF_MODULAR_ORTHO_SIZE: float = 14.8
+
 @onready var _world_env: WorldEnvironment = %WorldEnvironment
 @onready var _sun_light: DirectionalLight3D = %SunLight
 @onready var _camera_rig: Node3D = %CameraRig
@@ -42,7 +47,7 @@ var pending_exit: Dictionary = {}
 var input_blocked: bool = false
 var combat_input_blocked: bool = false
 
-var train_fantome_active: bool = false
+var active_stage_fx: Dictionary = {}
 var train_x_progress: float = -2.0
 var _train_node: Node3D = null
 var _pulse_time: float = 0.0
@@ -242,7 +247,7 @@ func _rebuild_combat_focus_restore(loc: Dictionary) -> void:
 
 func set_location(loc_id: String) -> void:
 	current_loc_id = loc_id
-	train_fantome_active = false
+	active_stage_fx.clear()
 	var loc: Dictionary = DataLoader.get_location(loc_id)
 	_tile_w = float(loc.get("tile_w", 86.0))
 	_tile_h = float(loc.get("tile_h", 43.0))
@@ -264,18 +269,21 @@ func set_location(loc_id: String) -> void:
 	pending_hotspot = {}
 	pending_exit = {}
 
+	var is_large_room: bool = (grid_w > 12 or grid_h > 10)
 	var cam_var: Variant = loc.get("camera", {})
 	if cam_var is Dictionary:
 		var cd: Dictionary = cam_var as Dictionary
 		_cam_zoom = float(cd.get("default_zoom", 1.0))
 		_cam_min_zoom = float(cd.get("min_zoom", 0.70))
 		_cam_max_zoom = float(cd.get("max_zoom", 1.60))
-		_cam_follow_squad = bool(cd.get("follow_squad", false))
+		_cam_follow_squad = bool(cd.get("follow_squad", is_large_room))
 	else:
 		_cam_zoom = 1.0
 		_cam_min_zoom = 0.75
 		_cam_max_zoom = 1.50
-		_cam_follow_squad = false
+		_cam_follow_squad = is_large_room
+	if is_large_room:
+		_cam_min_zoom = minf(_cam_min_zoom, clampf(10.0 / float(maxi(grid_w, grid_h)), 0.35, 0.70))
 
 	_manual_pan_offset = Vector3.ZERO
 	_pan_dragging = false
@@ -313,16 +321,16 @@ func sync_active_group_from_state() -> void:
 	_sync_pawn_actors()
 	queue_redraw()
 
-func trigger_train_fantome() -> void:
-	train_fantome_active = true
-	train_x_progress = -3.0
+func clear_stage_fx() -> void:
+	active_stage_fx.clear()
 	queue_redraw()
 
 func trigger_stage_fx(fx_id: String) -> void:
-	if fx_id == "passing_train" or fx_id == "train_fantome":
-		trigger_train_fantome()
-	else:
-		queue_redraw()
+	if fx_id != "":
+		active_stage_fx[fx_id] = true
+		if fx_id == "passing_train":
+			train_x_progress = -3.0
+	queue_redraw()
 
 func queue_redraw() -> void:
 	if _overlay_control != null and is_instance_valid(_overlay_control):
@@ -372,7 +380,7 @@ func _apply_camera_transform() -> void:
 		_camera.v_offset = 27.0 / (ppm * z_bd)
 		return
 
-	var base_ortho: float = clampf(float(maxi(grid_w, grid_h)) * 1.48, 10.5, 20.0)
+	var base_ortho: float = REF_MODULAR_ORTHO_SIZE
 	if _title_backdrop_mode:
 		_camera_rig.position = Vector3.ZERO
 		_camera_rig.rotation.y = _cam_yaw_rad
@@ -396,25 +404,26 @@ func _apply_camera_transform() -> void:
 	_camera.v_offset = -_camera.size * (27.0 / 720.0)
 
 func _sync_atmosphere_and_lighting() -> void:
-	var is_night: bool = (GameState.phase == "night")
-	var night_val: float = 1.0 if is_night else (0.45 if GameState.phase == "twilight" else 0.0)
+	var pcfg: Dictionary = DataLoader.get_phase_visual_config(GameState.phase)
+	var is_night: bool = bool(pcfg.get("room_night", false))
+	var night_val: float = float(pcfg.get("night_mix", 0.0))
 	ToonPropMaterial.set_shader_parameter(&"night_mix", night_val)
 	if _room_night_cached != is_night and not _room_refs.is_empty():
 		_room_night_cached = is_night
 		Prop3DFactoryScript.update_room_night_state(_room_refs, is_night)
 
 	if _sun_light != null:
-		_sun_light.light_color = Color(0.54, 0.64, 0.92) if is_night else Color(1.0, 0.96, 0.88)
-		_sun_light.light_energy = 0.68 if is_night else 1.35
+		_sun_light.light_color = pcfg.get("sun_color", Color(1.0, 0.96, 0.88)) as Color
+		_sun_light.light_energy = float(pcfg.get("sun_energy", 1.35))
 
 	if _world_env != null and _world_env.environment != null:
 		var env: Environment = _world_env.environment
 		if _is_backdrop_mode:
-			env.background_color = Color(0.078, 0.078, 0.094)
+			env.background_color = pcfg.get("backdrop_bg_color", Color(0.078, 0.078, 0.094)) as Color
 		else:
-			env.background_color = Color(0.05, 0.06, 0.09) if is_night else Color(0.10, 0.11, 0.14)
-		env.ambient_light_color = Color(0.32, 0.38, 0.56) if is_night else Color(0.76, 0.78, 0.84)
-		env.ambient_light_energy = 0.45 if is_night else 0.62
+			env.background_color = pcfg.get("bg_color", Color(0.10, 0.11, 0.14)) as Color
+		env.ambient_light_color = pcfg.get("ambient_color", Color(0.76, 0.78, 0.84)) as Color
+		env.ambient_light_energy = float(pcfg.get("ambient_energy", 0.62))
 
 func _process(delta: float) -> void:
 	if not visible:
@@ -496,7 +505,7 @@ func _step_ghost_train_3d(delta: float) -> void:
 			if fxv is Dictionary and str((fxv as Dictionary).get("type", "")) == "passing_train":
 				persist_train_flag = str((fxv as Dictionary).get("persist_if_night_flag", ""))
 
-	var show_train: bool = train_fantome_active or (is_night and persist_train_flag != "" and GameState.has_flag(persist_train_flag))
+	var show_train: bool = bool(active_stage_fx.get("passing_train", false)) or (is_night and persist_train_flag != "" and GameState.has_flag(persist_train_flag))
 	if show_train:
 		train_x_progress += delta * 2.1
 		if train_x_progress > float(grid_w) + 2.5:
@@ -645,7 +654,7 @@ func _handle_exploration_click(screen_pos: Vector2) -> void:
 		var crect: Rect2 = actor_c.call("get_screen_bounds", _camera) as Rect2
 		if crect.has_point(screen_pos):
 			squad_member_clicked.emit(int(cand.get("gid", 0)), str(cand.get("cid", "")))
-			AudioRadio.play_cassette_click()
+			AudioEngine.play_cassette_click()
 			get_viewport().set_input_as_handled()
 			return
 
@@ -670,7 +679,7 @@ func _handle_exploration_click(screen_pos: Vector2) -> void:
 				"grid_y": stand_gy,
 				"dialogue_id": str(npc.get("dialogue_id", ""))
 			}
-			AudioRadio.play_cassette_click()
+			AudioEngine.play_cassette_click()
 			get_viewport().set_input_as_handled()
 			return
 
@@ -691,7 +700,7 @@ func _handle_exploration_click(screen_pos: Vector2) -> void:
 					pawn_target_pos = Vector2(hx, hy)
 					pending_hotspot = hs
 					pending_exit = {}
-					AudioRadio.play_cassette_click()
+					AudioEngine.play_cassette_click()
 					get_viewport().set_input_as_handled()
 					return
 
@@ -709,7 +718,7 @@ func _handle_exploration_click(screen_pos: Vector2) -> void:
 					pawn_target_pos = Vector2(clampf(ex_gx, 0.5, float(grid_w) - 0.5), clampf(ex_gy, 1.2, float(grid_h) - 0.5))
 					pending_hotspot = {}
 					pending_exit = ex
-					AudioRadio.play_cassette_click()
+					AudioEngine.play_cassette_click()
 					get_viewport().set_input_as_handled()
 					return
 
@@ -768,7 +777,9 @@ func _sync_pawn_actors() -> void:
 	var loc: Dictionary = DataLoader.get_location(current_loc_id)
 	var is_night: bool = (GameState.phase == "night")
 	var low_moral: bool = GameState.get_lowest_moral() <= 40
-	var target_h_px: float = 162.0 if _is_backdrop_mode else 112.0
+	var pawn_scale: float = float(loc.get("pawn_scale", DataLoader.get_ruleset_value("pawn_assembly.scale", 1.0)))
+	var base_ratio: float = PAWN_TO_TILE_H_RATIO_BACKDROP if _is_backdrop_mode else PAWN_TO_TILE_H_RATIO_MODULAR
+	var target_h_px: float = _tile_h * base_ratio * maxf(0.25, pawn_scale)
 	var cam_basis: Basis = _get_cam_basis()
 
 	var offsets: Array[Vector2] = [

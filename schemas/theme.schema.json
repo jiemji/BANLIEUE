@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "theme.schema.json",
+  "title": "World/Scenario Theme",
+  "type": "object",
+  "properties": {
+    "colors": { "type": "object" },
+    "features": { "type": "object" },
+    "fonts": {
+      "type": "object",
+      "properties": {
+        "main": { "type": "string" },
+        "base_size": { "type": "integer", "minimum": 8 }
+      }
+    },
+    "phases": { "type": "object" },
+    "post_process": {
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "grain_scale": { "type": "number", "minimum": 0.0 }
+      }
+    },
+    "gauge_colors": { "type": "object" },
+    "action_tier_colors": { "type": "object" }
+  }
+}

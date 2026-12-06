@@ -1,0 +1,66 @@
+>>> FICHE DE PERSONNAGE CYBERPUNK 2020 <<<
+
+> IDENTITÉ
+--------------------------------------------------
+Nom        : douglasJunior
+Pseudonyme : nyctalope
+
+Rôle       : Corporate (Le Corporate excelle dans la communication sociale (persuasion) et a une grande influence. Il maîtrise l'analyse financière (marché boursier), possède une solide éducation et est expert dans la recherche d'informations. Il maintient un style et une apparence professionnelle.)
+Titre      : Haut Dirigeant
+
+Compétences Spéciales (niv. 10) : Ressources : Cette capacité représente l'aptitude à commander les ressources de sa corporation (gardes du corps, véhicules, argent, etc.). Elle est utilisée comme une compétence de persuasion basée sur l'ampleur des ressources demandées.
+
+Histoire   : Votre spécialité est le 'downsizing' (licenciement massif). Vous êtes détesté par des milliers de personnes, ce qui fait de vous une cible.
+
+> HISTOIRE
+--------------------------------------------------
+Style vestimentaire : Costume sur mesure en vraie laine ou soie, coupe italienne ajustée. Accessoires en métaux précieux comme une montre ou des boutons de manchette. Le luxe affiché signale ostensiblement la réussite financière et une position dominante dans la hiérarchie.
+
+Coiffure            : Cheveux blancs et gris coiffés pour imiter les veinures du marbre. Aspect froid et statutaire.
+
+Accessoire          : Cravate en soie rouge Portée le jour où vous avez trahi votre mentor pour prendre sa place.
+
+Origine ethnique    : Européen
+Langue maternelle   : French, German, English, Spanish, Italian, Greek, Danish, Dutch, Norwegian, Swedish, Finnish
+
+Enfance             : Au cœur de la Combat Zone
+Adelphe(s)          : Vous êtes enfant unique
+Destin Familial     : Vos 2 parents sont vivants.La famille a été exilée ou chassée de sa maison/nation/corporation
+
+> ATTRIBUTS
+--------------------------------------------------
+Puissance   : 8
+Reflexes    : 7
+Sang-Froid  : 8
+Classe      : 9
+Esprit      : 5
+Intelligence: 6
+Technique   : 4
+Humanité    : 50
+
+> COMPÉTENCES
+--------------------------------------------------
+[INTELLIGENCE]
+  - Perspicacité             : 1
+
+[CLASSE]
+  - Esthétique               : 10
+
+[RÉFLEXES]
+  - Couteau                  : 5
+
+[SANG-FROID]
+  - Intimidation             : 4
+
+[PUISSANCE]
+  - Escalade                 : 4
+
+[ESPRIT]
+  - Persuasion               : 10
+  - Sociabilité              : 5
+
+> BUDGET
+--------------------------------------------------
+Fonds d'équipement : 80000 D$
+Epargne            : 8000 D$
+Salaire Mensuel    : 12000 D$

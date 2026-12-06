@@ -9,18 +9,18 @@
     {
       "id": "player_01",
       "label": "Parka quartier",
-      "portrait": "res://assets/portraits/leader.png",
-      "head": "res://assets/modular/heads/leader.png",
-      "default_top": "res://assets/modular/tops/parka_dalle.png",
-      "default_bottom": "res://assets/modular/bottoms/jean_gris_training.png"
+      "portrait": "assets/portraits/leader.png",
+      "head": "assets/modular/heads/leader.png",
+      "default_top": "assets/modular/tops/parka_dalle.png",
+      "default_bottom": "assets/modular/bottoms/jean_gris_training.png"
     },
     {
       "id": "player_02",
       "label": "Blouson jean",
-      "portrait": "res://assets/portraits/player_03.png",
-      "head": "res://assets/modular/heads/player_03.png",
-      "default_top": "res://assets/modular/tops/blouson_jean.png",
-      "default_bottom": "res://assets/modular/bottoms/pantalon_velours_ville.png"
+      "portrait": "assets/portraits/player_03.png",
+      "head": "assets/modular/heads/player_03.png",
+      "default_top": "assets/modular/tops/blouson_jean.png",
+      "default_bottom": "assets/modular/bottoms/pantalon_velours_ville.png"
     }
   ],
   "archetypes": [
@@ -42,9 +42,6 @@
       "specialty_name": "Réflexe de rue",
       "specialty_desc": "Retarde la patrouille (+2 crans) et ouvre l'échappée.",
       "bonus_summary": "+5 F, Esquive +3, Trousseau",
-      "francs_bonus": 5,
-      "faveurs_bonus": 0,
-      "aura_bonus": 0,
       "age": 18,
       "home_location": "lieu_depart",
       "characteristics": {
@@ -65,7 +62,10 @@
       },
       "start_flags": [
         "bg_debrouille"
-      ]
+      ],
+      "resource_bonuses": {
+        "francs": 5
+      }
     },
     {
       "id": "arch_tchatche",
@@ -85,9 +85,6 @@
       "specialty_name": "Baratin / Moquerie",
       "specialty_desc": "Casse la charge adverse et repousse l'ennemi (+2 crans).",
       "bonus_summary": "+1 Faveur, Tchatche +3, Badge radio",
-      "francs_bonus": 0,
-      "faveurs_bonus": 1,
-      "aura_bonus": 0,
       "age": 18,
       "home_location": "lieu_depart",
       "characteristics": {
@@ -108,7 +105,10 @@
       },
       "start_flags": [
         "bg_tchatche"
-      ]
+      ],
+      "resource_bonuses": {
+        "faveurs": 1
+      }
     }
   ]
 }

@@ -51,8 +51,8 @@
           "tags": [
             "drone"
           ],
-          "portrait": "res://assets/portraits/so_agent.png",
-          "sprite": "res://assets/pawns/player_02_pawn.png",
+          "portrait": "assets/portraits/so_agent.png",
+          "sprite": "assets/pawns/player_02_pawn.png",
           "characteristics": {
             "intellect": 3,
             "vigueur": 3,
@@ -75,14 +75,14 @@
           "has_counter_interrupt": false,
           "counter_label": "",
           "charge_attack": {
-            "log": "💥 {enemy} percute {target} (-7 Bouclier) !",
+            "log": "💥 {enemy} percute {target} (-2 Vigueur) !",
             "effects": [
               {
                 "op": "modify_moral",
                 "target": "target_ally",
                 "amount": -2,
                 "use_shield": true,
-                "stat": "mind"
+                "stat": "body"
               }
             ]
           },

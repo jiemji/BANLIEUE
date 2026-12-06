@@ -1,13 +1,17 @@
 {
-  "default_names": ["Vega", "Nova", "Kestrel"],
+  "default_names": [
+    "Vega",
+    "Nova",
+    "Kestrel"
+  ],
   "portraits": [
     {
       "id": "cmd_01",
       "label": "Officier passerelle",
-      "portrait": "res://assets/portraits/leader.png",
-      "head": "res://assets/modular/heads/leader.png",
-      "default_top": "res://assets/modular/tops/parka_dalle.png",
-      "default_bottom": "res://assets/modular/bottoms/jean_gris_training.png"
+      "portrait": "assets/portraits/leader.png",
+      "head": "assets/modular/heads/leader.png",
+      "default_top": "assets/modular/tops/parka_dalle.png",
+      "default_bottom": "assets/modular/bottoms/jean_gris_training.png"
     }
   ],
   "archetypes": [
@@ -29,13 +33,29 @@
       "specialty_name": "Contre-Mesure IA",
       "specialty_desc": "Ralentit le drone (+2 crans).",
       "bonus_summary": "+30 Cr, Piratage +2",
-      "resource_bonuses": { "credits": 30 },
+      "resource_bonuses": {
+        "credits": 30
+      },
       "age": 31,
       "home_location": "pont_commandement",
-      "characteristics": { "intellect": 4, "vigueur": 3, "react": 4 },
-      "skills": { "piratage": 2, "laser": 2, "pilote": 2 },
-      "default_equipment": { "combinaison": "combinaison_eva", "arme_energie": "", "implant": "implant_cortex" },
-      "start_flags": ["bg_cyber"]
+      "characteristics": {
+        "intellect": 4,
+        "vigueur": 3,
+        "react": 4
+      },
+      "skills": {
+        "piratage": 2,
+        "laser": 2,
+        "pilote": 2
+      },
+      "default_equipment": {
+        "combinaison": "combinaison_eva",
+        "arme_energie": "",
+        "implant": "implant_cortex"
+      },
+      "start_flags": [
+        "bg_cyber"
+      ]
     }
   ]
 }

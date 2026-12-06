@@ -2,21 +2,45 @@
 class_name ProgressionService
 extends RefCounted
 
-## Retourne le coût en XP du prochain rang de compétence (-1 si plafond +5 atteint).
+static func get_progression_bounds() -> Vector2i:
+	var p_v: Variant = DataLoader.get_ruleset_value("progression", {})
+	if p_v is Dictionary:
+		var pd: Dictionary = p_v as Dictionary
+		return Vector2i(int(pd.get("skill_min", -3)), int(pd.get("skill_max", 5)))
+	return Vector2i(-3, 5)
+
+## Retourne le coût en XP du prochain rang de compétence (-1 si plafond atteint).
 static func get_skill_upgrade_cost(current_val: int, is_new_learn: bool = false) -> int:
-	if current_val >= 5:
+	var p_v: Variant = DataLoader.get_ruleset_value("progression", {})
+	var pd: Dictionary = p_v as Dictionary if (p_v is Dictionary) else {}
+	var sk_max: int = int(pd.get("skill_max", 5))
+	if current_val >= sk_max:
 		return -1
 	if current_val < 0:
-		return 30
+		return int(pd.get("below_zero_cost", 30))
+	if current_val == 0 and is_new_learn:
+		return int(pd.get("new_learn_cost", 50))
+	var c_v: Variant = pd.get("costs_by_rank", {})
+	if c_v is Dictionary:
+		var cd: Dictionary = c_v as Dictionary
+		var s_key: String = str(current_val)
+		if cd.has(s_key):
+			return int(cd.get(s_key, 40))
+		if cd.has(current_val):
+			return int(cd.get(current_val, 40))
+	elif c_v is Array:
+		var ca: Array = c_v as Array
+		if current_val >= 0 and current_val < ca.size():
+			return int(ca[current_val])
 	if current_val == 0:
-		return 50 if is_new_learn else 40
+		return 40
 	if current_val == 1:
 		return 60
 	if current_val == 2:
 		return 90
 	if current_val == 3:
 		return 130
-	return 180
+	return int(pd.get("default_high_cost", 180))
 
 ## Somme les bonus/malus d'une stat sur les équipements portés.
 static func sum_equipment_stat_mod(equipped_ids: Array[String], stat_key: String) -> int:
@@ -96,8 +120,9 @@ static func upgrade_member_skill(gs: Node, char_id: String, skill_id: String) ->
 	var prog: Dictionary = gs.call("get_member_progression", char_id) as Dictionary
 	var sk_var: Variant = prog.get("skills", {})
 	var sk_d: Dictionary = sk_var as Dictionary if sk_var is Dictionary else {}
-	var cur_val: int = clampi(int(sk_d.get(skill_id, 0)), -3, 5)
-	if cur_val >= 5:
+	var bounds: Vector2i = get_progression_bounds()
+	var cur_val: int = clampi(int(sk_d.get(skill_id, 0)), bounds.x, bounds.y)
+	if cur_val >= bounds.y:
 		return false
 	var cdef: Dictionary = DataLoader.get_character(char_id)
 	var profile_sk_var: Variant = cdef.get("skills", {})

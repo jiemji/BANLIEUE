@@ -260,13 +260,13 @@ func _sync_mute_button() -> void:
 		_btn_mute.text = "Son: OFF" if SettingsManager.muted else "Son: ON"
 
 func _on_mute_pressed() -> void:
-	AudioRadio.toggle_mute()
+	AudioEngine.toggle_mute()
 	_sync_mute_button()
 
 func _on_zap_pressed() -> void:
 	var idx: int = GameState.cycle_station()
 	_radio_line_idx = (_radio_line_idx + 1) % 2
-	AudioRadio.play_radio_zap()
+	AudioEngine.play_radio_zap()
 	radio_zapped.emit(idx)
 	refresh()
 
@@ -368,13 +368,8 @@ func refresh() -> void:
 			stat_parts.append("%s: %d" % [body_lbl_dyn, GameState.get_total_group_body()])
 		_lbl_stats.text = "  |  ".join(stat_parts)
 	else:
-		var cur_sfx: String = DataLoader.get_ui_string("resource_currency_suffix", "F")
-		var fav_lbl: String = DataLoader.get_ui_string("resource_favors_label", "Faveurs")
-		var body_lbl: String = DataLoader.get_ui_string("resource_body_label", "Corps")
-		var not_lbl: String = DataLoader.get_ui_string("resource_notoriety_label", "Notoriété")
-		_lbl_stats.text = "%d %s  |  %s: %d  |  %s: %d  |  %s: %d" % [
-			GameState.francs, cur_sfx, fav_lbl, GameState.faveurs, body_lbl, GameState.get_total_group_body(), not_lbl, GameState.notoriete
-		]
+		var body_lbl: String = DataLoader.get_ui_string("resource_body_label", DataLoader.get_characteristic_label(DataLoader.get_body_stat_id()))
+		_lbl_stats.text = "%s: %d" % [body_lbl, GameState.get_total_group_body()]
 
 	# Rafraîchir groupes
 	for c in _groups_box.get_children():

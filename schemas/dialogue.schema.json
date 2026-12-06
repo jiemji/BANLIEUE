@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "dialogue.schema.json",
+  "title": "Dialogue Graph",
+  "type": "object",
+  "required": ["id", "nodes"],
+  "properties": {
+    "id": { "type": "string", "minLength": 1 },
+    "speaker": { "type": "string" },
+    "start_node": { "type": "string" },
+    "nodes": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["text"],
+        "properties": {
+          "text": { "type": "string" },
+          "speaker": { "type": "string" },
+          "choices": { "type": "array", "items": { "type": "object" } },
+          "effects": { "type": "object" }
+        }
+      }
+    }
+  }
+}

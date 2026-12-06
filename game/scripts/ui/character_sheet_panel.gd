@@ -80,7 +80,7 @@ func _cycle_member(step: int) -> void:
 		idx = 0
 	var next_idx: int = (idx + step + GameState.squad_members.size()) % GameState.squad_members.size()
 	_active_char_id = GameState.squad_members[next_idx]
-	AudioRadio.play_cassette_click()
+	AudioEngine.play_cassette_click()
 	refresh()
 
 func _build_ui() -> void:
@@ -361,7 +361,7 @@ func _rebuild_tabs() -> void:
 			b.theme_type_variation = &"ButtonAccent"
 		var cid_cap: String = cid
 		b.pressed.connect(func() -> void:
-			AudioRadio.play_cassette_click()
+			AudioEngine.play_cassette_click()
 			_active_char_id = cid_cap
 			refresh()
 		)
@@ -489,7 +489,7 @@ func _rebuild_skills(xp_avail: int, prog: Dictionary, cdef: Dictionary) -> void:
 			var sid_cap: String = sid
 			btn_up.pressed.connect(func() -> void:
 				if GameState.upgrade_member_skill(_active_char_id, sid_cap):
-					AudioRadio.play_cassette_click()
+					AudioEngine.play_cassette_click()
 					refresh()
 			)
 		row.add_child(btn_up)
@@ -534,7 +534,7 @@ func _rebuild_equipment(prog: Dictionary) -> void:
 			var sl_cap: String = sl
 			btn_rm.pressed.connect(func() -> void:
 				if GameState.unequip_slot(_active_char_id, sl_cap):
-					AudioRadio.play_cassette_click()
+					AudioEngine.play_cassette_click()
 					refresh()
 			)
 			row.add_child(btn_rm)
@@ -574,7 +574,7 @@ func _rebuild_stash() -> void:
 		var iid_cap: String = iid
 		btn_eq.pressed.connect(func() -> void:
 			if GameState.equip_item(_active_char_id, iid_cap):
-				AudioRadio.play_cassette_click()
+				AudioEngine.play_cassette_click()
 				refresh()
 		)
 		row.add_child(btn_eq)

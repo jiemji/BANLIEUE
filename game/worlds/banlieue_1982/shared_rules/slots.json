@@ -1,0 +1,20 @@
+{
+  "equipment_slots": [
+    {
+      "id": "look_top",
+      "label": "Haut / Veste"
+    },
+    {
+      "id": "look_bottom",
+      "label": "Bas / Chaussures"
+    },
+    {
+      "id": "tool",
+      "label": "Outil"
+    },
+    {
+      "id": "fetish",
+      "label": "Fétiche"
+    }
+  ]
+}

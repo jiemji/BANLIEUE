@@ -1,0 +1,61 @@
+{
+  "colors": {
+    "bg_panel": "#080d14f2",
+    "bg_side": "#0b121ced",
+    "bg_card": "#0f1824fa",
+    "border_primary": "#00e5ff",
+    "border_secondary": "#24384d",
+    "accent_primary": "#ff2a5f",
+    "accent_secondary": "#00e5ff",
+    "text_primary": "#eaf4f8",
+    "text_muted": "#8aa4bc"
+  },
+  "gauge_colors": {
+    "esprit": "#00e5ff",
+    "corps": "#ff2a5f",
+    "energie": "#ff7a00"
+  },
+  "action_tier_colors": {
+    "fast": "#00e5ff",
+    "standard": "#5b8cff",
+    "heavy": "#ff7a00"
+  },
+  "features": {
+    "show_radio_widget": false,
+    "show_aura_in_hud": false,
+    "cold_wave_ambience": false
+  },
+  "post_process": {
+    "enabled": true,
+    "grain_scale": 0.35
+  },
+  "phases": {
+    "day": {
+      "night_mix": 0.2,
+      "room_night": false,
+      "sun_color": "#7ec8e3",
+      "sun_energy": 1.15,
+      "bg_color": "#080d14",
+      "ambient_color": "#4f6d82",
+      "ambient_energy": 0.58
+    },
+    "twilight": {
+      "night_mix": 0.6,
+      "room_night": true,
+      "sun_color": "#d94f6d",
+      "sun_energy": 0.85,
+      "bg_color": "#12090e",
+      "ambient_color": "#613646",
+      "ambient_energy": 0.48
+    },
+    "night": {
+      "night_mix": 1.0,
+      "room_night": true,
+      "sun_color": "#ff2a5f",
+      "sun_energy": 0.72,
+      "bg_color": "#0d0407",
+      "ambient_color": "#59222c",
+      "ambient_energy": 0.42
+    }
+  }
+}

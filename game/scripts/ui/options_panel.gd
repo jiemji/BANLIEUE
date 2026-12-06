@@ -77,7 +77,7 @@ func _build_ui() -> void:
 	_btn_windowed.text = "Fenêtré"
 	_btn_windowed.custom_minimum_size = Vector2(130, 34)
 	_btn_windowed.pressed.connect(func() -> void:
-		AudioRadio.play_cassette_click()
+		AudioEngine.play_cassette_click()
 		SettingsManager.set_fullscreen(false)
 	)
 	row_disp.add_child(_btn_windowed)
@@ -85,7 +85,7 @@ func _build_ui() -> void:
 	_btn_fullscreen.text = "Plein écran"
 	_btn_fullscreen.custom_minimum_size = Vector2(130, 34)
 	_btn_fullscreen.pressed.connect(func() -> void:
-		AudioRadio.play_cassette_click()
+		AudioEngine.play_cassette_click()
 		SettingsManager.set_fullscreen(true)
 	)
 	row_disp.add_child(_btn_fullscreen)
@@ -113,7 +113,7 @@ func _build_ui() -> void:
 	_btn_mute.custom_minimum_size = Vector2(160, 34)
 	_btn_mute.pressed.connect(func() -> void:
 		SettingsManager.set_muted(not SettingsManager.muted)
-		AudioRadio.play_cassette_click()
+		AudioEngine.play_cassette_click()
 	)
 	row_mute.add_child(_btn_mute)
 
@@ -123,7 +123,7 @@ func _build_ui() -> void:
 	_btn_radio = Button.new()
 	_btn_radio.custom_minimum_size = Vector2(160, 34)
 	_btn_radio.pressed.connect(func() -> void:
-		AudioRadio.play_cassette_click()
+		AudioEngine.play_cassette_click()
 		SettingsManager.set_radio_ambience(not SettingsManager.radio_ambience)
 	)
 	row_radio.add_child(_btn_radio)
@@ -135,7 +135,7 @@ func _build_ui() -> void:
 	_btn_grain_off.text = "Désactivé"
 	_btn_grain_off.custom_minimum_size = Vector2(96, 34)
 	_btn_grain_off.pressed.connect(func() -> void:
-		AudioRadio.play_cassette_click()
+		AudioEngine.play_cassette_click()
 		SettingsManager.set_grain_level("off")
 	)
 	row_grain.add_child(_btn_grain_off)
@@ -144,17 +144,17 @@ func _build_ui() -> void:
 	_btn_grain_light.text = "Léger"
 	_btn_grain_light.custom_minimum_size = Vector2(96, 34)
 	_btn_grain_light.pressed.connect(func() -> void:
-		AudioRadio.play_cassette_click()
+		AudioEngine.play_cassette_click()
 		SettingsManager.set_grain_level("light")
 	)
 	row_grain.add_child(_btn_grain_light)
 
 	_btn_grain_1982 = Button.new()
-	_btn_grain_1982.text = "1982"
+	_btn_grain_1982.text = "Fort"
 	_btn_grain_1982.custom_minimum_size = Vector2(96, 34)
 	_btn_grain_1982.pressed.connect(func() -> void:
-		AudioRadio.play_cassette_click()
-		SettingsManager.set_grain_level("1982")
+		AudioEngine.play_cassette_click()
+		SettingsManager.set_grain_level("high")
 	)
 	row_grain.add_child(_btn_grain_1982)
 
@@ -164,7 +164,7 @@ func _build_ui() -> void:
 	_btn_shake = Button.new()
 	_btn_shake.custom_minimum_size = Vector2(160, 34)
 	_btn_shake.pressed.connect(func() -> void:
-		AudioRadio.play_cassette_click()
+		AudioEngine.play_cassette_click()
 		SettingsManager.set_screen_shake(not SettingsManager.screen_shake)
 	)
 	row_shake.add_child(_btn_shake)
@@ -176,7 +176,7 @@ func _build_ui() -> void:
 	_btn_font_normal.text = "Normale"
 	_btn_font_normal.custom_minimum_size = Vector2(130, 34)
 	_btn_font_normal.pressed.connect(func() -> void:
-		AudioRadio.play_cassette_click()
+		AudioEngine.play_cassette_click()
 		SettingsManager.set_dialogue_font_scale("normal")
 	)
 	row_font.add_child(_btn_font_normal)
@@ -184,7 +184,7 @@ func _build_ui() -> void:
 	_btn_font_large.text = "Grande"
 	_btn_font_large.custom_minimum_size = Vector2(130, 34)
 	_btn_font_large.pressed.connect(func() -> void:
-		AudioRadio.play_cassette_click()
+		AudioEngine.play_cassette_click()
 		SettingsManager.set_dialogue_font_scale("large")
 	)
 	row_font.add_child(_btn_font_large)
@@ -215,7 +215,7 @@ func _build_ui() -> void:
 	btn_reset.text = "Réinitialiser par défaut"
 	btn_reset.custom_minimum_size = Vector2(180, 38)
 	btn_reset.pressed.connect(func() -> void:
-		AudioRadio.play_cassette_click()
+		AudioEngine.play_cassette_click()
 		SettingsManager.reset_defaults()
 	)
 	footer.add_child(btn_reset)
@@ -228,7 +228,7 @@ func _build_ui() -> void:
 	btn_close.text = "◄ Fermer [Échap]"
 	btn_close.custom_minimum_size = Vector2(160, 38)
 	btn_close.pressed.connect(func() -> void:
-		AudioRadio.play_cassette_click()
+		AudioEngine.play_cassette_click()
 		close_panel()
 		closed.emit()
 	)
@@ -277,7 +277,7 @@ func _sync_from_settings() -> void:
 
 	_style_choice(_btn_grain_off, SettingsManager.grain_level == "off")
 	_style_choice(_btn_grain_light, SettingsManager.grain_level == "light")
-	_style_choice(_btn_grain_1982, SettingsManager.grain_level == "1982")
+	_style_choice(_btn_grain_1982, SettingsManager.grain_level == "high")
 
 	_btn_shake.text = "Secousse : ON" if SettingsManager.screen_shake else "Secousse : OFF"
 	_style_choice(_btn_shake, SettingsManager.screen_shake)

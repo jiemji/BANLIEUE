@@ -36,7 +36,7 @@ L'utilisateur demande une **optimisation stricte de la consommation de tokens**.
 
 | Palier `Model` | Type d'opération | Exemples concrets dans le Studio |
 |---|---|---|
-| **`flash_lite`** | **Faible valeur de réflexion / mécanique / fort volume** | Synchronisation de `docs/pitch_bible.md` et du backlog après validation, mise en forme de tableaux/Markdown, renommage global d'un titre ou personnage dans plusieurs fichiers, extraction d'inventaires (PNJ, lieux, objets), vérification de liens et cohérence de structure. |
+| **`flash_lite`** | **Faible valeur de réflexion / mécanique / fort volume** | Synchronisation de `docs/pitch_bible.md` et du backlog après validation, mise en forme de tableaux/Markdown, renommage global d'un titre ou personnage dans plusieurs fichiers, extraction d'inventaires (PNJ, lieux, objets), vérification de liens et cohérence de structure, **relais `image-generator` (idéalement par planches `2×2`/`3×2` découpées via `--mode slice_grid`)**. |
 | **`flash`** | **Réflexion modérée / recherche / génération rapide** | Recherches historiques, culturelles ou de références ludiques (*Solène*), propositions de titres/noms, résumés de documents, rédaction de fiches descriptives simples ou entrées de codex à partir de décisions déjà arrêtées. |
 | **`inherit`** | **Cœur créatif courant** | Conception de boucles de gameplay (*Alex*), écriture d'arcs narratifs et dialogues clés (*Éléonore*), arbitrages créatifs courants (*Marcus*). |
 | **`pro`** | **Haute complexité (usage rare, ciblé)** | Audit complet de dissonance ludo-narrative sur un gros dossier, équilibrage de systèmes multi-variables, architecture de fins multiples intriquées ou architecture logicielle critique (*Léo*). |

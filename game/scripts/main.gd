@@ -54,7 +54,7 @@ func _ready() -> void:
 	if _shader_mat != null:
 		_shader_mat.set_shader_parameter("night_amount", 0.0)
 		_shader_mat.set_shader_parameter("grain_strength", SettingsManager.get_grain_strength())
-		_shader_mat.set_shader_parameter("low_moral_amount", 0.0)
+		_shader_mat.set_shader_parameter("low_vital_amount", 0.0)
 		_shader_mat.set_shader_parameter("shake_amount", 0.0)
 
 	# 3. Liaison UI & Overlays (instanciés dans main.tscn)
@@ -248,7 +248,7 @@ func _wire_signals() -> void:
 		_hud.visible = false
 		_timeline.call("start_encounter", eid)
 		_iso_view.call("set_combat_stage_mode", true)
-		AudioRadio.sync_music_for_context("combat")
+		AudioEngine.sync_music_for_context("combat")
 		_update_input_lock()
 	)
 	if _dialogue_runner.has_signal("ending_requested"):
@@ -256,7 +256,6 @@ func _wire_signals() -> void:
 	else:
 		_dialogue_runner.slice_completed.connect(func() -> void: _show_end_summary(""))
 
-	_timeline.train_fantome_arrived_sig.connect(func() -> void: _iso_view.call("trigger_train_fantome"))
 	if _timeline.has_signal("stage_fx_triggered"):
 		_timeline.stage_fx_triggered.connect(func(fx_id: String) -> void:
 			_iso_view.call("trigger_stage_fx", fx_id)
@@ -293,7 +292,7 @@ func _on_zoom_changed(_lvl: int, _mid: String) -> void:
 	_sync_active_view()
 
 func _on_phase_changed(new_phase: String) -> void:
-	AudioRadio.sync_music_for_context(new_phase)
+	AudioEngine.sync_music_for_context(new_phase)
 
 func _get_title_backdrop_config() -> Dictionary:
 	var tb_v: Variant = DataLoader.scenario_manifest.get("title_backdrop", {})
@@ -325,8 +324,12 @@ func _on_scenario_preview_changed(_scenario_id: String) -> void:
 func _apply_shader_settings() -> void:
 	if _shader_mat == null:
 		return
-	_shader_mat.set_shader_parameter("grain_strength", SettingsManager.get_grain_strength())
-	if not SettingsManager.screen_shake:
+	var pp_v: Variant = DataLoader.ui_theme.get("post_process", {})
+	var pp: Dictionary = pp_v as Dictionary if pp_v is Dictionary else {}
+	var pp_enabled: bool = bool(pp.get("enabled", true))
+	var grain_scale: float = float(pp.get("grain_scale", 1.0)) if pp_enabled else 0.0
+	_shader_mat.set_shader_parameter("grain_strength", SettingsManager.get_grain_strength() * grain_scale)
+	if not SettingsManager.screen_shake or not pp_enabled:
 		_shader_mat.set_shader_parameter("shake_amount", 0.0)
 
 ## Bascule l'application sur l'écran d'accueil avec le décor vivant défini par le scénario actif.
@@ -341,7 +344,7 @@ func _enter_title_menu() -> void:
 	_dialogue_runner.call("close_dialogue")
 	_dlg_panel.visible = false
 	_combat_shake_timer = 0.0
-	_iso_view.set("train_fantome_active", false)
+	_iso_view.call("clear_stage_fx")
 
 	GameState.has_active_session = false
 	GameState.reset_new_slice({})
@@ -353,11 +356,11 @@ func _enter_title_menu() -> void:
 	_iso_view.call("set_combat_stage_mode", false)
 	_iso_view.call("set_title_backdrop_mode", true, Vector2.ZERO)
 
-	AudioRadio.title_mode = true
-	AudioRadio.sync_music_for_context("title")
+	AudioEngine.title_mode = true
+	AudioEngine.sync_music_for_context("title")
 	_title_cycle_time = 0.0
 	_shader_mat.set_shader_parameter("night_amount", 0.0)
-	_shader_mat.set_shader_parameter("low_moral_amount", 0.0)
+	_shader_mat.set_shader_parameter("low_vital_amount", 0.0)
 	_shader_mat.set_shader_parameter("shake_amount", 0.0)
 
 	_new_game_panel.call("close_panel")
@@ -419,18 +422,18 @@ func _start_new_game(profile: Dictionary) -> void:
 	_char_sheet_panel.visible = false
 	_dlg_panel.visible = false
 	_combat_shake_timer = 0.0
-	_iso_view.set("train_fantome_active", false)
+	_iso_view.call("clear_stage_fx")
 
 	_iso_view.call("set_combat_stage_mode", false)
 	_iso_view.call("set_title_backdrop_mode", false, Vector2.ZERO)
-	AudioRadio.title_mode = false
+	AudioEngine.title_mode = false
 
 	GameState.reset_new_slice(profile)
 	GameState.has_active_session = true
 	_app_state = AppState.IN_GAME
 	_hud.visible = true
 	_apply_active_ui_theme()
-	AudioRadio.sync_music_for_context(GameState.phase)
+	AudioEngine.sync_music_for_context(GameState.phase)
 
 	var start_loc: String = GameState.get_active_location_id()
 	_iso_view.call("set_location", start_loc)
@@ -459,15 +462,15 @@ func _on_slot_loaded(slot_idx: int) -> void:
 	_dialogue_runner.call("close_dialogue")
 	_dlg_panel.visible = false
 	_combat_shake_timer = 0.0
-	_iso_view.set("train_fantome_active", false)
+	_iso_view.call("clear_stage_fx")
 
 	_iso_view.call("set_combat_stage_mode", false)
 	_iso_view.call("set_title_backdrop_mode", false, Vector2.ZERO)
-	AudioRadio.title_mode = false
+	AudioEngine.title_mode = false
 	_app_state = AppState.IN_GAME
 	_hud.visible = true
 	_apply_active_ui_theme()
-	AudioRadio.sync_music_for_context(GameState.phase)
+	AudioEngine.sync_music_for_context(GameState.phase)
 
 	_sync_world_location()
 	_sync_active_view()
@@ -640,11 +643,12 @@ func _on_state_changed() -> void:
 	if GameState.current_zoom_level < 4:
 		_world_map_view.queue_redraw()
 	if not _sas_active:
-		var night_val: float = 1.0 if GameState.phase == "night" else 0.0
+		var pcfg: Dictionary = DataLoader.get_phase_visual_config(GameState.phase)
+		var night_val: float = float(pcfg.get("night_mix", 0.0))
 		_shader_mat.set_shader_parameter("night_amount", night_val)
-	var low_m: int = GameState.get_lowest_moral()
+	var low_m: int = GameState.get_lowest_vital_ratio()
 	var lm_amount: float = clampf(float(55 - low_m) / 35.0, 0.0, 1.0)
-	_shader_mat.set_shader_parameter("low_moral_amount", lm_amount)
+	_shader_mat.set_shader_parameter("low_vital_amount", lm_amount)
 
 func _sync_world_location() -> void:
 	var target_loc: String = GameState.get_active_location_id()
@@ -663,7 +667,7 @@ func _start_twilight_sas() -> void:
 	_sas_timer = 0.0
 	_sas_overlay.visible = true
 	GameState.set_phase("twilight")
-	AudioRadio.play_boeing_roar()
+	AudioEngine.play_boeing_roar()
 
 func _on_combat_feedback_emitted(event_data: Dictionary) -> void:
 	if bool(event_data.get("shake", false)) and SettingsManager.screen_shake:
@@ -674,7 +678,7 @@ func _on_encounter_finished(outcome_id: String, _summary: String) -> void:
 	_combat_shake_timer = 0.0
 	_iso_view.call("set_combat_stage_mode", false)
 	_hud.visible = (_app_state == AppState.IN_GAME)
-	AudioRadio.sync_music_for_context(GameState.phase)
+	AudioEngine.sync_music_for_context(GameState.phase)
 
 	var enc_id: String = str(_timeline.get("encounter_id"))
 	if enc_id == "":
@@ -789,7 +793,7 @@ func _toggle_character_sheet(char_id: String = "") -> void:
 		_char_sheet_panel.call("close_panel")
 	else:
 		_char_sheet_panel.call("open_panel", char_id)
-	AudioRadio.play_cassette_click()
+	AudioEngine.play_cassette_click()
 	_update_input_lock()
 
 func _update_input_lock() -> void:

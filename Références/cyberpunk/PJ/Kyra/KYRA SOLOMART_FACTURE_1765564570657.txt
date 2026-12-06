@@ -1,0 +1,26 @@
+SOLOMART 2000 -- MANIFESTE DE COMMANDE KYRA
+====================================================================================================
+DATE  : 12/12/2025 19:36:10
+ID TR : 0HHMY76T0
+====================================================================================================
+
+CATALOGUE   TYPE              ARTICLE                         QTE   PRIX U.          TOTAL
+----------------------------------------------------------------------------------------------------
+Apps        Attack            Glitch Grenade                  x1    2100 E          2100 E
+Apps        Attack            Glitch Grenade                  x1    4100 E          4100 E
+Armes       Arme de poing     Colt AMT Model 2000             x1    6400 E          6400 E
+Armes       Armes lourdes     Lance-Missiles (RPG)            x1    2500 E          2500 E
+Armes       Corps à corps     Hachette tactique               x1    225 E            225 E
+Armes       Mitraillette      Sternmeyer SMG 21               x1    2500 E          2500 E
+Console     Qualité           Wall-Deflect Core               x1    7000 E          7000 E
+Logiciels   Analyse           Sniffer_Dog                     x1    180 E            180 E
+Logiciels   Analyse           Gene-Sequence                   x1    4380 E          4380 E
+Vetements   Bas               Jambes Bioniques de Course      x1    4500 E          4500 E
+Vetements   Haut              Gilet de Combat Myomar          x1    6000 E          6000 E
+Vetements   Tête              Smartgoggles Optic Master       x1    6000 E          6000 E
+----------------------------------------------------------------------------------------------------
+TOTAL A PAYER:                                                                     45885 E
+====================================================================================================
+
+MERCI DE VOTRE VISITE, CHOOM.
+TRANSMISSION TERMINEE.

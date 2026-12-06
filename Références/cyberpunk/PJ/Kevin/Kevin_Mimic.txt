@@ -1,0 +1,71 @@
+>>> FICHE DE PERSONNAGE CYBERPUNK 2020 <<<
+
+> IDENTITÉ
+--------------------------------------------------
+Nom        : Kevin Mimic
+Pseudonyme : Le caméléon
+
+Rôle       : Netrunner (Le Netrunner maîtrise parfaitement l'informatique (connaissance des systèmes et programmation). Il sait concevoir et améliorer des cyberdecks et a une compréhension approfondie des bases de la technologie et de l'électronique. Il combine ces connaissances techniques avec une solide éducation générale et une vigilance aiguisée.)
+Titre      : Sysop (Administrateur Système)
+
+Compétences Spéciales (niv. 10) : Interface : C'est la compétence cruciale qui lui permet de manipuler les programmes d'Interface et d'utiliser les fonctions du Menu du Net, comme localiser des systèmes, lancer des logiciels, ou prendre le contrôle à distance.
+
+Histoire   : Vous êtes obsédé par le 'Vieux Net' d'avant le crash. Vous cherchez des serveurs fantômes et des technologies perdues, risquant votre vie face aux IA sauvages.
+
+> HISTOIRE
+--------------------------------------------------
+Style vestimentaire : Vêtements gris terne en tissu anti-IR et anti-reconnaissance faciale avec motifs brouilleurs. Coupe ample pour cacher la silhouette. Le choix des matériaux révèle une volonté obsessionnelle de passer inaperçu et d'échapper à toute surveillance électronique.
+
+Coiffure            : Tresses fines et rigides qui partent dans tous les sens, ressemblant à un plat de spaghettis de câbles.
+
+Accessoire          : Photo numérique corrompue Le seul fichier récupéré d'un serveur effacé contenant la preuve de l'innocence de votre frère.
+
+Origine ethnique    : Amérique du sud et centrale
+Langue maternelle   : Spanish, Portuguese
+
+Enfance             : Dans un Nomad Pack se déplaçant de ville en ville
+Adelphe(s)          : Vous avez 3 frère(s) et 2 soeur(s)
+Destin Familial     : Vos 2 parents sont vivants.La famille a été assassinée/tuée et vous avez été le seul survivant
+
+> ATTRIBUTS
+--------------------------------------------------
+Puissance   : 3
+Reflexes    : 4
+Sang-Froid  : 6
+Classe      : 4
+Esprit      : 9
+Intelligence: 10
+Technique   : 6
+Humanité    : 90
+
+> COMPÉTENCES
+--------------------------------------------------
+[INTELLIGENCE]
+  - Développement            : 2
+  - Perspicacité             : 3
+  - Composition              : 2
+
+[TECHNIQUE]
+  - Crochetage               : 3
+  - Electronique             : 1
+  - Basic Tech               : 4
+  - CyberTech                : 2
+  - Déguisement              : 7
+
+[RÉFLEXES]
+  - Jujitsu brésilien        : 3
+  - Couteau                  : 2
+  - Drone                    : 1
+  - Arme de poing            : 2
+  - Discrétion               : 3
+
+[SANG-FROID]
+  - Interrogatoire           : 2
+  - Intimidation             : 2
+  - Resist Torture/Drogues   : 1
+
+> BUDGET
+--------------------------------------------------
+Fonds d'équipement : 80000 D$
+Epargne            : 20000 D$
+Salaire Mensuel    : 10000 D$

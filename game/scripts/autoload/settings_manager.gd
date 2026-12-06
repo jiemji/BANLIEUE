@@ -10,7 +10,7 @@ var fullscreen: bool = false
 var master_volume: float = 0.80
 var muted: bool = false
 var radio_ambience: bool = true
-var grain_level: String = "1982"
+var grain_level: String = "high"
 var screen_shake: bool = true
 var dialogue_font_scale: String = "normal"
 
@@ -26,8 +26,10 @@ func load_settings() -> void:
 		master_volume = clampf(float(cfg.get_value("audio", "master_volume", 0.80)), 0.0, 1.0)
 		muted = bool(cfg.get_value("audio", "muted", false))
 		radio_ambience = bool(cfg.get_value("audio", "radio_ambience", true))
-		var gl: String = str(cfg.get_value("video", "grain_level", "1982"))
-		grain_level = gl if (gl == "off" or gl == "light" or gl == "1982") else "1982"
+		var gl: String = str(cfg.get_value("video", "grain_level", "high"))
+		if gl == "1982":
+			gl = "high"
+		grain_level = gl if (gl == "off" or gl == "light" or gl == "high") else "high"
 		screen_shake = bool(cfg.get_value("video", "screen_shake", true))
 		var dfs: String = str(cfg.get_value("ui", "dialogue_font_scale", "normal"))
 		dialogue_font_scale = dfs if (dfs == "normal" or dfs == "large") else "normal"
@@ -52,7 +54,7 @@ func reset_defaults() -> void:
 	master_volume = 0.80
 	muted = false
 	radio_ambience = true
-	grain_level = "1982"
+	grain_level = "high"
 	screen_shake = true
 	dialogue_font_scale = "normal"
 	apply_display_setting()
@@ -101,9 +103,10 @@ func set_radio_ambience(enabled: bool) -> void:
 	settings_changed.emit()
 
 func set_grain_level(level: String) -> void:
-	if level != "off" and level != "light" and level != "1982":
+	var norm: String = "high" if level == "1982" else level
+	if norm != "off" and norm != "light" and norm != "high":
 		return
-	grain_level = level
+	grain_level = norm
 	save_settings()
 	settings_changed.emit()
 

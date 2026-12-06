@@ -1,0 +1,66 @@
+>>> FICHE DE PERSONNAGE CYBERPUNK 2020 <<<
+
+> IDENTITÉ
+--------------------------------------------------
+Nom        : Kyra Vesper
+Pseudonyme : Razor
+
+Rôle       : Solo (Le Solo est un expert du combat, capable d'utiliser avec maîtrise une grande variété d'armes à feu (pistolets, fusils, mitraillettes) et est mortel au corps à corps (arts martiaux ou bagarre). Il est entraîné à l'athlétisme pour les manœuvres physiques, possède des compétences en furtivité pour les approches discrètes, et a une vigilance constante pour repérer les dangers ou les pièges.)
+Titre      : Ronin de la Rue
+
+Capacité spéciale (niv. 5)     : Sens du Combat : Cette capacité spéciale lui confère un bonus à l'Initiative et à la Perspicacité, ce qui fait de lui la personne la plus rapide à réagir dans une situation dangereuse.
+
+Histoire   : Vous n'avez aucune formation militaire, vous avez appris à tuer pour ne pas être tué dans la Zone de Combat. Votre instinct est votre seule école.
+
+> HISTOIRE
+--------------------------------------------------
+Style vestimentaire : Cache-poussière en cuir marron usé, bottes de moto renforcées et ceinturon porte-flingue bas sur les hanches. Le style mélange le western spaghetti et le chrome moderne. L'allure rappelle l'archétype du justicier ou du tueur indépendant opérant en marge des groupes.
+
+Coiffure            : Un "Top knot" (chignon haut) strict retenu par un anneau en acier brossé. Les côtés sont rasés à blanc.
+
+Accessoire          : Une balle déformée Extraite de votre propre thorax après votre première fusillade. Elle vous rappelle que vous n'êtes pas invincible.
+
+Origine ethnique    : Anglo-Americain
+Langue maternelle   : Anglais
+
+Enfance             : Dans un Nomad Pack se déplaçant de ville en ville
+Adelphe(s)          : Vous êtes enfant unique
+Destin Familial     : Vous n'avez jamais connu vos parentsLa famille est impliquée dans une conspiration/organisation à long terme
+
+> ATTRIBUTS
+--------------------------------------------------
+Puissance   : 4
+Reflexes    : 0
+Sang-Froid  : 10
+Classe      : 6
+Esprit      : 6
+Intelligence: 7
+Technique   : 5
+Humanité    : 60
+
+> COMPÉTENCES
+--------------------------------------------------
+[INTELLIGENCE]
+  - Perspicacité             : 4
+
+[CLASSE]
+  - Esthétique               : 3
+
+[TECHNIQUE]
+  - Crochetage               : 5
+
+[SANG-FROID]
+  - Discours                 : 2
+  - Interrogatoire           : 3
+
+[PUISSANCE]
+  - Athlétisme               : 10
+
+[ESPRIT]
+  - Séduction                : 2
+
+> BUDGET
+--------------------------------------------------
+Fonds d'équipement : 80000 D$
+Epargne            : 3333 D$
+Salaire Mensuel    : 2000 D$

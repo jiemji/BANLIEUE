@@ -1,0 +1,11 @@
+{
+  "skills_catalog": [
+    { "id": "baston_pression", "name": "Combat Rapproché", "charac": "corps", "desc": "Duel au corps-à-corps, prise de force et percussion." },
+    { "id": "tchatche", "name": "Intimidation & Bluff", "charac": "esprit", "desc": "Négocier, bluffer ou déstabiliser un adversaire." },
+    { "id": "systeme_d", "name": "Système D & Bidouille", "charac": "esprit", "desc": "Bricoler des équipements et détourner l'environnement." },
+    { "id": "caves_esquive", "name": "Esquive & Infiltration", "charac": "energie", "desc": "Esquive, discrétion et repli tactique." },
+    { "id": "hack_reseau", "name": "Hack & Terminaux", "charac": "esprit", "desc": "Forcer des sas biométriques, terminaux et drones." },
+    { "id": "observation", "name": "Perception & Tir", "charac": "energie", "desc": "Tir précis à distance et repérage des failles." },
+    { "id": "sang_froid", "name": "Sang-Froid & Résistance", "charac": "esprit", "desc": "Résister au choc cryogénique et stabiliser la bande." }
+  ]
+}

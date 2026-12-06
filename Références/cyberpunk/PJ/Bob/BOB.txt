@@ -1,0 +1,56 @@
+>>> FICHE DE PERSONNAGE CYBERPUNK 2020 <<<
+
+> IDENTITÉ
+--------------------------------------------------
+Nom        : Bob
+Pseudonyme : Bob
+
+Rôle       : Solo (Le Solo est un expert du combat, capable d'utiliser avec maîtrise une grande variété d'armes à feu (pistolets, fusils, mitraillettes) et est mortel au corps à corps (arts martiaux ou bagarre). Il est entraîné à l'athlétisme pour les manœuvres physiques, possède des compétences en furtivité pour les approches discrètes, et a une vigilance constante pour repérer les dangers ou les pièges.)
+Titre      : Ronin de la Rue
+
+Compétences Spéciales (niv. 1) : Sens du Combat : Cette capacité spéciale lui confère un bonus à l'Initiative et à la Perspicacité, ce qui fait de lui la personne la plus rapide à réagir dans une situation dangereuse.
+
+Histoire   : Vous n'avez pas d'émotions, peut-être à cause d'un implant défectueux. Le meurtre est juste une transaction mathématique pour vous.
+
+> HISTOIRE
+--------------------------------------------------
+Style vestimentaire : Vêtements faits de cotte de mailles moderne et de lames de rasoir décoratives cousues dans le tissu. Chaque accolade ou contact physique est coupant pour l'adversaire. Le message avertit que toute proximité physique avec cet individu est intrinsèquement dangereuse.
+
+Coiffure            : Crâne rasé et recouvert d'une peinture corporelle chromée effet miroir. Brille intensément sous les néons.
+
+Accessoire          : Douille de gros calibre La douille de la balle qui a tué le chef du gang qui terrorisait votre quartier.
+
+Origine ethnique    : Anglo-Americain
+Langue maternelle   : Anglais
+
+Enfance             : Dans un quartier autrefois chic, maintenant en décomposition
+Adelphe(s)          : Vous avez 1 frère(s) et 0 soeur(s)
+Destin Familial     : Vos 2 parents sont vivants.Votre famille est maudite par une querelle héréditaire qui dure depuis des générations
+
+> ATTRIBUTS
+--------------------------------------------------
+Puissance   : 8
+Reflexes    : 0
+Sang-Froid  : 4
+Classe      : 8
+Esprit      : 5
+Intelligence: 5
+Technique   : 5
+Humanité    : 50
+
+> COMPÉTENCES
+--------------------------------------------------
+[INTELLIGENCE]
+  - Perspicacité             : 2
+
+[TECHNIQUE]
+  - Basic Tech               : 2
+
+[PUISSANCE]
+  - Athlétisme               : 4
+
+> BUDGET
+--------------------------------------------------
+Fonds d'équipement : 80000 D$
+Epargne            : 4000 D$
+Salaire Mensuel    : 2000 D$

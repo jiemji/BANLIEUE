@@ -1,0 +1,120 @@
+{
+  "characters": [
+    {
+      "id": "leader",
+      "name": "Galdric",
+      "role": "Chevalier Errant",
+      "tribe": "Ordre des Cendres",
+      "color_hex": "#e0b354",
+      "portrait": "assets/portraits/leader.png",
+      "appearance": {
+        "head": "assets/modular/heads/leader.png",
+        "default_top": "assets/modular/tops/parka_dalle.png",
+        "default_bottom": "assets/modular/bottoms/jean_gris_training.png"
+      },
+      "stress_name": "Épuisement",
+      "crisis_label": "Garde ouverte par la fatigue",
+      "specialty_id": "serment_acier",
+      "specialty_name": "Serment d'Acier",
+      "specialty_desc": "Interception qui repousse l'ennemi sur la Frise.",
+      "in_squad_default": true,
+      "age": 26,
+      "home_location": "salle_garde",
+      "bio": "Envoyé franchir les portes scellées du Bastion.",
+      "arc_summary": "Préserver son honneur sans céder au chantage.",
+      "characteristics": {
+        "sagesse": 3,
+        "force": 4,
+        "agilite": 4
+      },
+      "skills": {
+        "escrime": 2,
+        "diplomatie": 1,
+        "esquive_lame": 2
+      },
+      "default_equipment": {
+        "look_top": "cotte_maille",
+        "look_bottom": "bottes_cuir",
+        "arme": "lame_acier",
+        "relique": ""
+      },
+      "relations": {
+        "elara": {
+          "status": "soudes",
+          "label": "Sœur d'armes"
+        }
+      },
+      "crisis": {
+        "log": "DÉROUTE ! {actor} vacille sous les coups (-5 Vigueur).",
+        "effects": [
+          {
+            "op": "modify_moral",
+            "target": "self",
+            "amount": -5,
+            "use_shield": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "elara",
+      "name": "Élara",
+      "role": "Archiviste du Bastion",
+      "tribe": "Cercle des Sceaux",
+      "color_hex": "#7ec8e3",
+      "portrait": "assets/portraits/nadia.png",
+      "appearance": {
+        "head": "assets/modular/heads/nadia.png",
+        "default_top": "assets/modular/tops/blouson_jean.png",
+        "default_bottom": "assets/modular/bottoms/pantalon_velours_ville.png"
+      },
+      "stress_name": "Doute",
+      "crisis_label": "Cherche les plans de la poterne",
+      "specialty_id": "édit_conseil",
+      "specialty_name": "Édit du Conseil",
+      "specialty_desc": "Rallie la compagnie et stabilise la Vigueur.",
+      "in_squad_default": true,
+      "age": 24,
+      "home_location": "salle_garde",
+      "bio": "Gardienne des registres scellés du Bastion.",
+      "arc_summary": "Retrouver le décret volé par la Garde Noire.",
+      "characteristics": {
+        "sagesse": 4,
+        "force": 2,
+        "agilite": 3
+      },
+      "skills": {
+        "diplomatie": 3,
+        "arcanes": 3,
+        "escrime": -1
+      },
+      "default_equipment": {
+        "look_top": "tunique_scribe",
+        "look_bottom": "bottes_cuir",
+        "arme": "",
+        "relique": "sceau_valdor"
+      },
+      "relations": {
+        "leader": {
+          "status": "soudes",
+          "label": "Frère d'armes"
+        }
+      },
+      "crisis": {
+        "log": "DÉROUTE ! Élara force le verrou (+1 percée, -5 Vigueur).",
+        "effects": [
+          {
+            "op": "advance_escape",
+            "amount": 1
+          },
+          {
+            "op": "modify_moral",
+            "target": "self",
+            "amount": -5,
+            "use_shield": false
+          }
+        ]
+      }
+    }
+  ]
+}

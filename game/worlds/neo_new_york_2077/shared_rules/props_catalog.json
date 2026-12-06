@@ -1,0 +1,10 @@
+{
+  "props": {
+    "wall_back": { "height_px": 48.0, "shape": "wall_back", "day_color": "#2b323d", "night_color": "#1a1418" },
+    "cryo_pod": { "height_px": 24.0, "shape": "box", "day_color": "#386b82", "night_color": "#1e3c4d" },
+    "table_op": { "height_px": 16.0, "shape": "box", "day_color": "#6c7682", "night_color": "#3a3f47" },
+    "console_sec": { "height_px": 22.0, "shape": "box", "day_color": "#264653", "night_color": "#611b24" },
+    "pilier_metal": { "height_px": 36.0, "shape": "box", "day_color": "#454c57", "night_color": "#282b33" },
+    "bidon_azote": { "height_px": 20.0, "shape": "box", "day_color": "#2a9d8f", "night_color": "#1d6b62" }
+  }
+}

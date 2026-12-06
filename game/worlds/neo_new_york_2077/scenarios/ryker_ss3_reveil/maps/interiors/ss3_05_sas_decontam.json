@@ -1,0 +1,42 @@
+{
+  "id": "ss3_05_sas_decontam",
+  "parent_city_id": "",
+  "zoom_level": 4,
+  "type": "interior",
+  "name": "SS3-05 · Sas de Décontamination",
+  "sector": "Sous-Sol -3 · Cyber-Clinique",
+  "day_desc": "Sas blindé verrouillé menant vers l'escalier logistique du Sous-Sol -2 (Morgue & Armurerie).",
+  "night_desc": "Les voyants de confinement bloquent l'accès au niveau supérieur.",
+  "day_tint": "#6996a8",
+  "night_tint": "#4d121a",
+  "render_mode": "backdrop",
+  "backdrop": "../../assets/locations/ss3_05_sas_decontam.png",
+  "tile_w": 84,
+  "tile_h": 42,
+  "grid_w": 7,
+  "grid_h": 6,
+  "camera": { "default_zoom": 1.0, "min_zoom": 0.85, "max_zoom": 1.45, "follow_squad": false },
+  "spawn": [3.5, 4.2],
+  "blocked_cells": [
+    [0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [5, 0], [6, 0],
+    [3, 2]
+  ],
+  "zones": [],
+  "exits": [
+    { "id": "exit_back_labo", "label": "Retour SS3-03 Labo Neuro", "grid_x": 1.2, "grid_y": 4.5, "target_level": 4, "target_id": "ss3_03_labo_neuro", "color_hex": "#8fa3b8" },
+    { "id": "exit_back_medecin", "label": "Retour SS3-04 Bureau Médecin", "grid_x": 5.8, "grid_y": 4.5, "target_level": 4, "target_id": "ss3_04_bureau_medecin", "color_hex": "#8fa3b8" }
+  ],
+  "lights": [
+    { "grid_x": 3.5, "grid_y": 2.0, "radius": 300.0, "strength": 1.0 }
+  ],
+  "occluders": [],
+  "props": [
+    { "type": "wall_back", "x": 0, "y": 0, "w": 7, "h": 1, "label": "Porte Blindée SS-2" },
+    { "type": "console_sec", "x": 3, "y": 2, "w": 1, "h": 1, "label": "Lecteur Biométrique" }
+  ],
+  "hotspots": [
+    { "id": "hs_sas_sortie", "label": "Sas vers Sous-Sol -2", "grid_x": 3, "grid_y": 3, "dialogue_id": "ss3_sas_sortie", "phase": "any", "color_hex": "#ff3b5c" }
+  ],
+  "npcs": [],
+  "neighbors": {}
+}

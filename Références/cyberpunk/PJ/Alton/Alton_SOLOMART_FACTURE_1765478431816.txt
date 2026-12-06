@@ -1,0 +1,39 @@
+SOLOMART 2000 -- MANIFESTE DE COMMANDE ALTON
+====================================================================================================
+DATE  : 11/12/2025 19:40:31
+ID TR : ZWX0GECOT
+====================================================================================================
+
+CATALOGUE   TYPE              ARTICLE                         QTE   PRIX U.          TOTAL
+----------------------------------------------------------------------------------------------------
+Armes       Armes lourdes     Micromissile Launcher (MML)     x1    2500 E          2500 E
+Armes       Corps à corps     Sabre Vibroblade                x1    14400 E        14400 E
+Armes       Fusil             Militech Ronin Light Assault    x1    5625 E          5625 E
+Implants    Bras              Hydraulic Rams (H-Rams)         x1    8100 E          8100 E
+Implants    Bras              Micromissile Launcher (MML)     x1    2500 E          2500 E
+Implants    Système Nerveux   Kerenzikov                      x1    10000 E        10000 E
+Modules     Armes lourdes     Cyberlink Auto-Reload           x1    1500 E          1500 E
+Modules     Armes lourdes     Targeting Super-Heavy           x1    4000 E          4000 E
+Modules     Armes lourdes     Missile Guidance Lock           x1    2500 E          2500 E
+Modules     Corps à corps     Émetteur Volt-Edge              x1    1200 E          1200 E
+Modules     Corps à corps     Actuateur Cinétique Mass-Drive  x1    2800 E          2800 E
+Modules     Corps à corps     Scanner de Vulnérabilité        x1    1600 E          1600 E
+Modules     Corps à corps     Poignée Neuro-Tactile           x2    1750 E          3500 E
+Modules     Corps à corps     Module Pacificateur             x1    900 E            900 E
+Modules     Corps à corps     Fourreau Magnétique Quick-Draw  x1    450 E            450 E
+Modules     Fusil             Flame-Coating Rounds            x1    1200 E          1200 E
+Modules     Fusil             Recoil Compensator Heavy        x1    2500 E          2500 E
+Modules     Fusil             Telescopic Scope Pro (x10)      x1    1600 E          1600 E
+Modules     Fusil             Image Enhancer Link             x1    950 E            950 E
+Modules     Fusil             Rangefinder Digital             x1    700 E            700 E
+Vetements   Bas               Pantalon de Maître des Arts Ma  x1    2000 E          2000 E
+Vetements   Haut              Combinaison de Bio-Contention   x1    1800 E          1800 E
+Vetements   Tête              Système Optique Frontal Arasak  x1    3000 E          3000 E
+----------------------------------------------------------------------------------------------------
+TOTAL A PAYER:                                                                     75325 E
+====================================================================================================
+
+
+
+MERCI DE VOTRE VISITE, CHOOM.
+TRANSMISSION TERMINEE.

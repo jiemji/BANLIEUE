@@ -1,0 +1,68 @@
+>>> FICHE DE PERSONNAGE CYBERPUNK 2020 <<<
+
+> IDENTITÉ
+--------------------------------------------------
+Nom        : Alton
+Pseudonyme : Vector
+
+Rôle       : Solo (Le Solo est un expert du combat, capable d'utiliser avec maîtrise une grande variété d'armes à feu (pistolets, fusils, mitraillettes) et est mortel au corps à corps (arts martiaux ou bagarre). Il est entraîné à l'athlétisme pour les manœuvres physiques, possède des compétences en furtivité pour les approches discrètes, et a une vigilance constante pour repérer les dangers ou les pièges.)
+Titre      : Muscle Privé
+
+Compétences Spéciales (niv. 6) : Sens du Combat : Cette capacité spéciale lui confère un bonus à l'Initiative et à la Perspicacité, ce qui fait de lui la personne la plus rapide à réagir dans une situation dangereuse.
+
+Histoire   : Une corpo a testé sur vous des réflexes de combat expérimentaux. Vous vous êtes échappé, mais vous avez des flashbacks violents et des 'glitchs' sensoriels.
+
+> HISTOIRE
+--------------------------------------------------
+Style vestimentaire : Pantalon en cuir rouge sang et torse nu ou harnais de sangles, exposant cicatrices et muscles. Des pointes métalliques sortent des épaules et des genouillères. Cette apparence manifeste une instabilité psychologique et un goût prononcé pour la violence extrême.
+
+Coiffure            : Lourdes tresses synthétiques tombant sur les épaules, ornées de perles en métal lourd. Donne une allure massive et menaçante.
+
+Accessoire          : Une balle déformée Extraite de votre propre thorax après votre première fusillade. Elle vous rappelle que vous n'êtes pas invincible.
+
+Origine ethnique    : Européen
+Langue maternelle   : French, German, English, Spanish, Italian, Greek, Danish, Dutch, Norwegian, Swedish, Finnish
+
+Enfance             : Dans une Zone Corporatiste défendue du centre-ville
+Adelphe(s)          : Vous avez 0 frère(s) et 5 soeur(s)
+Destin Familial     : Vos 2 parents sont vivants.Votre famille a été dispersée à cause d'un malheur
+
+> ATTRIBUTS
+--------------------------------------------------
+Puissance   : 10
+Reflexes    : 10
+Sang-Froid  : 8
+Classe      : 9
+Esprit      : 5
+Intelligence: 5
+Technique   : 5
+Humanité    : 50
+
+> COMPÉTENCES
+--------------------------------------------------
+[INTELLIGENCE]
+  - Perspicacité             : 5
+
+[CLASSE]
+  - Esthétique               : 3
+
+[RÉFLEXES]
+  - Art martial              : 5
+  - Melée                    : 5
+  - Discrétion               : 5
+  - Arme lourde              : 5
+  - Fusil                    : 2
+
+[SANG-FROID]
+  - Intimidation             : 3
+  - Resist Torture/Drogues   : 2
+
+[PUISSANCE]
+  - Athlétisme               : 5
+  - Force                    : 5
+
+> BUDGET
+--------------------------------------------------
+Fonds d'équipement : 80000 D$
+Epargne            : 4000 D$
+Salaire Mensuel    : 3000 D$

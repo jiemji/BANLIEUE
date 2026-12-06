@@ -5,15 +5,21 @@ const MODULAR_CANVAS_W: int = 256
 const MODULAR_CANVAS_H: int = 526
 const SCENARIOS_ROOT: String = "res://data/scenarios"
 const WORLDS_ROOT: String = "res://worlds"
+const USER_WORLDS_ROOT: String = "user://worlds"
+const USER_PACKS_ROOT: String = "user://packs"
 const SCENARIOS_INDEX_PATH: String = "res://data/scenarios_index.json"
 const UiThemeFactoryScript: GDScript = preload("res://scripts/ui/ui_theme_factory.gd")
+const EffectRegistryScript: GDScript = preload("res://scripts/systems/effect_registry.gd")
 
 var scenarios_catalog: Array[Dictionary] = []
 var scenarios_by_id: Dictionary = {}
 var active_scenario_id: String = ""
+var _runtime_leader_char_id: String = ""
 var scenario_manifest: Dictionary = {}
 var ui_theme: Dictionary = {}
 var ui_strings: Dictionary = {}
+var ui_locales: Dictionary = {}
+var active_language: String = "fr"
 var audio_config: Dictionary = {}
 
 var characters: Dictionary = {}
@@ -41,6 +47,8 @@ var resources_catalog: Array[Dictionary] = []
 var resources_by_id: Dictionary = {}
 var equipment_slots_catalog: Array[Dictionary] = []
 var equipment_slots_by_id: Dictionary = {}
+var ai_profiles_by_id: Dictionary = {}
+var squad_orders_catalog: Array[String] = []
 var ruleset: Dictionary = {}
 
 var _base_leader_def: Dictionary = {}
@@ -60,8 +68,56 @@ func _exit_tree() -> void:
 	_audio_cache.clear()
 	UiThemeFactoryScript.clear_cache()
 
-## Découvre automatiquement tous les packs isolés sous res://data/scenarios/ et res://worlds/.
+## Monte automatiquement les archives externes (.pck / .zip) présentes dans user://packs/.
+func mount_external_pcks() -> int:
+	var mounted: int = 0
+	var dir_p: DirAccess = DirAccess.open(USER_PACKS_ROOT)
+	if dir_p == null:
+		return 0
+	dir_p.list_dir_begin()
+	var fn: String = dir_p.get_next()
+	while fn != "":
+		if not dir_p.current_is_dir() and not fn.begins_with("."):
+			var low: String = fn.to_lower()
+			if low.ends_with(".pck") or low.ends_with(".zip"):
+				var abs_pck: String = ProjectSettings.globalize_path("%s/%s" % [USER_PACKS_ROOT, fn])
+				if ProjectSettings.load_resource_pack(abs_pck, false):
+					mounted += 1
+		fn = dir_p.get_next()
+	dir_p.list_dir_end()
+	return mounted
+
+func _scan_worlds_root(w_root: String, discovered_dirs: Dictionary, found_dirs: Array[String]) -> void:
+	var dir_w: DirAccess = DirAccess.open(w_root)
+	if dir_w == null:
+		return
+	dir_w.list_dir_begin()
+	var w_entry: String = dir_w.get_next()
+	while w_entry != "":
+		if dir_w.current_is_dir() and not w_entry.begins_with(".") and not w_entry.begins_with("_"):
+			var w_cand: String = "%s/%s" % [w_root, w_entry]
+			if _res_file_exists(w_cand + "/scenario.json") and not discovered_dirs.has(w_entry):
+				discovered_dirs[w_entry] = w_cand
+				found_dirs.append(w_entry)
+			var sub_sc_root: String = w_cand + "/scenarios"
+			var dir_sub: DirAccess = DirAccess.open(sub_sc_root)
+			if dir_sub != null:
+				dir_sub.list_dir_begin()
+				var s_entry: String = dir_sub.get_next()
+				while s_entry != "":
+					if dir_sub.current_is_dir() and not s_entry.begins_with(".") and not s_entry.begins_with("_"):
+						var sub_cand: String = "%s/%s" % [sub_sc_root, s_entry]
+						if _res_file_exists(sub_cand + "/scenario.json") and not discovered_dirs.has(s_entry):
+							discovered_dirs[s_entry] = sub_cand
+							found_dirs.append(s_entry)
+					s_entry = dir_sub.get_next()
+				dir_sub.list_dir_end()
+		w_entry = dir_w.get_next()
+	dir_w.list_dir_end()
+
+## Découvre automatiquement tous les packs isolés sous res://data/scenarios/, res://worlds/ et user://worlds/ (+ user://packs/*.pck).
 func discover_scenarios() -> void:
+	mount_external_pcks()
 	scenarios_catalog.clear()
 	scenarios_by_id.clear()
 	var ordered_ids: Array[String] = []
@@ -92,31 +148,8 @@ func discover_scenarios() -> void:
 			entry = dir_sc.get_next()
 		dir_sc.list_dir_end()
 
-	var dir_w: DirAccess = DirAccess.open(WORLDS_ROOT)
-	if dir_w != null:
-		dir_w.list_dir_begin()
-		var w_entry: String = dir_w.get_next()
-		while w_entry != "":
-			if dir_w.current_is_dir() and not w_entry.begins_with(".") and not w_entry.begins_with("_"):
-				var w_cand: String = "%s/%s" % [WORLDS_ROOT, w_entry]
-				if _res_file_exists(w_cand + "/scenario.json") and not discovered_dirs.has(w_entry):
-					discovered_dirs[w_entry] = w_cand
-					found_dirs.append(w_entry)
-				var sub_sc_root: String = w_cand + "/scenarios"
-				var dir_sub: DirAccess = DirAccess.open(sub_sc_root)
-				if dir_sub != null:
-					dir_sub.list_dir_begin()
-					var s_entry: String = dir_sub.get_next()
-					while s_entry != "":
-						if dir_sub.current_is_dir() and not s_entry.begins_with(".") and not s_entry.begins_with("_"):
-							var sub_cand: String = "%s/%s" % [sub_sc_root, s_entry]
-							if _res_file_exists(sub_cand + "/scenario.json") and not discovered_dirs.has(s_entry):
-								discovered_dirs[s_entry] = sub_cand
-								found_dirs.append(s_entry)
-						s_entry = dir_sub.get_next()
-					dir_sub.list_dir_end()
-			w_entry = dir_w.get_next()
-		dir_w.list_dir_end()
+	_scan_worlds_root(WORLDS_ROOT, discovered_dirs, found_dirs)
+	_scan_worlds_root(USER_WORLDS_ROOT, discovered_dirs, found_dirs)
 
 	found_dirs.sort()
 	for fd in found_dirs:
@@ -168,14 +201,35 @@ func get_scenario_base_dir(scenario_id: String = "") -> String:
 		return bdir
 	return "%s/%s" % [SCENARIOS_ROOT, sid]
 
-## Résout un chemin relatif au pack scénario courant ou conserve un chemin res:// / user:// absolu.
+## Retourne l'identifiant du monde parent du scénario actif (world_id du manifeste, ou dossier sous worlds/, sinon active_scenario_id).
+func get_active_world_id(scenario_id: String = "") -> String:
+	var sid: String = scenario_id if scenario_id != "" else active_scenario_id
+	var sdef: Dictionary = get_scenario_def(sid)
+	var wid: String = str(sdef.get("world_id", "")).strip_edges()
+	if wid != "":
+		return wid
+	var bdir: String = get_scenario_base_dir(sid)
+	for prefix in [WORLDS_ROOT + "/", USER_WORLDS_ROOT + "/"]:
+		if bdir.begins_with(prefix):
+			var rest: String = bdir.substr(prefix.length())
+			return rest.split("/")[0]
+	return sid
+
+## Résout un chemin relatif au pack scénario courant, world://, ou conserve un chemin res:// / user:// absolu normalisé.
 func resolve_scenario_path(path: String, scenario_id: String = "") -> String:
 	var p: String = path.strip_edges()
 	if p == "":
 		return ""
 	if p.begins_with("res://") or p.begins_with("user://"):
-		return p
-	return "%s/%s" % [get_scenario_base_dir(scenario_id), p.trim_prefix("/")]
+		return p.simplify_path()
+	if p.begins_with("world://"):
+		var rel_w: String = p.substr(8).trim_prefix("/")
+		var bdir_w: String = get_scenario_base_dir(scenario_id)
+		var parent_d: String = bdir_w.get_base_dir()
+		if parent_d.get_file() == "scenarios":
+			return ("%s/%s" % [parent_d.get_base_dir(), rel_w]).simplify_path()
+		return ("%s/%s" % [bdir_w, rel_w]).simplify_path()
+	return ("%s/%s" % [get_scenario_base_dir(scenario_id), p.trim_prefix("/")]).simplify_path()
 
 ## S'assure que le pack du scénario demandé est chargé comme scénario actif.
 func ensure_scenario_loaded(scenario_id: String) -> bool:
@@ -219,11 +273,15 @@ func load_all(scenario_id: String = "") -> void:
 	resources_by_id.clear()
 	equipment_slots_catalog.clear()
 	equipment_slots_by_id.clear()
+	ai_profiles_by_id.clear()
+	squad_orders_catalog.clear()
 	ruleset.clear()
 	_base_leader_def.clear()
 	ui_theme.clear()
 	ui_strings.clear()
+	ui_locales.clear()
 	audio_config.clear()
+	EffectRegistryScript.clear_custom_handlers()
 	_part_image_cache.clear()
 	_modular_tex_cache.clear()
 	_texture_cache.clear()
@@ -234,16 +292,28 @@ func load_all(scenario_id: String = "") -> void:
 		return
 
 	active_scenario_id = target_id
+	_runtime_leader_char_id = ""
 	scenario_manifest = get_scenario_def(target_id).duplicate(true)
 	var pack_root: String = get_scenario_base_dir(target_id)
 	var leader_cid: String = get_leader_char_id()
 
 	# 0. Thème UI et lexique diégétique optionnels (pack + overrides inline du manifeste)
 	_load_theme_and_strings(pack_root)
+	_run_world_bootstrap(pack_root)
 
-	# 1. Règles partagées éventuelles (extends_rules) puis règles locales du pack
-	var ext_rules_dir: String = str(scenario_manifest.get("extends_rules", "")).strip_edges()
-	if ext_rules_dir != "":
+	# 1. Règles partagées éventuelles (extends_rules : String ou Array) puis règles locales du pack
+	var ext_raw: Variant = scenario_manifest.get("extends_rules", "")
+	var ext_dirs: Array[String] = []
+	if ext_raw is String:
+		var es: String = (ext_raw as String).strip_edges()
+		if es != "":
+			ext_dirs.append(es)
+	elif ext_raw is Array:
+		for ev_item in (ext_raw as Array):
+			var es_i: String = str(ev_item).strip_edges()
+			if es_i != "":
+				ext_dirs.append(es_i)
+	for ext_rules_dir in ext_dirs:
 		for shared_rf in _list_json_files(resolve_scenario_path(ext_rules_dir, target_id)):
 			var sh_data: Variant = _read_json(shared_rf)
 			if sh_data is Dictionary:
@@ -337,9 +407,16 @@ func _ingest_rules_dict(rd: Dictionary) -> void:
 			if sv is Dictionary:
 				var sd: Dictionary = sv as Dictionary
 				var sid: String = str(sd.get("id", ""))
-				if sid != "" and not skills_by_id.has(sid):
-					skills_catalog.append(sd)
+				if sid != "":
 					skills_by_id[sid] = sd
+					var sk_replaced: bool = false
+					for ski in range(skills_catalog.size()):
+						if str(skills_catalog[ski].get("id", "")) == sid:
+							skills_catalog[ski] = sd
+							sk_replaced = true
+							break
+					if not sk_replaced:
+						skills_catalog.append(sd)
 
 	var act_var: Variant = rd.get("actions", [])
 	if act_var is Array:
@@ -403,12 +480,59 @@ func _ingest_rules_dict(rd: Dictionary) -> void:
 					if not sl_replaced:
 						equipment_slots_catalog.append(s_dict)
 
+	var aip_var: Variant = rd.get("ai_profiles", [])
+	if aip_var is Array:
+		for apv in (aip_var as Array):
+			if apv is Dictionary:
+				var ap_dict: Dictionary = (apv as Dictionary).duplicate(true)
+				var apid: String = str(ap_dict.get("id", "")).strip_edges()
+				if apid != "":
+					if ai_profiles_by_id.has(apid):
+						var prev_ap: Dictionary = (ai_profiles_by_id[apid] as Dictionary).duplicate(true)
+						var prev_acts_v: Variant = prev_ap.get("actions", {})
+						var prev_acts: Dictionary = (prev_acts_v as Dictionary).duplicate(true) if (prev_acts_v is Dictionary) else {}
+						var new_acts_v: Variant = ap_dict.get("actions", {})
+						if new_acts_v is Dictionary:
+							var new_acts: Dictionary = new_acts_v as Dictionary
+							for ak in new_acts.keys():
+								var av_sub: Variant = new_acts.get(ak)
+								if prev_acts.has(ak) and prev_acts[ak] is Dictionary and av_sub is Dictionary:
+									var merged_act: Dictionary = (prev_acts[ak] as Dictionary).duplicate(true)
+									var new_act_d: Dictionary = av_sub as Dictionary
+									for nak in new_act_d.keys():
+										merged_act[nak] = new_act_d.get(nak)
+									prev_acts[ak] = merged_act
+								else:
+									prev_acts[ak] = av_sub
+						for top_apk in ap_dict.keys():
+							if str(top_apk) != "actions":
+								prev_ap[top_apk] = ap_dict.get(top_apk)
+						prev_ap["actions"] = prev_acts
+						ai_profiles_by_id[apid] = prev_ap
+					else:
+						ai_profiles_by_id[apid] = ap_dict
+
+	var sqo_var: Variant = rd.get("squad_orders", [])
+	if sqo_var is Array and not (sqo_var as Array).is_empty():
+		var new_orders: Array[String] = []
+		for o_item in (sqo_var as Array):
+			if o_item is Dictionary:
+				var olbl: String = str((o_item as Dictionary).get("label", (o_item as Dictionary).get("id", ""))).strip_edges()
+				if olbl != "" and not new_orders.has(olbl):
+					new_orders.append(olbl)
+			else:
+				var ostr: String = str(o_item).strip_edges()
+				if ostr != "" and not new_orders.has(ostr):
+					new_orders.append(ostr)
+		if not new_orders.is_empty():
+			squad_orders_catalog = new_orders
+
 	var rs_var: Variant = rd.get("ruleset", {})
 	if rs_var is Dictionary:
 		var rs_d: Dictionary = rs_var as Dictionary
 		for rsk in rs_d.keys():
 			ruleset[str(rsk)] = rs_d.get(rsk)
-	for top_rk in ["characteristics", "charge_window", "roll_system", "vital_gauge", "movement", "intercept"]:
+	for top_rk in ["characteristics", "charge_window", "roll_system", "vital_gauge", "movement", "intercept", "combat", "gauges", "dice", "progression", "pawn_assembly"]:
 		if rd.has(top_rk):
 			ruleset[top_rk] = rd.get(top_rk)
 
@@ -585,10 +709,40 @@ func _read_json(path: String) -> Variant:
 		push_error("DataLoader: JSON invalide dans: " + resolved)
 	return parsed
 
-## Retourne l'identifiant du personnage Leader défini par le scénario actif.
+## Retourne l'identifiant du personnage Leader défini par la session active ou le manifeste du scénario.
 func get_leader_char_id() -> String:
+	if _runtime_leader_char_id != "" and characters.has(_runtime_leader_char_id):
+		return _runtime_leader_char_id
 	var lcid: String = str(scenario_manifest.get("leader_char_id", "leader"))
 	return lcid if lcid != "" else "leader"
+
+## Définit un Leader dynamique pour la session en cours (ex. mode squad_selection = roster_pick).
+func set_runtime_leader_char_id(cid: String) -> void:
+	_runtime_leader_char_id = cid.strip_edges()
+
+## Retourne la configuration optionnelle de sélection d'équipe du scénario actif (`squad_selection`).
+func get_squad_selection_config() -> Dictionary:
+	var sq_v: Variant = scenario_manifest.get("squad_selection", {})
+	if sq_v is Dictionary:
+		return sq_v as Dictionary
+	return {}
+
+## Retourne les IDs des personnages sélectionnables en mode `roster_pick` (via `pool_ids` ou `selectable: true`).
+func get_selectable_roster_ids() -> Array[String]:
+	var out: Array[String] = []
+	var cfg: Dictionary = get_squad_selection_config()
+	var pool_v: Variant = cfg.get("pool_ids", [])
+	if pool_v is Array and not (pool_v as Array).is_empty():
+		for pv in (pool_v as Array):
+			var cid: String = str(pv).strip_edges()
+			if cid != "" and characters.has(cid) and not out.has(cid):
+				out.append(cid)
+		return out
+	for ck in characters.keys():
+		var cdef_v: Variant = characters.get(ck, {})
+		if cdef_v is Dictionary and bool((cdef_v as Dictionary).get("selectable", false)):
+			out.append(str(ck))
+	return out
 
 ## Retourne l'identifiant du lieu de départ défini par le scénario actif.
 func get_start_location_id() -> String:
@@ -767,14 +921,14 @@ func _load_part_image(res_path: String) -> Image:
 	_part_image_cache[resolved] = img
 	return img
 
-## Blende une sous-région d'une pièce modulaire centrée horizontalement et alignée sur le bas du canevas 256x526.
-func _blend_part_region(canvas: Image, part_img: Image, region: Rect2i) -> void:
+## Blende une sous-région d'une pièce modulaire centrée horizontalement et alignée sur le bas du canevas paramétrable.
+func _blend_part_region(canvas: Image, part_img: Image, region: Rect2i, canvas_w: int = MODULAR_CANVAS_W, canvas_h: int = MODULAR_CANVAS_H) -> void:
 	if part_img == null or part_img.is_empty():
 		return
 	var pw: int = part_img.get_width()
 	var ph: int = part_img.get_height()
-	var ox: int = int((MODULAR_CANVAS_W - pw) * 0.5)
-	var oy: int = MODULAR_CANVAS_H - ph
+	var ox: int = int((canvas_w - pw) * 0.5)
+	var oy: int = canvas_h - ph
 	var full_src: Rect2i = Rect2i(region.position.x - ox, region.position.y - oy, region.size.x, region.size.y)
 	var clamped: Rect2i = full_src.intersection(Rect2i(0, 0, pw, ph))
 	if clamped.size.x <= 0 or clamped.size.y <= 0:
@@ -782,12 +936,16 @@ func _blend_part_region(canvas: Image, part_img: Image, region: Rect2i) -> void:
 	var dst_pos: Vector2i = Vector2i(ox + clamped.position.x, oy + clamped.position.y)
 	canvas.blend_rect(part_img, clamped, dst_pos)
 
-## Assemble et met en cache un sprite en pied 256x526 à partir de 3 calques RGBA (tête, haut+bras, bas+pieds).
+## Assemble et met en cache un sprite en pied paramétrable (défaut 256x526) à partir de 3 calques RGBA (tête, haut+bras, bas+pieds).
 func assemble_modular_pawn(head_path: String, top_path: String, bottom_path: String) -> Texture2D:
 	var rh: String = resolve_scenario_path(head_path)
 	var rt: String = resolve_scenario_path(top_path)
 	var rb: String = resolve_scenario_path(bottom_path)
-	var cache_key: String = "%s|%s|%s" % [rh, rt, rb]
+	var pa_v: Variant = ruleset.get("pawn_assembly", {})
+	var pa: Dictionary = pa_v as Dictionary if pa_v is Dictionary else {}
+	var cw: int = maxi(16, int(pa.get("canvas_width", MODULAR_CANVAS_W)))
+	var ch: int = maxi(16, int(pa.get("canvas_height", MODULAR_CANVAS_H)))
+	var cache_key: String = "%s|%s|%s|%dx%d" % [rh, rt, rb, cw, ch]
 	if _modular_tex_cache.has(cache_key):
 		var c_tex_v: Variant = _modular_tex_cache.get(cache_key, null)
 		if c_tex_v is Texture2D:
@@ -801,17 +959,35 @@ func assemble_modular_pawn(head_path: String, top_path: String, bottom_path: Str
 		_modular_tex_cache[cache_key] = null
 		return null
 
-	var canvas: Image = Image.create_empty(MODULAR_CANVAS_W, MODULAR_CANVAS_H, false, Image.FORMAT_RGBA8)
-	if b_img != null:
-		_blend_part_region(canvas, b_img, Rect2i(0, 0, MODULAR_CANVAS_W, MODULAR_CANVAS_H))
-	if h_img != null:
-		_blend_part_region(canvas, h_img, Rect2i(0, 96, MODULAR_CANVAS_W, 48))
-	if t_img != null:
-		_blend_part_region(canvas, t_img, Rect2i(0, 0, MODULAR_CANVAS_W, MODULAR_CANVAS_H))
-	if h_img != null:
-		_blend_part_region(canvas, h_img, Rect2i(0, 0, MODULAR_CANVAS_W, 102))
-		_blend_part_region(canvas, h_img, Rect2i(0, 102, 104, 34))
-		_blend_part_region(canvas, h_img, Rect2i(152, 102, 104, 34))
+	var canvas: Image = Image.create_empty(cw, ch, false, Image.FORMAT_RGBA8)
+	var custom_layers: Variant = pa.get("layers", [])
+	if custom_layers is Array and not (custom_layers as Array).is_empty():
+		var part_map: Dictionary = {"head": h_img, "top": t_img, "bottom": b_img}
+		for lv in (custom_layers as Array):
+			if not (lv is Dictionary):
+				continue
+			var ld: Dictionary = lv as Dictionary
+			var pk: String = str(ld.get("part", ""))
+			var p_img: Image = part_map.get(pk, null) as Image
+			if p_img == null:
+				continue
+			var rv: Variant = ld.get("rect", [0, 0, cw, ch])
+			if rv is Array and (rv as Array).size() >= 4:
+				var ra: Array = rv as Array
+				_blend_part_region(canvas, p_img, Rect2i(int(ra[0]), int(ra[1]), int(ra[2]), int(ra[3])), cw, ch)
+			else:
+				_blend_part_region(canvas, p_img, Rect2i(0, 0, cw, ch), cw, ch)
+	else:
+		if b_img != null:
+			_blend_part_region(canvas, b_img, Rect2i(0, 0, cw, ch), cw, ch)
+		if h_img != null:
+			_blend_part_region(canvas, h_img, Rect2i(0, 96, cw, 48), cw, ch)
+		if t_img != null:
+			_blend_part_region(canvas, t_img, Rect2i(0, 0, cw, ch), cw, ch)
+		if h_img != null:
+			_blend_part_region(canvas, h_img, Rect2i(0, 0, cw, 102), cw, ch)
+			_blend_part_region(canvas, h_img, Rect2i(0, 102, 104, 34), cw, ch)
+			_blend_part_region(canvas, h_img, Rect2i(152, 102, 104, 34), cw, ch)
 
 	var tex: ImageTexture = ImageTexture.create_from_image(canvas)
 	_modular_tex_cache[cache_key] = tex
@@ -889,6 +1065,26 @@ func apply_leader_profile(profile: Dictionary) -> void:
 
 	characters[leader_cid] = merged
 
+func _run_world_bootstrap(pack_root: String) -> void:
+	var candidates: Array[String] = [
+		resolve_scenario_path("world://world_bootstrap.gd"),
+		pack_root + "/world_bootstrap.gd"
+	]
+	var loaded_paths: Dictionary = {}
+	for cand in candidates:
+		if cand == "" or loaded_paths.has(cand):
+			continue
+		loaded_paths[cand] = true
+		if ResourceLoader.exists(cand):
+			var scr: GDScript = load(cand) as GDScript
+			if scr != null:
+				if scr.has_method(&"register_world_extensions"):
+					scr.call(&"register_world_extensions", EffectRegistryScript)
+				else:
+					var inst: Variant = scr.new()
+					if inst is Object and (inst as Object).has_method(&"register_world_extensions"):
+						(inst as Object).call(&"register_world_extensions", EffectRegistryScript)
+
 func _load_theme_and_strings(pack_root: String) -> void:
 	if _res_file_exists(pack_root + "/theme.json"):
 		var th_var: Variant = _read_json(pack_root + "/theme.json")
@@ -913,6 +1109,20 @@ func _load_theme_and_strings(pack_root: String) -> void:
 	if inline_au is Dictionary:
 		for ak in (inline_au as Dictionary).keys():
 			audio_config[str(ak)] = (inline_au as Dictionary).get(ak)
+	var loc_file: String = "%s/locales/%s.json" % [pack_root, active_language]
+	if not _res_file_exists(loc_file) and active_language != "fr":
+		loc_file = pack_root + "/locales/fr.json"
+	if _res_file_exists(loc_file):
+		var loc_var: Variant = _read_json(loc_file)
+		if loc_var is Dictionary:
+			for lk in (loc_var as Dictionary).keys():
+				ui_locales[str(lk)] = str((loc_var as Dictionary).get(lk, ""))
+	var inline_loc: Variant = scenario_manifest.get("locales", {})
+	if inline_loc is Dictionary:
+		var loc_lang_v: Variant = (inline_loc as Dictionary).get(active_language, {})
+		if loc_lang_v is Dictionary:
+			for ilk in (loc_lang_v as Dictionary).keys():
+				ui_locales[str(ilk)] = str((loc_lang_v as Dictionary).get(ilk, ""))
 
 func _merge_theme_dict(src: Dictionary) -> void:
 	for sec_k in ["colors", "features"]:
@@ -960,6 +1170,67 @@ func get_ui_string(key: String, fallback: String = "") -> String:
 		if val != "":
 			return val
 	return fallback
+
+## Traduit une clé UI via locales/<lang>.json puis strings.json puis fallback, avec substitution {clé}.
+func tr_ui(key: String, fallback: String = "", params: Dictionary = {}) -> String:
+	var txt: String = ""
+	if ui_locales.has(key):
+		txt = str(ui_locales.get(key, ""))
+	if txt == "":
+		txt = get_ui_string(key, fallback)
+	if txt == "":
+		txt = fallback
+	for pk in params.keys():
+		txt = txt.replace("{%s}" % str(pk), str(params.get(pk, "")))
+	return txt
+
+## Parse une couleur hex "#rrggbb" ou tableau [r, g, b(, a)] avec fallback.
+func parse_theme_color_value(raw: Variant, fallback: Color) -> Color:
+	if raw is String:
+		return Color.from_string(str(raw), fallback)
+	elif raw is Array:
+		var arr: Array = raw as Array
+		if arr.size() >= 3:
+			var a: float = float(arr[3]) if arr.size() >= 4 else 1.0
+			return Color(float(arr[0]), float(arr[1]), float(arr[2]), a)
+	return fallback
+
+## Retourne la configuration d'éclairage et d'atmosphère d'une phase depuis theme.json["phases"], avec défauts neutres.
+func get_phase_visual_config(phase_id: String) -> Dictionary:
+	var is_night_def: bool = (phase_id == "night")
+	var is_twilight_def: bool = (phase_id == "twilight")
+	var defaults: Dictionary = {
+		"night_mix": 1.0 if is_night_def else (0.45 if is_twilight_def else 0.0),
+		"room_night": is_night_def,
+		"sun_color": Color(0.54, 0.64, 0.92) if is_night_def else Color(1.0, 0.96, 0.88),
+		"sun_energy": 0.68 if is_night_def else 1.35,
+		"bg_color": Color(0.05, 0.06, 0.09) if is_night_def else Color(0.10, 0.11, 0.14),
+		"backdrop_bg_color": Color(0.078, 0.078, 0.094),
+		"ambient_color": Color(0.32, 0.38, 0.56) if is_night_def else Color(0.76, 0.78, 0.84),
+		"ambient_energy": 0.45 if is_night_def else 0.62
+	}
+	var phases_v: Variant = ui_theme.get("phases", {})
+	if phases_v is Dictionary:
+		var p_v: Variant = (phases_v as Dictionary).get(phase_id, {})
+		if p_v is Dictionary:
+			var pd: Dictionary = p_v as Dictionary
+			if pd.has("night_mix"):
+				defaults["night_mix"] = float(pd.get("night_mix", defaults["night_mix"]))
+			if pd.has("room_night"):
+				defaults["room_night"] = bool(pd.get("room_night", defaults["room_night"]))
+			if pd.has("sun_color"):
+				defaults["sun_color"] = parse_theme_color_value(pd.get("sun_color"), defaults["sun_color"] as Color)
+			if pd.has("sun_energy"):
+				defaults["sun_energy"] = float(pd.get("sun_energy", defaults["sun_energy"]))
+			if pd.has("bg_color"):
+				defaults["bg_color"] = parse_theme_color_value(pd.get("bg_color"), defaults["bg_color"] as Color)
+			if pd.has("backdrop_bg_color"):
+				defaults["backdrop_bg_color"] = parse_theme_color_value(pd.get("backdrop_bg_color"), defaults["backdrop_bg_color"] as Color)
+			if pd.has("ambient_color"):
+				defaults["ambient_color"] = parse_theme_color_value(pd.get("ambient_color"), defaults["ambient_color"] as Color)
+			if pd.has("ambient_energy"):
+				defaults["ambient_energy"] = float(pd.get("ambient_energy", defaults["ambient_energy"]))
+	return defaults
 
 ## Retourne le catalogue de ressources déclaré par le pack actif (ou les ressources Banlieue par défaut).
 func get_resources_catalog() -> Array[Dictionary]:
@@ -1077,6 +1348,38 @@ func get_ruleset_value(key: String, fallback: Variant) -> Variant:
 	if ruleset.has(key):
 		return ruleset.get(key)
 	return fallback
+
+## Retourne une règle tactique depuis ruleset.combat[key] avec fallback.
+func get_combat_rule(key: String, fallback: Variant) -> Variant:
+	var c_v: Variant = ruleset.get("combat", {})
+	if c_v is Dictionary and (c_v as Dictionary).has(key):
+		return (c_v as Dictionary).get(key)
+	return fallback
+
+## Retourne le bloc de configuration des jauges ruleset.gauges (vide = C2 par défaut).
+func get_gauges_config() -> Dictionary:
+	var g_v: Variant = ruleset.get("gauges", {})
+	if g_v is Dictionary:
+		return g_v as Dictionary
+	return {}
+
+## Retourne un profil d'IA PNJ par identifiant (avec repli sur "default" puis vide).
+func get_ai_profile(profile_id: String = "default") -> Dictionary:
+	if ai_profiles_by_id.has(profile_id):
+		var v: Variant = ai_profiles_by_id.get(profile_id, {})
+		if v is Dictionary:
+			return v as Dictionary
+	if profile_id != "default" and ai_profiles_by_id.has("default"):
+		var vd: Variant = ai_profiles_by_id.get("default", {})
+		if vd is Dictionary:
+			return vd as Dictionary
+	return {}
+
+## Retourne la liste ordonnée des ordres de groupe d'escouade configurés.
+func get_squad_orders_catalog() -> Array[String]:
+	if not squad_orders_catalog.is_empty():
+		return squad_orders_catalog.duplicate()
+	return ["Guetter", "Bricoler", "Attendre"]
 
 ## Retourne la liste ordonnée des niveaux de carte actifs (1..4) définis par scenario.json["map_levels"].
 func get_map_levels() -> Array[int]:

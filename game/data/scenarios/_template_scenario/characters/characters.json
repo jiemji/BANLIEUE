@@ -6,11 +6,11 @@
       "role": "Meneur du groupe",
       "tribe": "Quartier Démo",
       "color_hex": "#f28c28",
-      "portrait": "res://assets/portraits/leader.png",
+      "portrait": "assets/portraits/leader.png",
       "appearance": {
-        "head": "res://assets/modular/heads/leader.png",
-        "default_top": "res://assets/modular/tops/parka_dalle.png",
-        "default_bottom": "res://assets/modular/bottoms/jean_gris_training.png"
+        "head": "assets/modular/heads/leader.png",
+        "default_top": "assets/modular/tops/parka_dalle.png",
+        "default_bottom": "assets/modular/bottoms/jean_gris_training.png"
       },
       "stress_name": "Pression",
       "crisis_label": "Coup de tension sous l'éclairage",
@@ -62,11 +62,11 @@
       "role": "L'Éclaireuse",
       "tribe": "Atelier & FM",
       "color_hex": "#4aa3df",
-      "portrait": "res://assets/portraits/nadia.png",
+      "portrait": "assets/portraits/nadia.png",
       "appearance": {
-        "head": "res://assets/modular/heads/nadia.png",
-        "default_top": "res://assets/modular/tops/blouson_jean.png",
-        "default_bottom": "res://assets/modular/bottoms/pantalon_velours_ville.png"
+        "head": "assets/modular/heads/nadia.png",
+        "default_top": "assets/modular/tops/blouson_jean.png",
+        "default_bottom": "assets/modular/bottoms/pantalon_velours_ville.png"
       },
       "stress_name": "Doute",
       "crisis_label": "Décroche pour surveiller l'issue",
@@ -122,11 +122,11 @@
       "role": "Guetteur sur le parvis",
       "tribe": "Riverains",
       "color_hex": "#9b8c7d",
-      "portrait": "res://assets/portraits/cousin_so.png",
+      "portrait": "assets/portraits/cousin_so.png",
       "appearance": {
-        "head": "res://assets/modular/heads/cousin_so.png",
-        "default_top": "res://assets/modular/tops/blouson_cousin.png",
-        "default_bottom": "res://assets/modular/bottoms/jean_gris_derbies.png"
+        "head": "assets/modular/heads/cousin_so.png",
+        "default_top": "assets/modular/tops/blouson_cousin.png",
+        "default_bottom": "assets/modular/bottoms/jean_gris_derbies.png"
       },
       "stress_name": "Méfiance",
       "crisis_label": "Se retire dans la cage d'escalier",

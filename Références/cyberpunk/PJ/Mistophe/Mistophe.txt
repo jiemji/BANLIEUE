@@ -1,0 +1,59 @@
+>>> FICHE DE PERSONNAGE CYBERPUNK 2020 <<<
+
+> IDENTITÉ
+--------------------------------------------------
+Nom        : Mistophe Barbrei
+Pseudonyme : L'express
+
+Rôle       : Media (Le Média excelle dans la communication et la composition d'articles/histoires. Il sait interviewer les gens et percevoir les émotions humaines. Il est capable de persuader et de se débrouiller dans le milieu de la rue. Il utilise la photographie et le cinéma pour documenter ses reportages.)
+Titre      : Pigiste / Correspondant
+
+Capacité spéciale (niv. 9)     : Crédibilité : C'est la capacité d'être cru par le public, la police et les personnes puissantes lorsqu'il est dans son rôle. Un haut niveau peut permettre d'exposer des scandales majeurs (de niveau "Watergate").
+
+Histoire   : Vous utilisez des drones et des micros longue portée pour voler les secrets des stars et des corpos. Vous n'avez aucune éthique, seule l'exclusivité compte.
+
+> HISTOIRE
+--------------------------------------------------
+Style vestimentaire : Streetwear branché de marques populaires, sacoche en bandoulière, baskets collectors. Style jeune et mobile. Cette allure montre une proximité avec les tendances actuelles et une capacité à relayer l'information instantanément.
+
+Coiffure            : Coiffure très haute et verticale (30cm), teinte en rouge vif. Impossible de le perdre de vue dans une foule.
+
+Accessoire          : Masque à gaz Indispensable pour couvrir les émeutes et les zones industrielles toxiques.
+
+Origine ethnique    : Européen
+Langue maternelle   : French, German, English, Spanish, Italian, Greek, Danish, Dutch, Norwegian, Swedish, Finnish
+
+Enfance             : Dans un Pack de Pirates Aquatiques
+Adelphe(s)          : Vous avez 0 frère(s) et 1 soeur(s)
+Destin Familial     : Vos parents sont morts à la guerreLa famille a disparu
+
+> ATTRIBUTS
+--------------------------------------------------
+Puissance   : 3
+Reflexes    : 0
+Sang-Froid  : 3
+Classe      : 7
+Esprit      : 8
+Intelligence: 3
+Technique   : 3
+Humanité    : 80
+
+> COMPÉTENCES
+--------------------------------------------------
+[COMPETENCE SPECIALE]
+  - Crédibilité              : 9
+
+[INTELLIGENCE]
+  - Fuite                    : 5
+  - Jeux d'argent            : 5
+
+[ESPRIT]
+  - Interview                : 9
+  - Persuasion               : 9
+  - Sociabilité              : 9
+
+> BUDGET
+--------------------------------------------------
+Fonds d'équipement : 80000 D$
+Epargne            : 1666 D$
+Salaire Mensuel    : 1000 D$

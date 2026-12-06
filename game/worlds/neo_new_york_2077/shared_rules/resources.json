@@ -1,0 +1,30 @@
+{
+  "resources": [
+    {
+      "id": "eurodollars",
+      "label": "Eurodollars",
+      "suffix": " EB",
+      "default": 0,
+      "min": 0,
+      "show_in_hud": true
+    },
+    {
+      "id": "alerte_pss",
+      "label": "Alerte P.S.S.",
+      "suffix": "",
+      "default": 1,
+      "min": 0,
+      "max": 10,
+      "show_in_hud": true
+    },
+    {
+      "id": "cyber_sync",
+      "label": "Sync Implants",
+      "suffix": "%",
+      "default": 10,
+      "min": 0,
+      "max": 100,
+      "show_in_hud": true
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "equipment_slots": [
+    { "id": "tenue_corps", "label": "Tenue / Armure", "is_visual_layer": true },
+    { "id": "arme_poing", "label": "Arme / Outil", "is_visual_layer": false },
+    { "id": "outil_cyber", "label": "Matériel Cyber", "is_visual_layer": false },
+    { "id": "puce_memoire", "label": "Puce / Accès", "is_visual_layer": false }
+  ]
+}

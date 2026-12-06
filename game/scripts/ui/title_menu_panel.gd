@@ -91,7 +91,7 @@ func _build_ui() -> void:
 
 	_btn_resume = _make_menu_button("►  Reprendre la partie", Color(0.98, 0.84, 0.28))
 	_btn_resume.pressed.connect(func() -> void:
-		AudioRadio.play_cassette_click()
+		AudioEngine.play_cassette_click()
 		resume_requested.emit()
 	)
 	vb.add_child(_btn_resume)
@@ -102,21 +102,21 @@ func _build_ui() -> void:
 
 	_btn_load = _make_menu_button("Charger une partie", Color(0.96, 0.94, 0.88))
 	_btn_load.pressed.connect(func() -> void:
-		AudioRadio.play_cassette_click()
+		AudioEngine.play_cassette_click()
 		load_game_requested.emit()
 	)
 	vb.add_child(_btn_load)
 
 	_btn_save = _make_menu_button("Sauvegarder la partie", Color(0.96, 0.94, 0.88))
 	_btn_save.pressed.connect(func() -> void:
-		AudioRadio.play_cassette_click()
+		AudioEngine.play_cassette_click()
 		save_game_requested.emit()
 	)
 	vb.add_child(_btn_save)
 
 	_btn_options = _make_menu_button("Options", Color(0.96, 0.94, 0.88))
 	_btn_options.pressed.connect(func() -> void:
-		AudioRadio.play_cassette_click()
+		AudioEngine.play_cassette_click()
 		options_requested.emit()
 	)
 	vb.add_child(_btn_options)
@@ -278,18 +278,18 @@ func _open_confirm(action_id: String, msg: String) -> void:
 	_confirm_overlay.visible = true
 
 func _on_new_game_pressed() -> void:
-	AudioRadio.play_cassette_click()
+	AudioEngine.play_cassette_click()
 	if _mode == "pause":
 		_open_confirm("new_game", "Lancer une nouvelle partie ?\nLa progression non sauvegardée de la session en cours sera perdue.")
 	else:
 		new_game_requested.emit()
 
 func _on_return_title_pressed() -> void:
-	AudioRadio.play_cassette_click()
+	AudioEngine.play_cassette_click()
 	_open_confirm("return_title", "Revenir à l'écran d'accueil ?\nPense à sauvegarder sur une cassette si tu veux reprendre ici.")
 
 func _on_quit_pressed() -> void:
-	AudioRadio.play_cassette_click()
+	AudioEngine.play_cassette_click()
 	if _mode == "pause":
 		_open_confirm("quit", "Quitter Banlieue maintenant ?\nToute progression non sauvegardée sur une cassette sera perdue.")
 	else:
@@ -298,7 +298,7 @@ func _on_quit_pressed() -> void:
 func _on_confirm_accepted() -> void:
 	var act: String = _pending_action
 	close_confirm()
-	AudioRadio.play_cassette_click()
+	AudioEngine.play_cassette_click()
 	if act == "new_game":
 		new_game_requested.emit()
 	elif act == "return_title":

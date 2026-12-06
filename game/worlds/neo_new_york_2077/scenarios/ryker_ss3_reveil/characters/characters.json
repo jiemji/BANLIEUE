@@ -1,0 +1,183 @@
+{
+  "characters": [
+    {
+      "id": "alton",
+      "name": "Alton",
+      "nickname": "Vector",
+      "role": "Solo · Muscle Privé",
+      "tribe": "Zone Corporatiste",
+      "selectable": true,
+      "in_squad_default": true,
+      "portrait": "../../assets/portraits/alton.png",
+      "color_hex": "#e63946",
+      "specialty_id": "interposition",
+      "specialty_name": "Sens du Combat",
+      "specialty_desc": "S'interpose en première ligne grâce à ses réflexes expérimentaux.",
+      "story": "Une corpo a testé sur vous des réflexes de combat expérimentaux. Vous vous êtes échappé, mais gardez des glitchs sensoriels et des flashbacks violents.",
+      "style_desc": "Pantalon en cuir rouge sang, torse nu sous harnais à pointes métalliques, lourdes tresses synthétiques à perles d'acier.",
+      "appearance": {
+        "head": "../../assets/modular/heads/alton.png",
+        "default_top": "../../assets/modular/tops/alton_harnais.png",
+        "default_bottom": "../../assets/modular/bottoms/alton_cuir.png"
+      },
+      "characteristics": { "esprit": 2, "corps": 5, "energie": 5 },
+      "skills": { "baston_pression": 2, "caves_esquive": 1, "tchatche": 1, "sang_froid": 1 },
+      "default_equipment": { "tenue_corps": "combinaison_detenu", "arme_poing": "scalpel_thermique" },
+      "crisis": {
+        "label": "Glitch Sensoriel",
+        "desc": "Flashback de combat violent : frappe tout ce qui bouge à portée.",
+        "trigger_pct": 40
+      }
+    },
+    {
+      "id": "bob",
+      "name": "Bob",
+      "nickname": "Bob",
+      "role": "Solo · Ronin de la Rue",
+      "tribe": "Quartier Déchu",
+      "selectable": true,
+      "in_squad_default": true,
+      "portrait": "../../assets/portraits/bob.png",
+      "color_hex": "#a8dadc",
+      "specialty_id": "interposition",
+      "specialty_name": "Calcul Froid",
+      "specialty_desc": "Encaisse et neutralise sans émotion, comme une transaction mathématique.",
+      "story": "Un implant défectueux vous a privé d'émotions. Pour vous, le combat n'est qu'une équation froide.",
+      "style_desc": "Vêtements en cotte de mailles moderne cousue de lames décoratives, crâne rasé peint en chrome miroir.",
+      "appearance": { "sprite": "res://assets/engine_defaults/default_pawn.png" },
+      "characteristics": { "esprit": 4, "corps": 5, "energie": 3 },
+      "skills": { "baston_pression": 2, "systeme_d": 1, "observation": 1, "sang_froid": 1 },
+      "default_equipment": { "tenue_corps": "combinaison_detenu", "arme_poing": "scalpel_thermique" },
+      "crisis": {
+        "label": "Court-Circuit Émotionnel",
+        "desc": "Fige son expression et ignore les ordres de repli.",
+        "trigger_pct": 40
+      }
+    },
+    {
+      "id": "douglas",
+      "name": "Douglas Junior",
+      "nickname": "Nyctalope",
+      "role": "Corporate · Haut Dirigeant",
+      "tribe": "Combat Zone / Corpo",
+      "selectable": true,
+      "in_squad_default": true,
+      "portrait": "../../assets/portraits/douglas.png",
+      "color_hex": "#f4a261",
+      "specialty_id": "sang_froid",
+      "specialty_name": "Ressources & Autorité",
+      "specialty_desc": "Rallie l'équipe par son ascendant hiérarchique et son sang-froid.",
+      "story": "Spécialiste du licenciement massif, détesté par des milliers d'anciens employés. Vous avez trahi votre mentor pour monter.",
+      "style_desc": "Costume italien sur mesure, boutons de manchette précieux, cheveux blancs et gris veinés façon marbre, cravate en soie rouge.",
+      "appearance": { "sprite": "res://assets/engine_defaults/default_pawn.png" },
+      "characteristics": { "esprit": 5, "corps": 3, "energie": 4 },
+      "skills": { "tchatche": 3, "observation": 1, "sang_froid": 1 },
+      "default_equipment": { "tenue_corps": "combinaison_detenu" },
+      "crisis": {
+        "label": "Paranoïa Exécutive",
+        "desc": "Soupçonne une trahison et refuse d'exposer son flanc.",
+        "trigger_pct": 40
+      }
+    },
+    {
+      "id": "kevin",
+      "name": "Kevin Mimic",
+      "nickname": "Le Caméléon",
+      "role": "Netrunner · Sysop",
+      "tribe": "Pack Nomade",
+      "selectable": true,
+      "in_squad_default": true,
+      "portrait": "../../assets/portraits/kevin.png",
+      "color_hex": "#00d4ff",
+      "specialty_id": "surcharge_cyber",
+      "specialty_name": "Interface Vieux Net",
+      "specialty_desc": "Surcharge les systèmes électroniques, sas et tourelles à distance.",
+      "story": "Obsédé par les serveurs fantômes du Vieux Net et la preuve numérique de l'innocence de votre frère.",
+      "style_desc": "Tenue ample gris terne anti-IR et anti-reconnaissance faciale, tresses rigides dressées comme des câbles.",
+      "appearance": { "sprite": "res://assets/engine_defaults/default_pawn.png" },
+      "characteristics": { "esprit": 6, "corps": 2, "energie": 4 },
+      "skills": { "hack_reseau": 3, "systeme_d": 2, "caves_esquive": 1 },
+      "default_equipment": { "tenue_corps": "combinaison_detenu", "outil_cyber": "pistolet_seringue" },
+      "crisis": {
+        "label": "Surcharge Interface",
+        "desc": "Plonge dans les fréquences du Vieux Net en perdant le contact réel.",
+        "trigger_pct": 40
+      }
+    },
+    {
+      "id": "kyra",
+      "name": "Kyra Vesper",
+      "nickname": "Razor",
+      "role": "Solo · Ronin de la Rue",
+      "tribe": "Pack Nomade",
+      "selectable": true,
+      "in_squad_default": false,
+      "portrait": "../../assets/portraits/kyra.png",
+      "color_hex": "#ff3b5c",
+      "specialty_id": "sang_froid",
+      "specialty_name": "Instinct de Zone",
+      "specialty_desc": "Garde un sang-froid mortel sous le feu et stabilise la bande.",
+      "story": "Aucune formation militaire : vous avez appris à survivre seule dans la Zone de Combat avec une balle extraite de votre propre thorax en pendentif.",
+      "style_desc": "Cache-poussière en cuir marron usé, bottes de moto, ceinturon bas, top-knot retenu par un anneau d'acier et tempes rasées.",
+      "appearance": { "sprite": "res://assets/engine_defaults/default_pawn.png" },
+      "characteristics": { "esprit": 4, "corps": 3, "energie": 5 },
+      "skills": { "caves_esquive": 2, "observation": 2, "sang_froid": 1 },
+      "default_equipment": { "tenue_corps": "combinaison_detenu", "outil_cyber": "pistolet_seringue" },
+      "crisis": {
+        "label": "Réflexe de Survie",
+        "desc": "Rompt le contact et cherche une issue solitaire.",
+        "trigger_pct": 40
+      }
+    },
+    {
+      "id": "mistophe",
+      "name": "Mistophe Barbrei",
+      "nickname": "L'Express",
+      "role": "Média · Correspondant",
+      "tribe": "Pirates Aquatiques",
+      "selectable": true,
+      "in_squad_default": false,
+      "portrait": "res://assets/engine_defaults/default_portrait.png",
+      "color_hex": "#f72585",
+      "specialty_id": "sang_froid",
+      "specialty_name": "Crédibilité & Scoop",
+      "specialty_desc": "Retourne la situation par le verbe, la ruse et l'improvisation.",
+      "story": "Journaliste sans éthique prêt à tout pour l'exclusivité sur les secrets corpos, élevé parmi les Pirates Aquatiques.",
+      "style_desc": "Streetwear branché, sacoche en bandoulière, crête verticale rouge vif de 30 cm et masque à gaz.",
+      "appearance": { "sprite": "res://assets/engine_defaults/default_pawn.png" },
+      "characteristics": { "esprit": 5, "corps": 3, "energie": 4 },
+      "skills": { "tchatche": 3, "caves_esquive": 1, "systeme_d": 1 },
+      "default_equipment": { "tenue_corps": "combinaison_detenu" },
+      "crisis": {
+        "label": "Fièvre du Scoop",
+        "desc": "Prend un risque absurde pour documenter la scène.",
+        "trigger_pct": 40
+      }
+    },
+    {
+      "id": "tromus",
+      "name": "Tromus",
+      "nickname": "Tédété",
+      "role": "Cop · Chef de Police",
+      "tribe": "Périphérie",
+      "selectable": true,
+      "in_squad_default": false,
+      "portrait": "../../assets/portraits/tromus.png",
+      "color_hex": "#457b9d",
+      "specialty_id": "interposition",
+      "specialty_name": "Autorité Tactique",
+      "specialty_desc": "Mène l'assaut en formation lourde et couvre les déplacements.",
+      "story": "Brute tactique habituée aux raids et aux sièges, hantée par un dossier papier non résolu vieux de dix ans et une dette familiale.",
+      "style_desc": "Armure corporelle chromée et bleue façon voiture de patrouille, cagoule intégrale en latex noir.",
+      "appearance": { "sprite": "res://assets/engine_defaults/default_pawn.png" },
+      "characteristics": { "esprit": 3, "corps": 4, "energie": 5 },
+      "skills": { "observation": 2, "baston_pression": 2, "sang_froid": 1 },
+      "default_equipment": { "tenue_corps": "combinaison_detenu", "arme_poing": "scalpel_thermique" },
+      "crisis": {
+        "label": "Protocole de Siège",
+        "desc": "Verrouille sa position et refuse de reculer d'un pas.",
+        "trigger_pct": 40
+      }
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "resources": [
+    {
+      "id": "francs",
+      "label": "Francs",
+      "suffix": "F",
+      "default": 25,
+      "min": 0,
+      "show_in_hud": true
+    },
+    {
+      "id": "faveurs",
+      "label": "Faveurs",
+      "suffix": "",
+      "default": 0,
+      "min": 0,
+      "show_in_hud": true
+    },
+    {
+      "id": "notoriete",
+      "label": "Notoriété",
+      "suffix": "",
+      "default": 1,
+      "min": 0,
+      "show_in_hud": true
+    }
+  ]
+}

@@ -6,6 +6,7 @@ __pycache__/
 # Godot 4 local import & editor caches
 game/.godot/
 .godot/
+builds_archive/
 
 # Temporary files
 *.tmp

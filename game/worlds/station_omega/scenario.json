@@ -8,7 +8,9 @@
   "synopsis": "Secteur 7 en dépressurisation : un drone de sécurité hostile verrouille le sas de secours. Gère ton oxygène et neutralise le drone sur la Frise.",
   "allow_import_cassette": false,
   "allow_companion_import": false,
-  "map_levels": [4],
+  "map_levels": [
+    4
+  ],
   "world_root_file": "",
   "leader_char_id": "leader",
   "title_backdrop": {

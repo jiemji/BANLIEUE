@@ -43,6 +43,22 @@ var _selected_portrait_id: String = ""
 var _selected_archetype_id: String = ""
 var _name_cycle_idx: int = 0
 
+var _leader_creator_cols: HBoxContainer = null
+var _roster_pick_cols: HBoxContainer = null
+var _roster_grid: GridContainer = null
+var _roster_cards: Dictionary = {}
+var _lbl_roster_head: Label = null
+var _lbl_roster_title: Label = null
+var _lbl_roster_role: Label = null
+var _lbl_roster_story: Label = null
+var _lbl_roster_stats: Label = null
+var _lbl_roster_spec: Label = null
+var _lbl_roster_style: Label = null
+var _roster_preview_portrait: TextureRect = null
+var _btn_launch: Button = null
+var _selected_squad_ids: Array[String] = []
+var _inspected_roster_id: String = ""
+
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -145,11 +161,12 @@ func _build_ui() -> void:
 	_lbl_scenario_synopsis.add_theme_color_override("font_color", Color(0.84, 0.86, 0.90))
 	scen_vb.add_child(_lbl_scenario_synopsis)
 
-	# Corps en 2 colonnes
+	# Corps en 2 colonnes (Mode 1 : Création de Chef de Bande)
 	var cols: HBoxContainer = HBoxContainer.new()
 	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	cols.add_theme_constant_override("separation", 14)
 	root_vb.add_child(cols)
+	_leader_creator_cols = cols
 
 	# === COLONNE GAUCHE : Identité & Galerie de portraits libres ===
 	var left_col: VBoxContainer = VBoxContainer.new()
@@ -326,6 +343,107 @@ func _build_ui() -> void:
 	_lbl_squad_note.add_theme_color_override("font_color", Color(0.65, 0.68, 0.74))
 	a_vb.add_child(_lbl_squad_note)
 
+	# Corps en 2 colonnes (Mode 2 : Sélection d'Équipe / roster_pick)
+	_roster_pick_cols = HBoxContainer.new()
+	_roster_pick_cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_roster_pick_cols.add_theme_constant_override("separation", 14)
+	_roster_pick_cols.visible = false
+	root_vb.add_child(_roster_pick_cols)
+
+	var r_left: VBoxContainer = VBoxContainer.new()
+	r_left.custom_minimum_size = Vector2(480, 0)
+	r_left.add_theme_constant_override("separation", 6)
+	_roster_pick_cols.add_child(r_left)
+
+	_lbl_roster_head = Label.new()
+	_lbl_roster_head.text = "CHOISIS TON ÉQUIPE"
+	_lbl_roster_head.add_theme_font_size_override("font_size", 12)
+	_lbl_roster_head.add_theme_color_override("font_color", Color(0.95, 0.55, 0.16))
+	r_left.add_child(_lbl_roster_head)
+
+	var r_scroll: ScrollContainer = ScrollContainer.new()
+	r_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	r_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	r_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	r_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	r_left.add_child(r_scroll)
+
+	_roster_grid = GridContainer.new()
+	_roster_grid.columns = 2
+	_roster_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_roster_grid.add_theme_constant_override("h_separation", 8)
+	_roster_grid.add_theme_constant_override("v_separation", 8)
+	r_scroll.add_child(_roster_grid)
+
+	var r_right: PanelContainer = PanelContainer.new()
+	r_right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	r_right.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	r_right.theme_type_variation = &"PanelCardAccent"
+	_roster_pick_cols.add_child(r_right)
+
+	var rr_scroll: ScrollContainer = ScrollContainer.new()
+	rr_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rr_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	rr_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	rr_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	r_right.add_child(rr_scroll)
+
+	var rr_vb: VBoxContainer = VBoxContainer.new()
+	rr_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rr_vb.add_theme_constant_override("separation", 6)
+	rr_scroll.add_child(rr_vb)
+
+	var rr_top: HBoxContainer = HBoxContainer.new()
+	rr_top.add_theme_constant_override("separation", 10)
+	rr_vb.add_child(rr_top)
+
+	_roster_preview_portrait = TextureRect.new()
+	_roster_preview_portrait.custom_minimum_size = Vector2(72, 72)
+	_roster_preview_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_roster_preview_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	rr_top.add_child(_roster_preview_portrait)
+
+	var rr_titles: VBoxContainer = VBoxContainer.new()
+	rr_titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rr_titles.alignment = BoxContainer.ALIGNMENT_CENTER
+	rr_top.add_child(rr_titles)
+
+	_lbl_roster_title = Label.new()
+	_lbl_roster_title.add_theme_font_size_override("font_size", 18)
+	_lbl_roster_title.add_theme_color_override("font_color", Color(0.95, 0.55, 0.16))
+	rr_titles.add_child(_lbl_roster_title)
+
+	_lbl_roster_role = Label.new()
+	_lbl_roster_role.add_theme_font_size_override("font_size", 12)
+	_lbl_roster_role.add_theme_color_override("font_color", Color(0.98, 0.84, 0.28))
+	rr_titles.add_child(_lbl_roster_role)
+
+	rr_vb.add_child(HSeparator.new())
+
+	_lbl_roster_story = Label.new()
+	_lbl_roster_story.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_lbl_roster_story.add_theme_font_size_override("font_size", 13)
+	_lbl_roster_story.add_theme_color_override("font_color", Color(0.94, 0.92, 0.86))
+	rr_vb.add_child(_lbl_roster_story)
+
+	_lbl_roster_stats = Label.new()
+	_lbl_roster_stats.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_lbl_roster_stats.add_theme_font_size_override("font_size", 12)
+	_lbl_roster_stats.add_theme_color_override("font_color", Color(0.96, 0.94, 0.88))
+	rr_vb.add_child(_lbl_roster_stats)
+
+	_lbl_roster_spec = Label.new()
+	_lbl_roster_spec.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_lbl_roster_spec.add_theme_font_size_override("font_size", 12)
+	_lbl_roster_spec.add_theme_color_override("font_color", Color(0.32, 0.68, 0.95))
+	rr_vb.add_child(_lbl_roster_spec)
+
+	_lbl_roster_style = Label.new()
+	_lbl_roster_style.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_lbl_roster_style.add_theme_font_size_override("font_size", 11)
+	_lbl_roster_style.add_theme_color_override("font_color", Color(0.76, 0.80, 0.86))
+	rr_vb.add_child(_lbl_roster_style)
+
 	root_vb.add_child(HSeparator.new())
 
 	# Pied de page
@@ -337,7 +455,7 @@ func _build_ui() -> void:
 	btn_back.text = "◄ Retour Menu"
 	btn_back.custom_minimum_size = Vector2(144, 34)
 	btn_back.pressed.connect(func() -> void:
-		AudioRadio.play_cassette_click()
+		AudioEngine.play_cassette_click()
 		close_panel()
 		cancelled.emit()
 	)
@@ -352,12 +470,12 @@ func _build_ui() -> void:
 	_lbl_summary.add_theme_color_override("font_color", Color(0.96, 0.94, 0.88))
 	footer.add_child(_lbl_summary)
 
-	var btn_launch: Button = Button.new()
-	btn_launch.text = "Lancer la partie ►"
-	btn_launch.custom_minimum_size = Vector2(190, 34)
-	btn_launch.add_theme_color_override("font_color", Color(0.98, 0.84, 0.28))
-	btn_launch.pressed.connect(_on_launch_pressed)
-	footer.add_child(btn_launch)
+	_btn_launch = Button.new()
+	_btn_launch.text = "Lancer la partie ►"
+	_btn_launch.custom_minimum_size = Vector2(190, 34)
+	_btn_launch.add_theme_color_override("font_color", Color(0.98, 0.84, 0.28))
+	_btn_launch.pressed.connect(_on_launch_pressed)
+	footer.add_child(_btn_launch)
 
 ## Ouvre l'écran de création, découvre les scénarios disponibles et charge les options du scénario actif.
 func open_panel() -> void:
@@ -388,24 +506,33 @@ func select_scenario(scenario_id: String, emit_preview: bool = true) -> void:
 	_lbl_scenario_synopsis.text = str(DataLoader.scenario_manifest.get("synopsis", ""))
 	_lbl_squad_note.text = str(DataLoader.scenario_manifest.get("squad_start_note", ""))
 
+	var is_roster_mode: bool = _is_roster_pick_mode()
+	if _leader_creator_cols != null:
+		_leader_creator_cols.visible = not is_roster_mode
+	if _roster_pick_cols != null:
+		_roster_pick_cols.visible = is_roster_mode
+
 	_rebuild_scenario_buttons()
 	_rebuild_import_buttons()
-	_rebuild_portrait_cards()
-	_rebuild_archetype_buttons()
-
-	_name_cycle_idx = 0
-	var def_name: String = DataLoader.player_default_names[0] if not DataLoader.player_default_names.is_empty() else "Alex"
-	_name_edit.text = def_name
-	var first_port: String = str(DataLoader.player_portraits[0].get("id", "")) if not DataLoader.player_portraits.is_empty() else ""
-	var first_arch: String = str(DataLoader.player_archetypes[0].get("id", "")) if not DataLoader.player_archetypes.is_empty() else ""
-
-	if _selected_import_slot > 0:
-		_apply_import_slot_preview(_selected_import_slot)
+	if is_roster_mode:
+		_rebuild_roster_cards()
 	else:
-		_name_edit.editable = true
-		_btn_rand_name.disabled = false
-		_select_portrait(first_port, false)
-		_select_archetype(first_arch, false)
+		_rebuild_portrait_cards()
+		_rebuild_archetype_buttons()
+
+		_name_cycle_idx = 0
+		var def_name: String = DataLoader.player_default_names[0] if not DataLoader.player_default_names.is_empty() else "Alex"
+		_name_edit.text = def_name
+		var first_port: String = str(DataLoader.player_portraits[0].get("id", "")) if not DataLoader.player_portraits.is_empty() else ""
+		var first_arch: String = str(DataLoader.player_archetypes[0].get("id", "")) if not DataLoader.player_archetypes.is_empty() else ""
+
+		if _selected_import_slot > 0:
+			_apply_import_slot_preview(_selected_import_slot)
+		else:
+			_name_edit.editable = true
+			_btn_rand_name.disabled = false
+			_select_portrait(first_port, false)
+			_select_archetype(first_arch, false)
 
 	_update_summary()
 	if emit_preview:
@@ -427,7 +554,7 @@ func _rebuild_scenario_buttons() -> void:
 			btn.theme_type_variation = &"ButtonAccent"
 		var sid_cap: String = sid
 		btn.pressed.connect(func() -> void:
-			AudioRadio.play_cassette_click()
+			AudioEngine.play_cassette_click()
 			select_scenario(sid_cap, true)
 		)
 		_scenarios_hbox.add_child(btn)
@@ -451,7 +578,7 @@ func _rebuild_import_buttons() -> void:
 	if _selected_import_slot == 0:
 		btn_fresh.add_theme_color_override("font_color", Color(0.98, 0.86, 0.34))
 	btn_fresh.pressed.connect(func() -> void:
-		AudioRadio.play_cassette_click()
+		AudioEngine.play_cassette_click()
 		set_import_slot(0)
 	)
 	_import_hbox.add_child(btn_fresh)
@@ -479,7 +606,7 @@ func _rebuild_import_buttons() -> void:
 			b_imp.theme_type_variation = &"ButtonPositive"
 		var s_cap: int = slot_i
 		b_imp.pressed.connect(func() -> void:
-			AudioRadio.play_cassette_click()
+			AudioEngine.play_cassette_click()
 			set_import_slot(s_cap)
 		)
 		_import_hbox.add_child(b_imp)
@@ -591,7 +718,7 @@ func close_panel() -> void:
 	visible = false
 
 func _on_cycle_name() -> void:
-	AudioRadio.play_cassette_click()
+	AudioEngine.play_cassette_click()
 	if DataLoader.player_default_names.is_empty():
 		return
 	_name_cycle_idx = (_name_cycle_idx + 1) % DataLoader.player_default_names.size()
@@ -600,7 +727,7 @@ func _on_cycle_name() -> void:
 
 func _select_portrait(portrait_id: String, play_sfx: bool = true) -> void:
 	if play_sfx:
-		AudioRadio.play_cassette_click()
+		AudioEngine.play_cassette_click()
 	var pdef: Dictionary = DataLoader.get_portrait_def(portrait_id)
 	_selected_portrait_id = str(pdef.get("id", portrait_id))
 	for pid_var in _portrait_cards.keys():
@@ -641,7 +768,7 @@ func _update_modular_preview() -> void:
 
 func _select_archetype(arch_id: String, play_sfx: bool = true) -> void:
 	if play_sfx:
-		AudioRadio.play_cassette_click()
+		AudioEngine.play_cassette_click()
 	var adef: Dictionary = DataLoader.get_archetype_def(arch_id)
 	_selected_archetype_id = str(adef.get("id", arch_id))
 	for aid_var in _arch_buttons.keys():
@@ -691,17 +818,162 @@ func _select_archetype(arch_id: String, play_sfx: bool = true) -> void:
 	_update_modular_preview()
 	_update_summary()
 
+func _is_roster_pick_mode() -> bool:
+	var cfg: Dictionary = DataLoader.get_squad_selection_config()
+	return str(cfg.get("mode", "")) == "roster_pick" and not DataLoader.get_selectable_roster_ids().is_empty()
+
+func _rebuild_roster_cards() -> void:
+	for c in _roster_grid.get_children():
+		c.queue_free()
+	_roster_cards.clear()
+	_selected_squad_ids.clear()
+	var cfg: Dictionary = DataLoader.get_squad_selection_config()
+	var pool: Array[String] = DataLoader.get_selectable_roster_ids()
+	var max_m: int = maxi(1, int(cfg.get("max_members", 4)))
+	for i in range(mini(max_m, pool.size())):
+		_selected_squad_ids.append(pool[i])
+	_inspected_roster_id = pool[0] if not pool.is_empty() else ""
+
+	for cid in pool:
+		var cdef: Dictionary = DataLoader.get_character(cid)
+		var card: PanelContainer = PanelContainer.new()
+		card.custom_minimum_size = Vector2(220, 66)
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var cid_cap: String = cid
+		card.gui_input.connect(func(ev: InputEvent) -> void:
+			if ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed and (ev as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+				_toggle_roster_member(cid_cap)
+		)
+		_roster_grid.add_child(card)
+		_roster_cards[cid] = card
+
+		var hb: HBoxContainer = HBoxContainer.new()
+		hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hb.add_theme_constant_override("separation", 8)
+		card.add_child(hb)
+
+		var tr: TextureRect = TextureRect.new()
+		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tr.custom_minimum_size = Vector2(48, 48)
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		tr.texture = DataLoader.load_texture_safe(str(cdef.get("portrait", "")))
+		hb.add_child(tr)
+
+		var vb: VBoxContainer = VBoxContainer.new()
+		vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		vb.alignment = BoxContainer.ALIGNMENT_CENTER
+		hb.add_child(vb)
+
+		var lbl_n: Label = Label.new()
+		lbl_n.name = "LblName"
+		lbl_n.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		lbl_n.add_theme_font_size_override("font_size", 12)
+		vb.add_child(lbl_n)
+
+		var lbl_r: Label = Label.new()
+		lbl_r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		lbl_r.text = str(cdef.get("role", ""))
+		lbl_r.clip_text = true
+		lbl_r.add_theme_font_size_override("font_size", 10)
+		lbl_r.add_theme_color_override("font_color", Color(0.75, 0.78, 0.85))
+		vb.add_child(lbl_r)
+
+	_refresh_roster_ui()
+
+func _toggle_roster_member(cid: String) -> void:
+	AudioEngine.play_cassette_click()
+	_inspected_roster_id = cid
+	var cfg: Dictionary = DataLoader.get_squad_selection_config()
+	var max_m: int = maxi(1, int(cfg.get("max_members", 4)))
+	var idx: int = _selected_squad_ids.find(cid)
+	if idx >= 0:
+		_selected_squad_ids.remove_at(idx)
+	elif _selected_squad_ids.size() < max_m:
+		_selected_squad_ids.append(cid)
+	_refresh_roster_ui()
+
+func _refresh_roster_ui() -> void:
+	var cfg: Dictionary = DataLoader.get_squad_selection_config()
+	var min_m: int = maxi(1, int(cfg.get("min_members", 1)))
+	var max_m: int = maxi(min_m, int(cfg.get("max_members", 4)))
+	var exact_c: int = int(cfg.get("exact_count", 0))
+	if _lbl_roster_head != null:
+		_lbl_roster_head.text = "CHOISIS TON ÉQUIPE (%d / %d) — Le 1er choisi est le Chef" % [_selected_squad_ids.size(), max_m]
+	for cid_v in _roster_cards.keys():
+		var cid: String = str(cid_v)
+		var card: PanelContainer = _roster_cards[cid_v] as PanelContainer
+		var cdef: Dictionary = DataLoader.get_character(cid)
+		var sel_idx: int = _selected_squad_ids.find(cid)
+		card.theme_type_variation = &"PanelCardAccent" if sel_idx >= 0 else &"PanelCard"
+		var lbl_n: Label = card.find_child("LblName", true, false) as Label
+		if lbl_n != null:
+			var prefix: String = "[#%d] " % (sel_idx + 1) if sel_idx >= 0 else ""
+			lbl_n.text = "%s%s" % [prefix, str(cdef.get("name", cid))]
+			lbl_n.add_theme_color_override("font_color", Color(0.98, 0.84, 0.28) if sel_idx >= 0 else Color(0.90, 0.92, 0.96))
+
+	var insp: Dictionary = DataLoader.get_character(_inspected_roster_id)
+	if not insp.is_empty():
+		if _roster_preview_portrait != null:
+			_roster_preview_portrait.texture = DataLoader.load_texture_safe(str(insp.get("portrait", "")))
+		var nick: String = str(insp.get("nickname", ""))
+		_lbl_roster_title.text = "%s%s" % [str(insp.get("name", "")), (" « %s »" % nick) if nick != "" else ""]
+		_lbl_roster_role.text = str(insp.get("role", ""))
+		_lbl_roster_story.text = str(insp.get("story", ""))
+		var ch_v: Variant = insp.get("characteristics", {})
+		var ch_d: Dictionary = ch_v as Dictionary if ch_v is Dictionary else {}
+		var ch_parts: Array[String] = []
+		for ch_def in DataLoader.get_characteristics_catalog():
+			var ch_id: String = str(ch_def.get("id", ""))
+			if ch_id != "":
+				ch_parts.append("%s %d" % [str(ch_def.get("label", ch_id)), int(ch_d.get(ch_id, 3))])
+		var sk_v: Variant = insp.get("skills", {})
+		var sk_parts: Array[String] = []
+		if sk_v is Dictionary:
+			for sk_k in (sk_v as Dictionary).keys():
+				var sname: String = str(DataLoader.get_skill_def(str(sk_k)).get("name", str(sk_k))).split(" ")[0]
+				sk_parts.append("%s %+d" % [sname, int((sk_v as Dictionary).get(sk_k, 0))])
+		_lbl_roster_stats.text = "%s\nCompétences : %s" % [" · ".join(ch_parts), ", ".join(sk_parts)]
+		_lbl_roster_spec.text = "Spécialité [%s] : %s" % [str(insp.get("specialty_name", "")), str(insp.get("specialty_desc", ""))]
+		_lbl_roster_style.text = "Style : " + str(insp.get("style_desc", ""))
+
+	if _btn_launch != null:
+		var ok_count: bool = (_selected_squad_ids.size() == exact_c) if exact_c > 0 else (_selected_squad_ids.size() >= min_m and _selected_squad_ids.size() <= max_m)
+		_btn_launch.disabled = not ok_count
+	_update_summary()
+
 func _update_summary() -> void:
+	var scen_title: String = str(DataLoader.scenario_manifest.get("title", _selected_scenario_id))
+	if _is_roster_pick_mode():
+		var names: Array[String] = []
+		for sid in _selected_squad_ids:
+			names.append(str(DataLoader.get_character(sid).get("name", sid)))
+		_lbl_summary.text = "Équipe (%d) : %s — %s" % [names.size(), ", ".join(names), scen_title]
+		return
+	if _btn_launch != null:
+		_btn_launch.disabled = false
 	var n: String = _name_edit.text.strip_edges()
 	if n == "":
 		n = "Alex"
 	var adef: Dictionary = DataLoader.get_archetype_def(_selected_archetype_id)
-	var scen_title: String = str(DataLoader.scenario_manifest.get("title", _selected_scenario_id))
 	var imp_tag: String = (" [Import %s]" % SaveManager.get_slot_label(_selected_import_slot)) if _selected_import_slot > 0 else ""
 	_lbl_summary.text = "« %s · %s » — %s%s" % [n, str(adef.get("title", "")), scen_title, imp_tag]
 
 func _on_launch_pressed() -> void:
-	AudioRadio.play_cassette_click()
+	AudioEngine.play_cassette_click()
+	if _is_roster_pick_mode():
+		var leader_id: String = _selected_squad_ids[0] if not _selected_squad_ids.is_empty() else DataLoader.get_leader_char_id()
+		var ldef: Dictionary = DataLoader.get_character(leader_id)
+		var r_profile: Dictionary = {
+			"scenario_id": _selected_scenario_id,
+			"import_slot_idx": 0,
+			"name": str(ldef.get("name", leader_id)),
+			"selected_squad_ids": _selected_squad_ids.duplicate()
+		}
+		close_panel()
+		start_game_requested.emit(r_profile)
+		return
 	var n: String = _name_edit.text.strip_edges()
 	if n == "":
 		n = "Alex"

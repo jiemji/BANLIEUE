@@ -13,7 +13,7 @@ Chaque personnage jouable réunit sur une fiche unique **l'héritage JDR *Zone**
 |---|---|---|
 | **Esprit** | Tête froide, lecture sociale, ruse, sens critique et débrouille technique fine. | Jauge C2 `Esprit × 2` (`2..10`). Subit la pression sociale/tactique ; écoute FM, décryptage d'indices, bricole électronique. |
 | **Corps** | Carrure, adresse physique, réflexes de rue, mécanique lourde et encaissement. | Jauge C2 `Corps × 2` (`2..10`). Subit les coups physiques ; `Corps >= 4` réduit de `-1` la projection subie ; poids de groupe. |
-| **Énergie** | Tenue nerveuse, endurance nocturne, réserve d'élan et résistance à l'usure. | Jauge C2 `Énergie × 2` (`2..10`). Ordre d'initiative à cran égal, `PM` (`2` ou `3`) et fenêtre de contre-Charge. |
+| **Énergie** | Tenue nerveuse, endurance nocturne, réserve d'élan et résistance à l'usure. | Jauge C2 `Énergie × 2` (`2..10`). Détermine les `PM` (`2` ou `3`), la fenêtre de contre-Charge et les compétences d'Énergie. |
 
 > **Articulation symétrique C2 (PJ = PNJ)** :
 > * Chaque caractéristique possède sa jauge (`Max = Carac × 2`, `2..10`). La caractéristique effective vaut `ceil(Jauge / 2)`.
