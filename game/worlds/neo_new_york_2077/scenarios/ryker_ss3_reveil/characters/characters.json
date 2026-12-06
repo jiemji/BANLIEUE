@@ -44,7 +44,11 @@
       "specialty_desc": "Encaisse et neutralise sans émotion, comme une transaction mathématique.",
       "story": "Un implant défectueux vous a privé d'émotions. Pour vous, le combat n'est qu'une équation froide.",
       "style_desc": "Vêtements en cotte de mailles moderne cousue de lames décoratives, crâne rasé peint en chrome miroir.",
-      "appearance": { "sprite": "res://assets/engine_defaults/default_pawn.png" },
+      "appearance": {
+        "head": "../../assets/modular/heads/bob.png",
+        "default_top": "../../assets/modular/tops/bob_top.png",
+        "default_bottom": "../../assets/modular/bottoms/bob_bottom.png"
+      },
       "characteristics": { "esprit": 4, "corps": 5, "energie": 3 },
       "skills": { "baston_pression": 2, "systeme_d": 1, "observation": 1, "sang_froid": 1 },
       "default_equipment": { "tenue_corps": "combinaison_detenu", "arme_poing": "scalpel_thermique" },
@@ -69,7 +73,11 @@
       "specialty_desc": "Rallie l'équipe par son ascendant hiérarchique et son sang-froid.",
       "story": "Spécialiste du licenciement massif, détesté par des milliers d'anciens employés. Vous avez trahi votre mentor pour monter.",
       "style_desc": "Costume italien sur mesure, boutons de manchette précieux, cheveux blancs et gris veinés façon marbre, cravate en soie rouge.",
-      "appearance": { "sprite": "res://assets/engine_defaults/default_pawn.png" },
+      "appearance": {
+        "head": "../../assets/modular/heads/douglas.png",
+        "default_top": "../../assets/modular/tops/douglas_top.png",
+        "default_bottom": "../../assets/modular/bottoms/douglas_bottom.png"
+      },
       "characteristics": { "esprit": 5, "corps": 3, "energie": 4 },
       "skills": { "tchatche": 3, "observation": 1, "sang_froid": 1 },
       "default_equipment": { "tenue_corps": "combinaison_detenu" },
@@ -94,7 +102,11 @@
       "specialty_desc": "Surcharge les systèmes électroniques, sas et tourelles à distance.",
       "story": "Obsédé par les serveurs fantômes du Vieux Net et la preuve numérique de l'innocence de votre frère.",
       "style_desc": "Tenue ample gris terne anti-IR et anti-reconnaissance faciale, tresses rigides dressées comme des câbles.",
-      "appearance": { "sprite": "res://assets/engine_defaults/default_pawn.png" },
+      "appearance": {
+        "head": "../../assets/modular/heads/kevin.png",
+        "default_top": "../../assets/modular/tops/kevin_top.png",
+        "default_bottom": "../../assets/modular/bottoms/kevin_bottom.png"
+      },
       "characteristics": { "esprit": 6, "corps": 2, "energie": 4 },
       "skills": { "hack_reseau": 3, "systeme_d": 2, "caves_esquive": 1 },
       "default_equipment": { "tenue_corps": "combinaison_detenu", "outil_cyber": "pistolet_seringue" },
@@ -119,7 +131,11 @@
       "specialty_desc": "Garde un sang-froid mortel sous le feu et stabilise la bande.",
       "story": "Aucune formation militaire : vous avez appris à survivre seule dans la Zone de Combat avec une balle extraite de votre propre thorax en pendentif.",
       "style_desc": "Cache-poussière en cuir marron usé, bottes de moto, ceinturon bas, top-knot retenu par un anneau d'acier et tempes rasées.",
-      "appearance": { "sprite": "res://assets/engine_defaults/default_pawn.png" },
+      "appearance": {
+        "head": "../../assets/modular/heads/kyra.png",
+        "default_top": "../../assets/modular/tops/kyra_top.png",
+        "default_bottom": "../../assets/modular/bottoms/kyra_bottom.png"
+      },
       "characteristics": { "esprit": 4, "corps": 3, "energie": 5 },
       "skills": { "caves_esquive": 2, "observation": 2, "sang_froid": 1 },
       "default_equipment": { "tenue_corps": "combinaison_detenu", "outil_cyber": "pistolet_seringue" },
@@ -137,14 +153,18 @@
       "tribe": "Pirates Aquatiques",
       "selectable": true,
       "in_squad_default": false,
-      "portrait": "res://assets/engine_defaults/default_portrait.png",
+      "portrait": "../../assets/portraits/mistophe.png",
       "color_hex": "#f72585",
       "specialty_id": "sang_froid",
       "specialty_name": "Crédibilité & Scoop",
       "specialty_desc": "Retourne la situation par le verbe, la ruse et l'improvisation.",
       "story": "Journaliste sans éthique prêt à tout pour l'exclusivité sur les secrets corpos, élevé parmi les Pirates Aquatiques.",
       "style_desc": "Streetwear branché, sacoche en bandoulière, crête verticale rouge vif de 30 cm et masque à gaz.",
-      "appearance": { "sprite": "res://assets/engine_defaults/default_pawn.png" },
+      "appearance": {
+        "head": "../../assets/modular/heads/mistophe.png",
+        "default_top": "../../assets/modular/tops/mistophe_top.png",
+        "default_bottom": "../../assets/modular/bottoms/mistophe_bottom.png"
+      },
       "characteristics": { "esprit": 5, "corps": 3, "energie": 4 },
       "skills": { "tchatche": 3, "caves_esquive": 1, "systeme_d": 1 },
       "default_equipment": { "tenue_corps": "combinaison_detenu" },
@@ -169,7 +189,11 @@
       "specialty_desc": "Mène l'assaut en formation lourde et couvre les déplacements.",
       "story": "Brute tactique habituée aux raids et aux sièges, hantée par un dossier papier non résolu vieux de dix ans et une dette familiale.",
       "style_desc": "Armure corporelle chromée et bleue façon voiture de patrouille, cagoule intégrale en latex noir.",
-      "appearance": { "sprite": "res://assets/engine_defaults/default_pawn.png" },
+      "appearance": {
+        "head": "../../assets/modular/heads/tromus.png",
+        "default_top": "../../assets/modular/tops/tromus_top.png",
+        "default_bottom": "../../assets/modular/bottoms/tromus_bottom.png"
+      },
       "characteristics": { "esprit": 3, "corps": 4, "energie": 5 },
       "skills": { "observation": 2, "baston_pression": 2, "sang_froid": 1 },
       "default_equipment": { "tenue_corps": "combinaison_detenu", "arme_poing": "scalpel_thermique" },
